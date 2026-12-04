@@ -1,5 +1,6 @@
 import { NextRequest } from 'next/server'
-import { streamText } from 'ai'
+import { stepCountIs, streamText } from 'ai'
+import { AGENT_INSTRUCTIONS, agentTools } from '@/lib/agent'
 import { chatModel } from '@/lib/ai'
 import { buildSystemPrompt } from '@/lib/prompt'
 import { retrieveContext } from '@/lib/rag'
@@ -39,10 +40,13 @@ export async function POST(req: NextRequest) {
     const page = typeof pageUrl === 'string' ? pageUrl.slice(0, 500) : null
     const result = streamText({
       model: chatModel(),
-      system: buildSystemPrompt(context, message, settings),
+      system: buildSystemPrompt(context, message, settings) + AGENT_INSTRUCTIONS,
+      tools: agentTools(admin, 'widget'),
+      stopWhen: stepCountIs(5),
       messages: turns,
       onError: ({ error }) => console.error('Widget LLM error:', error),
-      onFinish: async ({ text }) => {
+      onFinish: async ({ steps }) => {
+        const text = steps.map(s => s.text).join('')
         await admin.from('widget_messages').insert([
           { visitor_id: visitorId, role: 'user', content: message, page_url: page },
           { visitor_id: visitorId, role: 'assistant', content: text, sources, page_url: page },

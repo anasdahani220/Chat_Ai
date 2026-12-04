@@ -1,0 +1,148 @@
+import type { SupabaseClient } from '@supabase/supabase-js'
+import { tool } from 'ai'
+import { z } from 'zod'
+import { ORDER_STATUS } from '@/lib/orders'
+
+/**
+ * Agent de la boutique : outils que le modèle peut appeler pendant la conversation
+ * (suivi de commande, création de commande, confirmation et annulation en paiement à la livraison).
+ */
+
+const FREE_SHIPPING_FROM = 400
+const ZONE_30 = ['rabat', 'mohammedia', 'marrakech', 'tanger', 'fes', 'agadir']
+
+const plain = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').trim()
+
+/** Frais de livraison selon la grille de la FAQ (gratuit dès 400 DH) */
+export function shippingFee(city: string, subtotal: number): number {
+  if (subtotal >= FREE_SHIPPING_FROM) return 0
+  const c = plain(city)
+  if (c.includes('casa')) return 20
+  if (ZONE_30.some(z => c.includes(z))) return 30
+  return 35
+}
+
+/** Numéro marocain normalisé au format 2126XXXXXXXX (ou null s'il est invalide) */
+export function normalizePhone(input: string): string | null {
+  const d = input.replace(/[^\d]/g, '').replace(/^00/, '')
+  const local = d.startsWith('212') ? d.slice(3) : d.startsWith('0') ? d.slice(1) : d
+  return /^[5-7]\d{8}$/.test(local) ? `212${local}` : null
+}
+
+const orderNumber = (s: string) => s.trim().toUpperCase().replace(/\s+/g, '').replace(/^(CMD-?|NVCMD-?)/, 'NV-CMD-')
+
+type OrderRow = {
+  number: string; status: string; total: number; shipping: number; city: string; tracking_number: string
+  created_at: string; items: { ref: string; name: string; qty: number; color?: string; size?: string }[]
+}
+
+const summary = (o: OrderRow) => ({
+  numero: o.number,
+  statut: ORDER_STATUS[o.status] ?? o.status,
+  date: new Date(o.created_at).toLocaleDateString('fr-FR'),
+  articles: o.items.map(i => `${i.qty} × ${i.name} (${i.ref})${i.color ? `, ${i.color}` : ''}${i.size ? `, taille ${i.size}` : ''}`),
+  total_dh: Number(o.total),
+  livraison_dh: Number(o.shipping),
+  ville: o.city,
+  numero_suivi: o.tracking_number || null,
+})
+
+const COLS = 'number, status, total, shipping, city, tracking_number, created_at, items'
+
+export function agentTools(admin: SupabaseClient, source: 'chat' | 'widget') {
+  return {
+    suivre_commande: tool({
+      description: "Donne l'état d'une commande. Demande au client son numéro de téléphone (et son numéro de commande s'il l'a).",
+      inputSchema: z.object({
+        telephone: z.string().describe('Numéro de téléphone du client, ex. 0612345678'),
+        numero_commande: z.string().optional().describe('Ex. NV-CMD-10003'),
+      }),
+      execute: async ({ telephone, numero_commande }) => {
+        const phone = normalizePhone(telephone)
+        if (!phone) return { erreur: 'Numéro de téléphone invalide. Format attendu : 06XXXXXXXX ou 07XXXXXXXX.' }
+        let q = admin.from('orders').select(COLS).eq('phone', phone).order('created_at', { ascending: false }).limit(3)
+        if (numero_commande) q = q.eq('number', orderNumber(numero_commande))
+        const { data, error } = await q
+        if (error) return { erreur: 'Service des commandes indisponible.' }
+        if (!data?.length) return { erreur: 'Aucune commande trouvée pour ces informations.' }
+        return { commandes: (data as OrderRow[]).map(summary) }
+      },
+    }),
+
+    creer_commande: tool({
+      description:
+        "Enregistre une commande en paiement à la livraison. À appeler UNIQUEMENT après avoir récapitulé la commande (articles, quantités, couleur/taille, nom, téléphone, ville, adresse, total avec livraison) et reçu un « oui » explicite du client.",
+      inputSchema: z.object({
+        nom: z.string().min(2),
+        telephone: z.string(),
+        ville: z.string().min(2),
+        adresse: z.string().min(4),
+        articles: z.array(z.object({
+          ref: z.string().describe('Référence produit, ex. NV-101'),
+          quantite: z.number().int().min(1).max(10),
+          couleur: z.string().optional(),
+          taille: z.string().optional(),
+        })).min(1).max(10),
+        confirme_par_client: z.literal(true).describe('true seulement si le client a validé le récapitulatif'),
+      }),
+      execute: async ({ nom, telephone, ville, adresse, articles }) => {
+        const phone = normalizePhone(telephone)
+        if (!phone) return { erreur: 'Numéro de téléphone invalide. Format attendu : 06XXXXXXXX ou 07XXXXXXXX.' }
+        const refs = [...new Set(articles.map(a => a.ref.trim().toUpperCase()))]
+        const { data: products } = await admin.from('products').select('ref, name, price, colors, sizes, in_stock').in('ref', refs)
+        const items = []
+        for (const a of articles) {
+          const p = products?.find(x => x.ref === a.ref.trim().toUpperCase())
+          if (!p) return { erreur: `Référence inconnue : ${a.ref}.` }
+          if (!p.in_stock) return { erreur: `${p.name} (${p.ref}) est en rupture de stock.` }
+          if (p.colors && !a.couleur) return { erreur: `Couleur manquante pour ${p.name}. Choix : ${p.colors}.` }
+          if (p.sizes && !a.taille) return { erreur: `Taille manquante pour ${p.name}. Choix : ${p.sizes}.` }
+          items.push({ ref: p.ref, name: p.name, qty: a.quantite, price: Number(p.price), color: a.couleur ?? '', size: a.taille ?? '' })
+        }
+        const subtotal = items.reduce((s, i) => s + i.price * i.qty, 0)
+        const shipping = shippingFee(ville, subtotal)
+        const { data, error } = await admin.from('orders').insert({
+          customer_name: nom.trim(), phone, city: ville.trim(), address: adresse.trim(),
+          items, subtotal, shipping, total: subtotal + shipping, source,
+        }).select('number, total, shipping').single()
+        if (error || !data) return { erreur: "La commande n'a pas pu être enregistrée." }
+        return {
+          ok: true, numero: data.number, sous_total_dh: subtotal, livraison_dh: Number(data.shipping), total_dh: Number(data.total),
+          prochaine_etape: 'La boutique va confirmer la commande par appel ou WhatsApp. Paiement en espèces à la livraison.',
+        }
+      },
+    }),
+
+    confirmer_commande: tool({
+      description: 'Le client confirme sa commande en attente (confirmation du paiement à la livraison).',
+      inputSchema: z.object({ telephone: z.string(), numero_commande: z.string() }),
+      execute: ({ telephone, numero_commande }) => setStatus(admin, telephone, numero_commande, 'confirmee', ['en_attente']),
+    }),
+
+    annuler_commande: tool({
+      description: "Annule une commande qui n'est pas encore expédiée, à la demande explicite du client.",
+      inputSchema: z.object({ telephone: z.string(), numero_commande: z.string() }),
+      execute: ({ telephone, numero_commande }) => setStatus(admin, telephone, numero_commande, 'annulee', ['en_attente', 'confirmee']),
+    }),
+  }
+}
+
+async function setStatus(admin: SupabaseClient, telephone: string, numero: string, status: string, allowed: string[]) {
+  const phone = normalizePhone(telephone)
+  if (!phone) return { erreur: 'Numéro de téléphone invalide.' }
+  const number = orderNumber(numero)
+  const { data: order } = await admin.from('orders').select('status').eq('number', number).eq('phone', phone).maybeSingle()
+  if (!order) return { erreur: 'Commande introuvable pour ce numéro de téléphone.' }
+  if (!allowed.includes(order.status)) return { erreur: `Impossible : la commande est « ${ORDER_STATUS[order.status]} ».` }
+  const { error } = await admin.from('orders').update({ status, updated_at: new Date().toISOString() }).eq('number', number)
+  if (error) return { erreur: 'Mise à jour impossible.' }
+  return { ok: true, numero: number, statut: ORDER_STATUS[status] }
+}
+
+export const AGENT_INSTRUCTIONS = `
+## Commandes (outils)
+Tu peux agir sur les commandes avec des outils :
+- suivre_commande : pour « où est ma commande », demande le numéro de téléphone (et le numéro de commande s'il l'a), puis donne le statut, le numéro de suivi s'il existe et le délai de la zone.
+- creer_commande : quand le client veut commander. Collecte une par une les informations manquantes : produit(s) du catalogue (référence), quantité, couleur et taille si le produit en a, nom complet, téléphone, ville, adresse. Calcule le total (livraison gratuite dès 400 DH, sinon 20 DH Casablanca, 30 DH Rabat/Mohammedia/Marrakech/Tanger/Fès/Agadir, 35 DH ailleurs). Affiche un récapitulatif clair et demande « Je confirme ? ». N'appelle l'outil qu'après un oui explicite. Donne ensuite le numéro de commande.
+- confirmer_commande / annuler_commande : seulement à la demande du client, avec son téléphone et son numéro de commande.
+N'invente jamais de numéro de commande, de statut ou de numéro de suivi : utilise uniquement les résultats des outils. Si un outil renvoie une erreur, explique-la simplement et demande l'information manquante. Paiement uniquement à la livraison : ne demande jamais de carte bancaire.`
