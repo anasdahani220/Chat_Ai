@@ -18,8 +18,8 @@
     'display:flex;align-items:center;justify-content:center;box-shadow:0 8px 24px rgba(0,0,0,.35);' +
     'animation:nova-bob 2.6s ease-in-out infinite}' +
     '.nova-bubble:hover{animation-play-state:paused;filter:brightness(1.15)}' +
-    '.nova-frame{position:fixed;bottom:92px;z-index:2147483647;width:380px;height:580px;max-width:calc(100vw - 40px);' +
-    'max-height:calc(100vh - 120px);border:1px solid rgba(216,203,179,.35);border-radius:18px;' +
+    '.nova-frame{position:fixed;bottom:20px;z-index:2147483647;width:400px;height:640px;max-width:calc(100vw - 40px);' +
+    'max-height:calc(100vh - 40px);border:1px solid rgba(216,203,179,.35);border-radius:18px;' +
     'box-shadow:0 16px 48px rgba(0,0,0,.45);background:' + CHARCOAL + ';display:none}' +
     '@media (prefers-reduced-motion:reduce){.nova-bubble{animation:none}}'
 
@@ -38,13 +38,14 @@
     ;[button, frame].forEach(function (el) {
       el.style.left = el.style.right = ''
       el.style[s[0]] = s[1]
-      el.style.marginLeft = position === 'center' ? (el === button ? '-30px' : '-190px') : ''
+      el.style.marginLeft = position === 'center' ? (el === button ? '-30px' : '-200px') : ''
     })
   }
 
   function toggle(open) {
     var show = typeof open === 'boolean' ? open : frame.style.display !== 'block'
     frame.style.display = show ? 'block' : 'none'
+    button.style.display = show ? 'none' : 'flex'
   }
   button.onclick = function () { toggle() }
   window.addEventListener('message', function (e) {

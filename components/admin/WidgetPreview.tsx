@@ -35,7 +35,7 @@ export default function WidgetPreview({ icon, position, shopName }: { icon: Widg
     position === 'left' ? { left: '20px' } :
       position === 'center' ? { left: '50%', transform: 'translateX(-50%)' } :
         { right: '20px' }
-  const frameSide: React.CSSProperties = position === 'center' ? { left: 'calc(50% - 180px)' } : side
+  const frameSide: React.CSSProperties = position === 'center' ? { left: 'calc(50% - 200px)' } : side
 
   return (
     <div style={{ height: '100%', minHeight: 0, display: 'flex', flexDirection: 'column', borderRadius: '16px', overflow: 'hidden', border: '1px solid rgba(216,203,179,0.25)', boxShadow: '0 20px 60px rgba(0,0,0,0.45)' }}>
@@ -98,15 +98,15 @@ export default function WidgetPreview({ icon, position, shopName }: { icon: Widg
             src="/widget"
             title="Aperçu du widget"
             style={{
-              position: 'absolute', bottom: '96px', width: '360px', height: '500px', maxWidth: 'calc(100% - 40px)', maxHeight: 'calc(100% - 116px)',
+              position: 'absolute', bottom: '16px', width: '400px', height: '600px', maxWidth: 'calc(100% - 32px)', maxHeight: 'calc(100% - 32px)',
               border: '1px solid rgba(216,203,179,0.35)', borderRadius: '18px', background: CHARCOAL,
               boxShadow: '0 16px 48px rgba(0,0,0,0.35)', animation: 'nova-pop .25s ease-out', zIndex: 2, ...frameSide,
             }}
           />
         )}
 
-        {/* Bulle animée */}
-        <div style={{ position: 'absolute', bottom: '22px', zIndex: 3, ...side }}>
+        {/* Bulle animée (cachée quand le widget est ouvert) */}
+        {!open && <div style={{ position: 'absolute', bottom: '22px', zIndex: 3, ...side }}>
           <button
             className="nova-preview-bubble"
             onClick={() => setOpen(o => !o)}
@@ -118,7 +118,7 @@ export default function WidgetPreview({ icon, position, shopName }: { icon: Widg
             }}
             dangerouslySetInnerHTML={{ __html: widgetIconHtml(icon) }}
           />
-        </div>
+        </div>}
 
         {!open && (
           <div style={{
