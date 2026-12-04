@@ -6,6 +6,7 @@ import * as TooltipPrimitive from "@radix-ui/react-tooltip";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { ArrowUp, Paperclip, Square, X, StopCircle, Mic, Globe, BrainCog, FolderCode } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
+import { notify } from '@/lib/toast'
 
 // Utility function for className merging
 const cn = (...classes: (string | undefined | null | false)[]) => classes.filter(Boolean).join(" ");
@@ -613,7 +614,7 @@ export const PromptInputBox = React.forwardRef((props: PromptInputBoxProps, ref:
       console.log('▶️ Recorder started, state:', recorder.state);
     } catch (error) {
       console.error('Microphone access denied:', error);
-      alert('Could not access microphone. Please grant permission.');
+      notify.error('Impossible d’accéder au microphone. Autorisez-le dans votre navigateur.');
       setIsRecording(false);
     }
   };
@@ -686,7 +687,7 @@ export const PromptInputBox = React.forwardRef((props: PromptInputBoxProps, ref:
     } catch (error) {
       console.error('Transcription error:', error);
       const msg = error instanceof Error ? error.message : 'Unknown error';
-      alert(`Could not transcribe audio: ${msg}`);
+      notify.error(`Transcription impossible : ${msg}`);
     } finally {
       setIsTranscribing(false);
     }
