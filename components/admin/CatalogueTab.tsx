@@ -119,7 +119,7 @@ export default function CatalogueTab() {
                 </td>
                 <td style={{ ...cell, whiteSpace: 'nowrap', textAlign: 'right' }}>
                   <button onClick={() => { setEditing({ ...p }); setError('') }} disabled={!!editing} style={{ ...ghostButton, marginRight: '6px' }} aria-label="Modifier"><Pencil size={13} /></button>
-                  <button onClick={() => remove(p)} disabled={!!editing} style={{ ...ghostButton, color: '#f87171', borderColor: 'rgba(248,113,113,0.3)', background: 'rgba(248,113,113,0.08)' }} aria-label="Supprimer"><Trash2 size={13} /></button>
+                  <button onClick={() => remove(p)} disabled={!!editing} style={{ ...ghostButton, color: '#f87171', border: '1px solid rgba(248,113,113,0.3)', background: 'rgba(248,113,113,0.08)' }} aria-label="Supprimer"><Trash2 size={13} /></button>
                 </td>
               </tr>
             ))}
