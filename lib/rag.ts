@@ -1,0 +1,78 @@
+import type { SupabaseClient } from '@supabase/supabase-js'
+import { embedQuery } from '@/lib/ai'
+import { formatCatalogue } from '@/lib/prompt'
+import { findProducts, loadSettings } from '@/lib/catalogue'
+import type { Source } from '@/lib/types'
+
+type RetrievedDoc = {
+  content: string
+  metadata?: { source?: string; page?: number; loc?: { pageNumber?: number } } | null
+  similarity?: number
+}
+
+/**
+ * Pipeline de récupération partagé (chat et widget) :
+ * recherche sémantique + références produits + catalogue à jour + paramètres de la boutique.
+ */
+export async function retrieveContext(supabase: SupabaseClient, message: string) {
+  // 1. Vectorisation de la question (OpenAI ou Gemini selon AI_PROVIDER)
+  const embedding = await embedQuery(message)
+
+  // 2a. Recherche sémantique
+  const { data: semanticDocs, error: rpcError } = await supabase.rpc('match_documents', {
+    query_embedding: embedding,
+    match_count: 5,
+    filter: {},
+  })
+  if (rpcError) throw new Error(`match_documents RPC failed: ${rpcError.message}`)
+
+  // 2b. Recherche par mot-clé : références produits (ex. NV-201), mal distinguées par les embeddings
+  const refs = [...new Set(Array.from(message.matchAll(/\bNV-(\d+)\b/gi)).map(m => m[1]))]
+  let keywordDocs: RetrievedDoc[] = []
+  if (refs.length > 0) {
+    const { data: kw } = await supabase
+      .from('documents')
+      .select('content, metadata')
+      .or(refs.map(n => `content.ilike.%NV-${n}%`).join(','))
+      .limit(8)
+    keywordDocs = kw || []
+  }
+
+  const seen = new Set<string>()
+  const allDocs: RetrievedDoc[] = [...keywordDocs, ...((semanticDocs as RetrievedDoc[]) || [])].filter(d => {
+    if (seen.has(d.content)) return false
+    seen.add(d.content)
+    return true
+  })
+
+  // 3. Catalogue à jour et paramètres de la boutique
+  const [products, settings] = await Promise.all([findProducts(supabase, message), loadSettings(supabase)])
+  const context = [formatCatalogue(products), ...allDocs.map(d => d.content)].filter(Boolean).join('\n\n---\n\n')
+
+  // 4. Sources affichées sous la réponse, une par page
+  const keys = new Set<string>()
+  const sources: Source[] = allDocs
+    .map(d => ({
+      source: d.metadata?.source ?? 'Base de connaissances',
+      page: d.metadata?.page ?? d.metadata?.loc?.pageNumber ?? null,
+      excerpt: String(d.content).replace(/\s+/g, ' ').trim().slice(0, 240),
+      score: typeof d.similarity === 'number' ? Math.round(d.similarity * 100) / 100 : null,
+    }))
+    .filter(s => {
+      const key = `${s.source}|${s.page}`
+      if (keys.has(key)) return false
+      keys.add(key)
+      return true
+    })
+    .slice(0, 4)
+  if (products.length) {
+    sources.unshift({
+      source: 'Catalogue',
+      page: null,
+      excerpt: products.slice(0, 4).map(p => `${p.ref} ${p.name} : ${Number(p.price)} DH`).join(' · '),
+      score: null,
+    })
+  }
+
+  return { context, sources, settings }
+}

@@ -20,13 +20,14 @@ export async function GET() {
   const since = new Date(Date.now() - 13 * 86400000)
   since.setHours(0, 0, 0, 0)
 
-  const [users, conversations, questions, answers, likes, dislikes, recentRes] = await Promise.all([
+  const [users, conversations, questions, answers, likes, dislikes, widgetQuestions, recentRes] = await Promise.all([
     count('profiles'),
     count('chat_sessions'),
     count('messages', q => q.eq('role', 'user')),
     count('messages', q => q.eq('role', 'assistant')),
     count('messages', q => q.eq('feedback', 1)),
     count('messages', q => q.eq('feedback', -1)),
+    count('widget_messages', q => q.eq('role', 'user')),
     db.from('messages').select('id, session_id, role, content, created_at, feedback')
       .gte('created_at', since.toISOString()).order('created_at', { ascending: true }).limit(5000),
   ])
@@ -62,7 +63,7 @@ export async function GET() {
   const rated = likes + dislikes
   return NextResponse.json({
     totals: {
-      users, conversations, questions, answers, likes, dislikes,
+      users, conversations, questions, answers, likes, dislikes, widgetQuestions,
       satisfaction: rated ? Math.round((100 * likes) / rated) : null,
       unansweredRecent: recent.filter(m => m.role === 'assistant' && REFUSAL.test(m.content)).length,
     },
