@@ -50,7 +50,7 @@ export default function LoginPage() {
       <div className="w-full max-w-md p-8 rounded-2xl bg-black/30 border border-white/10 backdrop-blur-sm">
 
         {/* Title */}
-        <img src="/logo-full.png" alt="Nova Store Assistant" className="h-20 w-auto mx-auto mb-6" />
+        <img src="/logo-full.png" alt="Nova Store Assistant" className="w-64 h-auto mx-auto mb-6" />
         <h1 className="text-white text-2xl font-medium text-center mb-2">
           Welcome Back 👋
         </h1>

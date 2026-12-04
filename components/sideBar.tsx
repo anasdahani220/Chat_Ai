@@ -51,14 +51,14 @@ export default function Sidebar({
         display: 'flex',
         alignItems: 'center',
         gap: '12px',
-        padding: '20px',
+        padding: '22px 20px',
         borderBottom: '1px solid rgba(255,255,255,0.05)',
         flexShrink: 0,
       }}>
         <img
           src="/logo-full.png"
           alt="Nova Store"
-          style={{ height: '38px', width: 'auto', display: 'block' }}
+          style={{ width: '100%', maxWidth: '210px', height: 'auto', display: 'block' }}
         />
       </div>
 
