@@ -38,10 +38,18 @@ export default function WidgetPage() {
     setPageUrl(params.get('page') || document.referrer || window.location.href)
   }, [])
 
+  // Question tapée dans la barre du site (position centre) : envoyée automatiquement
+  const autoSent = useRef(false)
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search).get('q')
+    if (q && pageUrl && !autoSent.current) { autoSent.current = true; send(q) }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pageUrl])
+
   useEffect(() => { endRef.current?.scrollIntoView({ behavior: 'smooth' }) }, [turns, busy])
 
-  const send = async () => {
-    const message = input.trim()
+  const send = async (text?: string) => {
+    const message = (text ?? input).trim()
     if (!message || busy) return
     const history = turns.map(t => ({ role: t.role, content: t.content }))
     setTurns(prev => [...prev, { role: 'user', content: message }])
