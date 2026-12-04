@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { ChatSession } from '@/lib/types'
 import Link from 'next/link'
 import { useChatContext } from '@/lib/ChatContext'
+import { MessageSquare, X, Settings, LogOut } from 'lucide-react'
 
 interface SidebarProps {
   sessions: ChatSession[]
@@ -155,7 +156,7 @@ export default function Sidebar({
                   }}
                 >
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
-                    <span style={{ fontSize: '12px', color: 'rgba(255,255,255,0.4)', flexShrink: 0 }}>💬</span>
+                    <MessageSquare size={14} style={{ color: 'rgba(255,255,255,0.4)', flexShrink: 0 }} />
                     <span style={{
                       color: 'rgba(255,255,255,0.7)',
                       fontSize: '12px',
@@ -192,7 +193,7 @@ export default function Sidebar({
                     }}
                     onFocus={e => (e.currentTarget.style.opacity = '1')}
                   >
-                    ✕
+                    <X size={14} />
                   </button>
                 </div>
               ))}
@@ -305,7 +306,7 @@ export default function Sidebar({
                   borderBottom: '1px solid rgba(255,255,255,0.05)',
                 }}
               >
-                <span>⚙</span> Administration
+                <Settings size={15} /> Administration
               </Link>
             )}
             <button
@@ -327,7 +328,7 @@ export default function Sidebar({
               onMouseEnter={e => (e.currentTarget.style.background = 'rgba(248,113,113,0.1)')}
               onMouseLeave={e => (e.currentTarget.style.background = 'none')}
             >
-              <span>→</span> Logout
+              <LogOut size={15} /> Logout
             </button>
           </div>
         )}
