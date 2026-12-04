@@ -7,7 +7,7 @@ export const AI_PROVIDER = (process.env.AI_PROVIDER || 'openai').toLowerCase() =
 // La colonne documents.embedding est en vector(1536) : les deux fournisseurs produisent 1536 dimensions
 export const EMBEDDING_DIMENSIONS = 1536
 const GEMINI_EMBEDDING_MODEL = 'gemini-embedding-001'
-const GEMINI_CHAT_MODEL = process.env.GEMINI_MODEL || 'gemini-2.5-flash'
+const GEMINI_CHAT_MODEL = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite'
 const GEMINI_BASE = 'https://generativelanguage.googleapis.com/v1beta'
 
 function geminiKey(): string {
