@@ -25,7 +25,7 @@ function LayoutInner({ children }: { children: React.ReactNode }) {
       height: '100vh',
       width: '100vw',
       overflow: 'hidden',
-      background: 'radial-gradient(125% 125% at 50% 101%, rgba(245,87,2,1) 10%, rgba(12,12,18,1) 60%)',
+      background: 'radial-gradient(125% 125% at 50% 101%, rgba(216,203,179,0.45) 0%, rgba(30,30,28,1) 60%)',
     }}>
       <div style={{
         flexShrink: 0,

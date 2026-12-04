@@ -260,7 +260,7 @@ export default function ChatView({ sessionId }: ChatViewProps) {
                                                         <li style={{ margin: '4px 0', lineHeight: 1.6 }}>{children}</li>
                                                     ),
                                                     strong: ({ children }) => (
-                                                        <strong style={{ fontWeight: 700, color: '#ffb380' }}>{children}</strong>
+                                                        <strong style={{ fontWeight: 700, color: '#EAE1CF' }}>{children}</strong>
                                                     ),
                                                     em: ({ children }) => (
                                                         <em style={{ fontStyle: 'italic', color: 'rgba(255,255,255,0.85)' }}>{children}</em>
@@ -272,14 +272,14 @@ export default function ChatView({ sessionId }: ChatViewProps) {
                                                             borderRadius: '4px',
                                                             fontSize: '13px',
                                                             fontFamily: 'monospace',
-                                                            color: '#ff8c42',
+                                                            color: '#D8CBB3',
                                                         }}>
                                                             {children}
                                                         </code>
                                                     ),
                                                     blockquote: ({ children }) => (
                                                         <blockquote style={{
-                                                            borderLeft: '3px solid #f55702',
+                                                            borderLeft: '3px solid #D8CBB3',
                                                             paddingLeft: '12px',
                                                             margin: '8px 0',
                                                             color: 'rgba(255,255,255,0.75)',
@@ -299,9 +299,9 @@ export default function ChatView({ sessionId }: ChatViewProps) {
                                     {msg.role === 'user' && (
                                         <div style={{
                                             width: '28px', height: '28px', borderRadius: '50%',
-                                            background: 'linear-gradient(135deg, #f55702, #ff8c42)',
+                                            background: 'linear-gradient(135deg, #D8CBB3, #B8A88A)',
                                             display: 'flex', alignItems: 'center', justifyContent: 'center',
-                                            fontSize: '12px', fontWeight: 700, color: 'white', flexShrink: 0,
+                                            fontSize: '12px', fontWeight: 700, color: '#1E1E1C', flexShrink: 0,
                                         }}>
                                             {userName.charAt(0).toUpperCase()}
                                         </div>
@@ -319,7 +319,7 @@ export default function ChatView({ sessionId }: ChatViewProps) {
                                             {[0, 150, 300].map(d => (
                                                 <div key={d} style={{
                                                     width: '6px', height: '6px', borderRadius: '50%',
-                                                    background: '#f55702', animation: 'bounce 1s infinite',
+                                                    background: '#D8CBB3', animation: 'bounce 1s infinite',
                                                     animationDelay: `${d}ms`,
                                                 }} />
                                             ))}

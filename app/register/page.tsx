@@ -66,7 +66,7 @@ export default function RegistrePage() {
     }
 
     return (
-        <div className="flex items-center justify-center min-h-screen" style={{ background: 'radial-gradient(125% 125% at 50% 101%, rgba(245,87,2,1) 10%, rgba(20,20,30,1) 60%)' }}>
+        <div className="flex items-center justify-center min-h-screen" style={{ background: 'radial-gradient(125% 125% at 50% 101%, rgba(216,203,179,0.55) 0%, rgba(30,30,28,1) 60%)' }}>
             <div className="w-full max-w-md p-8 rounded-2xl bg-black/30 border border-white/10 backdrop-blur-sm">
                 <h1 className="text-white text-2xl font-medium text-center mb-2">
                     Create Account 🚀
@@ -85,7 +85,7 @@ export default function RegistrePage() {
                             onChange={(e) =>
                                 setfullName(e.target.value)}
                             placeholder="John Doe"
-                            className="w-full px-4 py-3 rounded-xl bg-white/10 border border-white/20 text-white placeholder:text-white/40 focus:outline-none focus:border-orange-400 transition-colors"
+                            className="w-full px-4 py-3 rounded-xl bg-white/10 border border-white/20 text-white placeholder:text-white/40 focus:outline-none focus:border-[#D8CBB3] transition-colors"
                         />
                     </div>
                     <div>
@@ -98,7 +98,7 @@ export default function RegistrePage() {
                             onChange={(e) =>
                                 setEmail(e.target.value)}
                             placeholder="you@example.com"
-                            className="w-full px-4 py-3 rounded-xl bg-white/10 border border-white/20 text-white placeholder:text-white/40 focus:outline-none focus:border-orange-400 transition-colors"
+                            className="w-full px-4 py-3 rounded-xl bg-white/10 border border-white/20 text-white placeholder:text-white/40 focus:outline-none focus:border-[#D8CBB3] transition-colors"
                         />
                     </div>
                     <div>
@@ -111,7 +111,7 @@ export default function RegistrePage() {
                             onChange={(e) =>
                                 setPassword(e.target.value)}
                             placeholder="••••••••"
-                            className="w-full px-4 py-3 rounded-xl bg-white/10 border border-white/20 text-white placeholder:text-white/40 focus:outline-none focus:border-orange-400 transition-colors"
+                            className="w-full px-4 py-3 rounded-xl bg-white/10 border border-white/20 text-white placeholder:text-white/40 focus:outline-none focus:border-[#D8CBB3] transition-colors"
                         />
                     </div>
                     <div>
@@ -124,7 +124,7 @@ export default function RegistrePage() {
                             onChange={(e) =>
                                 setConfirmPassword(e.target.value)}
                             placeholder="••••••••"
-                            className="w-full px-4 py-3 rounded-xl bg-white/10 border border-white/20 text-white placeholder:text-white/40 focus:outline-none focus:border-orange-400 transition-colors" />
+                            className="w-full px-4 py-3 rounded-xl bg-white/10 border border-white/20 text-white placeholder:text-white/40 focus:outline-none focus:border-[#D8CBB3] transition-colors" />
                     </div>
 
                     {error && (
@@ -142,7 +142,7 @@ export default function RegistrePage() {
                     <button
                         onClick={handleRegister}
                         disabled={loading}
-                        className="w-full py-3 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
+                        className="w-full py-3 rounded-xl bg-[#D8CBB3] hover:bg-[#C9B99C] text-[#1E1E1C] font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
                             {loading ? 'Creating Account...' : 'Create Account'}
                     </button>
 
@@ -154,7 +154,7 @@ export default function RegistrePage() {
 
                     <p className="text-white/50 text-sm text-center">
                       Already Have An Account?{' '}
-                      <a href="/login" className="text-orange-400 hover:text-orange-300 transition-colors">
+                      <a href="/login" className="text-[#D8CBB3] hover:text-[#EAE1CF] transition-colors">
                         Login
                       </a>
                     </p>

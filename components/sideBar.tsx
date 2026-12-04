@@ -42,7 +42,7 @@ export default function Sidebar({
         height: '100vh',
         display: 'flex',
         flexDirection: 'column',
-        background: 'rgba(10,10,15,0.95)',
+        background: 'rgba(24,24,22,0.96)',
         borderRight: '1px solid rgba(255,255,255,0.06)',
         overflow: 'hidden',
       }}
@@ -84,16 +84,16 @@ export default function Sidebar({
             gap: '8px',
             padding: '10px 16px',
             borderRadius: '12px',
-            background: 'rgba(245,87,2,0.15)',
-            border: '1px solid rgba(245,87,2,0.3)',
-            color: '#ff8c42',
+            background: 'rgba(216,203,179,0.15)',
+            border: '1px solid rgba(216,203,179,0.3)',
+            color: '#D8CBB3',
             fontSize: '14px',
             fontWeight: 500,
             cursor: 'pointer',
             transition: 'background 0.2s',
           }}
-          onMouseEnter={e => (e.currentTarget.style.background = 'rgba(245,87,2,0.25)')}
-          onMouseLeave={e => (e.currentTarget.style.background = 'rgba(245,87,2,0.15)')}
+          onMouseEnter={e => (e.currentTarget.style.background = 'rgba(216,203,179,0.25)')}
+          onMouseLeave={e => (e.currentTarget.style.background = 'rgba(216,203,179,0.15)')}
         >
           <span style={{ fontSize: '18px', lineHeight: 1 }}>+</span>
           New Chat
@@ -147,10 +147,10 @@ export default function Sidebar({
                     cursor: 'pointer',
                     marginBottom: '2px',
                     background: activeSessionId === session.id
-                      ? 'rgba(245,87,2,0.15)'
+                      ? 'rgba(216,203,179,0.15)'
                       : 'transparent',
                     border: activeSessionId === session.id
-                      ? '1px solid rgba(245,87,2,0.2)'
+                      ? '1px solid rgba(216,203,179,0.2)'
                       : '1px solid transparent',
                     transition: 'all 0.15s',
                   }}
@@ -240,13 +240,13 @@ export default function Sidebar({
             width: '32px',
             height: '32px',
             borderRadius: '50%',
-            background: 'linear-gradient(135deg, #f55702, #ff8c42)',
+            background: 'linear-gradient(135deg, #D8CBB3, #B8A88A)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
             fontSize: '14px',
             fontWeight: 700,
-            color: 'white',
+            color: '#1E1E1C',
             flexShrink: 0,
           }}>
             {userName.charAt(0).toUpperCase()}
@@ -289,7 +289,7 @@ export default function Sidebar({
             right: '12px',
             borderRadius: '12px',
             overflow: 'hidden',
-            background: 'rgba(20,20,28,0.98)',
+            background: 'rgba(30,30,28,0.98)',
             border: '1px solid rgba(255,255,255,0.1)',
             boxShadow: '0 -8px 32px rgba(0,0,0,0.5)',
             zIndex: 50,

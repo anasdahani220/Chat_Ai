@@ -45,7 +45,7 @@ export default function LoginPage() {
   return (
     <div
       className="flex items-center justify-center min-h-screen"
-      style={{ background: "radial-gradient(125% 125% at 50% 101%, rgba(245,87,2,1) 10%, rgba(20,20,30,1) 60%)" }}
+      style={{ background: "radial-gradient(125% 125% at 50% 101%, rgba(216,203,179,0.55) 0%, rgba(30,30,28,1) 60%)" }}
     >
       <div className="w-full max-w-md p-8 rounded-2xl bg-black/30 border border-white/10 backdrop-blur-sm">
 
@@ -70,7 +70,7 @@ export default function LoginPage() {
               onChange={e => setEmail(e.target.value)}
               onKeyDown={handleKeyDown}
               placeholder="you@example.com"
-              className="w-full px-4 py-3 rounded-xl bg-white/10 border border-white/20 text-white placeholder:text-white/40 focus:outline-none focus:border-orange-400 transition-colors"
+              className="w-full px-4 py-3 rounded-xl bg-white/10 border border-white/20 text-white placeholder:text-white/40 focus:outline-none focus:border-[#D8CBB3] transition-colors"
             />
           </div>
 
@@ -85,7 +85,7 @@ export default function LoginPage() {
               onChange={e => setPassword(e.target.value)}
               onKeyDown={handleKeyDown}
               placeholder="••••••••"
-              className="w-full px-4 py-3 rounded-xl bg-white/10 border border-white/20 text-white placeholder:text-white/40 focus:outline-none focus:border-orange-400 transition-colors"
+              className="w-full px-4 py-3 rounded-xl bg-white/10 border border-white/20 text-white placeholder:text-white/40 focus:outline-none focus:border-[#D8CBB3] transition-colors"
             />
           </div>
 
@@ -100,7 +100,7 @@ export default function LoginPage() {
           <button
             onClick={handleLogin}
             disabled={loading}
-            className="w-full py-3 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            className="w-full py-3 rounded-xl bg-[#D8CBB3] hover:bg-[#C9B99C] text-[#1E1E1C] font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {loading ? 'Logging in...' : 'Login'}
           </button>
@@ -115,7 +115,7 @@ export default function LoginPage() {
           {/* Register link */}
           <p className="text-white/50 text-sm text-center">
             Don't have an account?{' '}
-            <a href="/register" className="text-orange-400 hover:text-orange-300 transition-colors">
+            <a href="/register" className="text-[#D8CBB3] hover:text-[#EAE1CF] transition-colors">
               Register
             </a>
           </p>
