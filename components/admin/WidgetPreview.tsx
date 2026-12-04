@@ -20,7 +20,7 @@ const PRODUCTS = [
  * Aperçu en direct : une fausse page de boutique, la bulle animée (haut / bas)
  * à la position choisie, et le vrai widget qui s'ouvre au clic.
  */
-export default function WidgetPreview({ icon, position, shopName }: { icon: WidgetIconKey; position: WidgetPosition; shopName: string }) {
+export default function WidgetPreview({ icon, position, shopName, label, customIcon }: { icon: WidgetIconKey; position: WidgetPosition; shopName: string; label: string; customIcon: string }) {
   const [open, setOpen] = useState(false)
 
   useEffect(() => {
@@ -35,7 +35,7 @@ export default function WidgetPreview({ icon, position, shopName }: { icon: Widg
     position === 'left' ? { left: '20px' } :
       position === 'center' ? { left: '50%', transform: 'translateX(-50%)' } :
         { right: '20px' }
-  const frameSide: React.CSSProperties = position === 'center' ? { left: 'calc(50% - 200px)' } : side
+  const frameSide: React.CSSProperties = position === 'center' ? { left: 'calc(50% - 210px)' } : side
 
   return (
     <div style={{ height: '100%', minHeight: 0, display: 'flex', flexDirection: 'column', borderRadius: '16px', overflow: 'hidden', border: '1px solid rgba(216,203,179,0.25)', boxShadow: '0 20px 60px rgba(0,0,0,0.45)' }}>
@@ -98,7 +98,7 @@ export default function WidgetPreview({ icon, position, shopName }: { icon: Widg
             src="/widget"
             title="Aperçu du widget"
             style={{
-              position: 'absolute', bottom: '16px', width: '400px', height: '600px', maxWidth: 'calc(100% - 32px)', maxHeight: 'calc(100% - 32px)',
+              position: 'absolute', bottom: '16px', width: '420px', height: 'calc(100% - 32px)', maxWidth: 'calc(100% - 32px)',
               border: '1px solid rgba(216,203,179,0.35)', borderRadius: '18px', background: CHARCOAL,
               boxShadow: '0 16px 48px rgba(0,0,0,0.35)', animation: 'nova-pop .25s ease-out', zIndex: 2, ...frameSide,
             }}
@@ -116,16 +116,16 @@ export default function WidgetPreview({ icon, position, shopName }: { icon: Widg
               cursor: 'pointer', padding: 0, overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center',
               boxShadow: '0 8px 24px rgba(0,0,0,0.35)',
             }}
-            dangerouslySetInnerHTML={{ __html: widgetIconHtml(icon) }}
+            dangerouslySetInnerHTML={{ __html: widgetIconHtml(icon, '', '#D8CBB3', customIcon) }}
           />
         </div>}
 
-        {!open && (
-          <div style={{
+        {!open && label.trim() && (
+          <div onClick={() => setOpen(true)} style={{ cursor: 'pointer', maxWidth: '240px', whiteSpace: 'normal',
             position: 'absolute', bottom: '96px', zIndex: 3, ...side, padding: '8px 12px', borderRadius: '10px',
-            background: CHARCOAL, color: 'white', fontSize: '12px', whiteSpace: 'nowrap', boxShadow: '0 8px 20px rgba(0,0,0,0.25)',
+            background: CHARCOAL, color: 'white', fontSize: '12px', boxShadow: '0 8px 20px rgba(0,0,0,0.25)',
           }}>
-            Cliquez sur la bulle pour tester
+            {label}
           </div>
         )}
       </div>

@@ -11,7 +11,8 @@ export async function GET(req: NextRequest) {
     welcome_message: cfg.welcome_message,
     enabled: cfg.widget_enabled,
     icon: cfg.widget_icon,
-    icon_html: widgetIconHtml(cfg.widget_icon, req.nextUrl.origin),
+    icon_html: widgetIconHtml(cfg.widget_icon, req.nextUrl.origin, '#D8CBB3', cfg.widget_custom_icon),
+    label: cfg.widget_label,
     position: cfg.widget_position,
   }, { headers: { 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'no-store' } })
 }

@@ -21,11 +21,16 @@
     '.nova-frame{position:fixed;bottom:20px;z-index:2147483647;width:400px;height:640px;max-width:calc(100vw - 40px);' +
     'max-height:calc(100vh - 40px);border:1px solid rgba(216,203,179,.35);border-radius:18px;' +
     'box-shadow:0 16px 48px rgba(0,0,0,.45);background:' + CHARCOAL + ';display:none}' +
+    '.nova-label{position:fixed;bottom:92px;z-index:2147483646;max-width:240px;padding:8px 12px;border-radius:10px;' +
+    'background:' + CHARCOAL + ';color:#fff;font:13px/1.4 system-ui,sans-serif;box-shadow:0 8px 20px rgba(0,0,0,.25);cursor:pointer}' +
     '@media (prefers-reduced-motion:reduce){.nova-bubble{animation:none}}'
 
   var button = document.createElement('button')
   button.className = 'nova-bubble'
   button.setAttribute('aria-label', 'Ouvrir l’assistant')
+
+  var label = document.createElement('div')
+  label.className = 'nova-label'
 
   var frame = document.createElement('iframe')
   frame.className = 'nova-frame'
@@ -35,10 +40,11 @@
   function place(position) {
     var sides = { left: ['left', '20px'], right: ['right', '20px'], center: ['left', '50%'] }
     var s = sides[position] || sides.right
-    ;[button, frame].forEach(function (el) {
+    ;[button, frame, label].forEach(function (el) {
       el.style.left = el.style.right = ''
       el.style[s[0]] = s[1]
-      el.style.marginLeft = position === 'center' ? (el === button ? '-30px' : '-200px') : ''
+      el.style.marginLeft = ''
+      if (position === 'center') { el.style.transform = el === button ? '' : 'translateX(-50%)'; if (el === button) el.style.marginLeft = '-30px' }
     })
   }
 
@@ -46,8 +52,10 @@
     var show = typeof open === 'boolean' ? open : frame.style.display !== 'block'
     frame.style.display = show ? 'block' : 'none'
     button.style.display = show ? 'none' : 'flex'
+    label.style.display = show || !label.textContent ? 'none' : 'block'
   }
   button.onclick = function () { toggle() }
+  label.onclick = function () { toggle(true) }
   window.addEventListener('message', function (e) {
     if (e.origin === origin && e.data && e.data.type === 'nova-widget-close') toggle(false)
   })
@@ -55,10 +63,13 @@
   function mount(cfg) {
     if (cfg && cfg.enabled === false) return
     button.innerHTML = (cfg && cfg.icon_html) || '<img src="' + origin + '/logo.png" alt="" style="width:100%;height:100%">'
+    label.textContent = (cfg && cfg.label) || ''
+    if (!label.textContent) label.style.display = 'none'
     place(cfg && cfg.position)
     document.head.appendChild(style)
     document.body.appendChild(frame)
     document.body.appendChild(button)
+    document.body.appendChild(label)
   }
 
   function start() {

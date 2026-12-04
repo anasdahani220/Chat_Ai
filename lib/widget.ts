@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { isWidgetIcon, isWidgetPosition, type WidgetIconKey, type WidgetPosition } from '@/lib/widget-icons'
+import { DEFAULT_WIDGET_LABEL, isWidgetIcon, isWidgetPosition, type WidgetIconKey, type WidgetPosition } from '@/lib/widget-icons'
 
 export type WidgetConfig = {
   shop_name: string
@@ -8,6 +8,8 @@ export type WidgetConfig = {
   widget_allowed_domains: string
   widget_icon: WidgetIconKey
   widget_position: WidgetPosition
+  widget_label: string
+  widget_custom_icon: string
 }
 
 export async function loadWidgetConfig(admin: SupabaseClient): Promise<WidgetConfig> {
@@ -20,6 +22,8 @@ export async function loadWidgetConfig(admin: SupabaseClient): Promise<WidgetCon
     widget_allowed_domains: data?.widget_allowed_domains ?? '',
     widget_icon: isWidgetIcon(data?.widget_icon) ? data.widget_icon : 'logo',
     widget_position: isWidgetPosition(data?.widget_position) ? data.widget_position : 'right',
+    widget_label: data?.widget_label ?? DEFAULT_WIDGET_LABEL,
+    widget_custom_icon: data?.widget_custom_icon ?? '',
   }
 }
 

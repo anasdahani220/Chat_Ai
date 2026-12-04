@@ -54,7 +54,7 @@ export default function AdminPanel({ email }: { email: string }) {
           <Link href="/" style={{ color: SAND, textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '6px' }}><ArrowLeft size={15} /> Retour au chat</Link>
         </div>
       </header>
-      <main style={{ maxWidth: tab === 'widget' ? '1400px' : '1100px', margin: '0 auto', padding: '32px' }}>
+      <main style={{ maxWidth: tab === 'widget' ? '1400px' : '1100px', margin: '0 auto', padding: tab === 'widget' ? '24px 32px 16px' : '32px' }}>
         {tab === 'dashboard' && <Dashboard />}
         {tab === 'documents' && <Documents />}
         {tab === 'catalogue' && <CatalogueTab />}
