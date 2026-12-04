@@ -63,7 +63,7 @@ export default function Sidebar({
           flexShrink: 0,
         }}>
           <img
-            src="https://api.dicebear.com/9.x/bottts/svg?seed=NovaAI"
+            src="/logo.svg"
             alt="AI"
             style={{ width: '100%', height: '100%' }}
             onError={e => { e.currentTarget.onerror = null; e.currentTarget.src = 'https://robohash.org/NovaAI?set=set3'; }}
