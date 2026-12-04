@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
+import { LogIn } from 'lucide-react'
 
 export default function LoginPage() {
   const [email, setEmail] = useState('')
@@ -51,8 +52,8 @@ export default function LoginPage() {
 
         {/* Title */}
         <img src="/logo-full.png" alt="Nova Store Assistant" className="w-64 h-auto mx-auto mb-6" />
-        <h1 className="text-white text-2xl font-medium text-center mb-2">
-          Welcome Back 👋
+        <h1 className="text-white text-2xl font-medium text-center mb-2 flex items-center justify-center gap-2">
+          <LogIn className="w-6 h-6 text-[#D8CBB3]" /> Welcome Back
         </h1>
         <p className="text-white/50 text-sm text-center mb-8">
           Login to continue

@@ -592,7 +592,7 @@ export const PromptInputBox = React.forwardRef((props: PromptInputBoxProps, ref:
   const handleStartRecording = async () => {
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      console.log('✅ Got mic stream');
+      console.log('Got mic stream');
       audioStreamRef.current = stream;
 
       // Pick a supported format
@@ -604,7 +604,7 @@ export const PromptInputBox = React.forwardRef((props: PromptInputBoxProps, ref:
       audioChunksRef.current = [];
 
       recorder.ondataavailable = (e) => {
-        console.log('📦 Got audio chunk:', e.data.size, 'bytes');
+        console.log('Got audio chunk:', e.data.size, 'bytes');
         if (e.data.size > 0) audioChunksRef.current.push(e.data);
       };
 
@@ -634,7 +634,7 @@ export const PromptInputBox = React.forwardRef((props: PromptInputBoxProps, ref:
       // Combine chunks into one audio blob
       const mimeType = recorder.mimeType;
       const audioBlob = new Blob(audioChunksRef.current, { type: mimeType });
-      console.log('📁 Blob size:', audioBlob.size, 'bytes');
+      console.log('Blob size:', audioBlob.size, 'bytes');
 
       // Release the microphone
       audioStreamRef.current?.getTracks().forEach(t => t.stop());
@@ -642,7 +642,7 @@ export const PromptInputBox = React.forwardRef((props: PromptInputBoxProps, ref:
 
       // Transcribe via Whisper
       if (audioBlob.size > 0 && duration >= 1) {
-        console.log('🚀 Sending to transcribe...');
+        console.log('Sending to transcribe...');
         await transcribeAudio(audioBlob);
       } else {
         console.log('Recording too short, skipping');
@@ -654,30 +654,30 @@ export const PromptInputBox = React.forwardRef((props: PromptInputBoxProps, ref:
   };
 
   const transcribeAudio = async (blob: Blob) => {
-    console.log('📤 transcribeAudio called, blob:', blob.size, 'bytes');
+    console.log('transcribeAudio called, blob:', blob.size, 'bytes');
     setIsTranscribing(true);
     try {
       const formData = new FormData();
       const filename = blob.type.includes('webm') ? 'recording.webm' : 'recording.mp4';
       formData.append('audio', blob, filename);
-      console.log('📡 POSTing to /api/transcribe...');
+      console.log('POSTing to /api/transcribe...');
       const res = await fetch('/api/transcribe', {
         method: 'POST',
         body: formData,
       });
 
-      console.log('📥 Response status:', res.status);
+      console.log('Response status:', res.status);
       if (!res.ok) {
         const errBody = await res.json().catch(() => ({ error: `HTTP ${res.status}` }));
-        console.error('❌ Transcription error body:', errBody);
+        console.error('Transcription error body:', errBody);
         throw new Error(errBody.error || `Transcription request failed (${res.status})`);
       }
 
       const { text } = await res.json();
-      console.log('✍️ Transcribed text:', text);
+      console.log('Transcribed text:', text);
 
       if (text && text.trim()) {
-        console.log('✅ Calling onSend with:', text);
+        console.log('Calling onSend with:', text);
         // Send the transcribed text to chat (same as if user typed it)
         onSend(text.trim(), []);
       } else {

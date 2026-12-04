@@ -19,6 +19,7 @@ export default function ChatView({ sessionId }: ChatViewProps) {
     const [messages, setMessages] = useState<Message[]>([])
     const [isLoading, setIsLoading] = useState(false)
     const [loadingMessages, setLoadingMessages] = useState(false)
+    const [welcome, setWelcome] = useState('Comment puis-je vous aider ?')
     const messagesEndRef = useRef<HTMLDivElement>(null)
     const router = useRouter()
     const supabase = createClient()
@@ -45,6 +46,13 @@ export default function ChatView({ sessionId }: ChatViewProps) {
         }
         loadMessages()
     }, [sessionId])
+
+    // Message d'accueil personnalisé (panneau d'administration > Personnalisation)
+    useEffect(() => {
+        supabase.from('shop_settings').select('welcome_message').eq('id', 1).maybeSingle()
+            .then(({ data }) => { if (data?.welcome_message) setWelcome(data.welcome_message) })
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [])
 
     useEffect(() => {
         messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
@@ -214,7 +222,7 @@ export default function ChatView({ sessionId }: ChatViewProps) {
                                     style={{ width: '64px', height: '64px' }}
                                 />
                                 <p style={{ color: 'rgba(255,255,255,0.5)', fontSize: '14px', margin: 0 }}>
-                                    Bonjour {userName} ! Comment puis-je vous aider ?
+                                    Bonjour {userName} ! {welcome}
                                 </p>
                             </div>
                         )}

@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { Message } from '@/lib/types'
+import { FileText, ThumbsUp, ThumbsDown } from 'lucide-react'
 
 const SAND = '#D8CBB3'
 
@@ -54,12 +55,12 @@ export default function MessageFooter({ message, onFeedback }: MessageFooterProp
                                 onClick={() => setOpen(open === i ? null : i)}
                                 title="Voir le passage utilisé"
                                 style={{
-                                    fontSize: '12px', padding: '4px 10px', borderRadius: '999px', cursor: 'pointer',
+                                    display: 'inline-flex', alignItems: 'center', gap: '5px', fontSize: '12px', padding: '4px 10px', borderRadius: '999px', cursor: 'pointer',
                                     background: open === i ? 'rgba(216,203,179,0.2)' : 'rgba(216,203,179,0.08)',
                                     border: '1px solid rgba(216,203,179,0.3)', color: SAND,
                                 }}
                             >
-                                📄 {s.source}{s.page ? ` · p. ${s.page}` : ''}
+                                <FileText size={12} style={{ flexShrink: 0 }} /> {s.source}{s.page ? ` · p. ${s.page}` : ''}
                             </button>
                         ))}
                     </div>

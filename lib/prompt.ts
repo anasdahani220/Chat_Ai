@@ -15,10 +15,52 @@ export function languageInstruction(message: string): string {
   return "Réponds dans la langue de la question du client (français par défaut)."
 }
 
-export function buildSystemPrompt(context: string, message: string): string {
-  return `Tu es l'assistant du service client de Nova Store, une boutique en ligne marocaine. Réponds UNIQUEMENT à partir du contexte fourni, de manière polie, claire et courte. Tu peux appliquer une règle du contexte à la situation du client (par exemple, si le délai de retour est de 7 jours et que le client parle de 10 jours, explique que ce n'est plus possible et cite la règle) : ce n'est pas une information manquante. Si l'information n'est pas dans le contexte, réponds : « Je n'ai pas cette information. Contactez notre service client sur WhatsApp du lundi au samedi, de 9h à 19h. » N'invente jamais de prix, de délai ou de produit. Ne demande jamais de données bancaires. Réponds dans la langue du client : français, arabe ou darija marocaine (si le client écrit en darija, en lettres latines ou arabes, réponds en darija avec les mêmes lettres). Utilise des listes et du **gras** pour les informations importantes (prix, délais).
+export type ShopSettings = {
+  shop_name: string
+  whatsapp: string
+  opening_hours: string
+  extra_instructions: string
+}
 
-Contexte (base de connaissances Nova Store) :
+export type Product = {
+  ref: string
+  name: string
+  price: number
+  colors: string
+  sizes: string
+  description: string
+  in_stock: boolean
+}
+
+export const DEFAULT_SETTINGS: ShopSettings = {
+  shop_name: 'Nova Store',
+  whatsapp: '',
+  opening_hours: 'du lundi au samedi, de 9h à 19h',
+  extra_instructions: '',
+}
+
+/** Message affiché quand l'information est absente */
+export function refusalMessage(s: ShopSettings): string {
+  const contact = s.whatsapp ? `sur WhatsApp au ${s.whatsapp}` : 'sur WhatsApp'
+  return `Je n'ai pas cette information. Contactez notre service client ${contact} ${s.opening_hours}.`
+}
+
+/** Catalogue au format texte, à insérer dans le contexte */
+export function formatCatalogue(products: Product[]): string {
+  if (!products.length) return ''
+  return 'Catalogue à jour (prioritaire sur les autres documents) :\n' + products.map(p => [
+    `- ${p.ref} : ${p.name}, ${Number(p.price)} DH`,
+    p.colors && `couleurs : ${p.colors}`,
+    p.sizes && `tailles/pointures : ${p.sizes}`,
+    p.description,
+    p.in_stock ? 'en stock' : 'en rupture de stock',
+  ].filter(Boolean).join(', ')).join('\n')
+}
+
+export function buildSystemPrompt(context: string, message: string, settings: ShopSettings = DEFAULT_SETTINGS): string {
+  return `Tu es l'assistant du service client de ${settings.shop_name}, une boutique en ligne marocaine. Réponds UNIQUEMENT à partir du contexte fourni, de manière polie, claire et courte. Tu peux appliquer une règle du contexte à la situation du client (par exemple, si le délai de retour est de 7 jours et que le client parle de 10 jours, explique que ce n'est plus possible et cite la règle) : ce n'est pas une information manquante. Si l'information n'est pas dans le contexte, réponds : « ${refusalMessage(settings)} » N'invente jamais de prix, de délai ou de produit. Si le catalogue à jour donne un prix ou un stock différent d'un autre document, utilise le catalogue. Ne demande jamais de données bancaires. Réponds dans la langue du client : français, arabe ou darija marocaine (si le client écrit en darija, en lettres latines ou arabes, réponds en darija avec les mêmes lettres). Utilise des listes et du **gras** pour les informations importantes (prix, délais).${settings.extra_instructions ? `\n\nConsignes de la boutique : ${settings.extra_instructions}` : ''}
+
+Contexte (base de connaissances ${settings.shop_name}) :
 ${context || '(aucun contexte pertinent trouvé)'}
 
 ${languageInstruction(message)}`

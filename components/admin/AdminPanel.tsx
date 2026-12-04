@@ -2,6 +2,9 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
+import SettingsTab from './SettingsTab'
+import CatalogueTab from './CatalogueTab'
+import { ArrowLeft, ThumbsUp, ThumbsDown, FileText, CircleCheck, Trash2, CircleAlert, Sparkles } from 'lucide-react'
 
 const CHARCOAL = '#1E1E1C'
 const SAND = '#D8CBB3'
@@ -23,7 +26,7 @@ type Doc = { source: string; type: string; chunks: number; pages: number }
 const fmtDate = (d: string) => new Date(d).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
 
 export default function AdminPanel({ email }: { email: string }) {
-  const [tab, setTab] = useState<'dashboard' | 'documents'>('dashboard')
+  const [tab, setTab] = useState<'dashboard' | 'documents' | 'catalogue' | 'settings'>('dashboard')
 
   return (
     <div style={{ minHeight: '100vh', background: `radial-gradient(125% 125% at 50% 101%, rgba(216,203,179,0.25) 0%, ${CHARCOAL} 55%)`, color: 'white' }}>
@@ -33,24 +36,27 @@ export default function AdminPanel({ email }: { email: string }) {
           Administration
         </span>
         <nav style={{ display: 'flex', gap: '6px', marginLeft: '12px' }}>
-          {(['dashboard', 'documents'] as const).map(t => (
+          {(['dashboard', 'documents', 'catalogue', 'settings'] as const).map(t => (
             <button key={t} onClick={() => setTab(t)} style={{
               padding: '8px 14px', borderRadius: '10px', fontSize: '14px', cursor: 'pointer',
               background: tab === t ? 'rgba(216,203,179,0.15)' : 'transparent',
               border: tab === t ? '1px solid rgba(216,203,179,0.35)' : '1px solid transparent',
               color: tab === t ? SAND : MUTED,
             }}>
-              {t === 'dashboard' ? 'Tableau de bord' : 'Documents'}
+              {{ dashboard: 'Tableau de bord', documents: 'Documents', catalogue: 'Catalogue', settings: 'Personnalisation' }[t]}
             </button>
           ))}
         </nav>
         <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: '16px', fontSize: '13px', color: MUTED }}>
           <span>{email}</span>
-          <Link href="/" style={{ color: SAND, textDecoration: 'none' }}>← Retour au chat</Link>
+          <Link href="/" style={{ color: SAND, textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '6px' }}><ArrowLeft size={15} /> Retour au chat</Link>
         </div>
       </header>
       <main style={{ maxWidth: '1100px', margin: '0 auto', padding: '32px' }}>
-        {tab === 'dashboard' ? <Dashboard /> : <Documents />}
+        {tab === 'dashboard' && <Dashboard />}
+        {tab === 'documents' && <Documents />}
+        {tab === 'catalogue' && <CatalogueTab />}
+        {tab === 'settings' && <SettingsTab />}
       </main>
     </div>
   )
@@ -79,7 +85,7 @@ function Dashboard() {
     { label: 'Questions posées', value: t.questions },
     { label: 'Conversations', value: t.conversations },
     { label: 'Utilisateurs', value: t.users },
-    { label: 'Satisfaction', value: t.satisfaction === null ? '—' : `${t.satisfaction} %`, sub: `${t.likes} 👍 · ${t.dislikes} 👎` },
+    { label: 'Satisfaction', value: t.satisfaction === null ? '—' : `${t.satisfaction} %`, sub: <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>{t.likes} <ThumbsUp size={12} /> · {t.dislikes} <ThumbsDown size={12} /></span> },
   ]
   const max = Math.max(1, ...stats.perDay.map(d => d.count))
 
@@ -117,7 +123,7 @@ function Dashboard() {
             Informations à ajouter dans la base de connaissances
           </div>
           {stats.unanswered.length === 0
-            ? <p style={{ fontSize: '13px', color: MUTED }}>Aucune question sans réponse 🎉</p>
+            ? <p style={{ fontSize: '13px', color: MUTED, display: 'flex', alignItems: 'center', gap: '6px' }}><Sparkles size={14} color={SAND} /> Aucune question sans réponse</p>
             : stats.unanswered.map((u, i) => (
               <div key={i} style={{ padding: '10px 0', borderTop: i ? BORDER : 'none', fontSize: '13.5px' }}>
                 <div>{u.question}</div>
@@ -126,14 +132,14 @@ function Dashboard() {
             ))}
         </Card>
         <Card>
-          <div style={{ fontSize: '15px', fontWeight: 600 }}>Réponses jugées pas utiles 👎</div>
+          <div style={{ fontSize: '15px', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '8px' }}>Réponses jugées pas utiles <ThumbsDown size={15} color={SAND} /></div>
           <div style={{ fontSize: '12px', color: MUTED, margin: '4px 0 12px' }}>À vérifier et corriger</div>
           {stats.disliked.length === 0
             ? <p style={{ fontSize: '13px', color: MUTED }}>Aucun avis négatif</p>
             : stats.disliked.map((d, i) => (
               <div key={i} style={{ padding: '10px 0', borderTop: i ? BORDER : 'none', fontSize: '13.5px' }}>
                 <div style={{ fontWeight: 600 }}>{d.question}</div>
-                <div style={{ color: MUTED, marginTop: '4px', fontSize: '12.5px' }}>{d.answer}</div>
+                <div style={{ color: MUTED, marginTop: '4px', fontSize: '12.5px' }}>{d.answer.replace(/[*_#`>]/g, '')}</div>
                 <div style={{ fontSize: '11px', color: MUTED, marginTop: '2px' }}>{fmtDate(d.date)}</div>
               </div>
             ))}
@@ -147,7 +153,7 @@ function Documents() {
   const [docs, setDocs] = useState<Doc[] | null>(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
-  const [notice, setNotice] = useState('')
+  const [notice, setNotice] = useState<{ kind: 'ok' | 'deleted'; text: string } | null>(null)
   const [source, setSource] = useState('')
   const [file, setFile] = useState<File | null>(null)
   const [replace, setReplace] = useState(true)
@@ -168,7 +174,7 @@ function Documents() {
 
   const upload = async () => {
     if (!file) return
-    setBusy(true); setNotice(''); setError('')
+    setBusy(true); setNotice(null); setError('')
     const form = new FormData()
     form.append('file', file)
     form.append('source', source)
@@ -177,7 +183,7 @@ function Documents() {
     const data = await r.json()
     setBusy(false)
     if (!r.ok) { setError(data.error || 'Échec de l’import'); return }
-    setNotice(`✅ « ${data.source} » importé : ${data.pages} page(s), ${data.chunks} fragment(s).`)
+    setNotice({ kind: 'ok', text: `« ${data.source} » importé : ${data.pages} page(s), ${data.chunks} fragment(s).` })
     setFile(null); setSource('')
     if (inputRef.current) inputRef.current.value = ''
     load()
@@ -188,7 +194,7 @@ function Documents() {
     const r = await fetch(`/api/admin/documents?source=${encodeURIComponent(s)}`, { method: 'DELETE' })
     const data = await r.json()
     if (!r.ok) setError(data.error)
-    else { setNotice(`🗑️ « ${s} » supprimé (${data.deleted} fragments).`); load() }
+    else { setNotice({ kind: 'deleted', text: `« ${s} » supprimé (${data.deleted} fragments).` }); load() }
   }
 
   const input: React.CSSProperties = {
@@ -221,8 +227,12 @@ function Documents() {
             {busy ? 'Import en cours…' : 'Importer'}
           </button>
         </div>
-        {notice && <p style={{ marginTop: '12px', fontSize: '13px', color: SAND }}>{notice}</p>}
-        {error && <p style={{ marginTop: '12px', fontSize: '13px', color: '#f87171' }}>Erreur : {error}</p>}
+        {notice && (
+          <p style={{ marginTop: '12px', fontSize: '13px', color: SAND, display: 'flex', alignItems: 'center', gap: '6px' }}>
+            {notice.kind === 'ok' ? <CircleCheck size={15} /> : <Trash2 size={15} />} {notice.text}
+          </p>
+        )}
+        {error && <p style={{ marginTop: '12px', fontSize: '13px', color: '#f87171', display: 'flex', alignItems: 'center', gap: '6px' }}><CircleAlert size={15} /> {error}</p>}
       </Card>
 
       <Card>
@@ -243,7 +253,7 @@ function Documents() {
                 <tbody>
                   {docs.map(d => (
                     <tr key={d.source} style={{ borderTop: BORDER }}>
-                      <td style={{ padding: '12px 0' }}>📄 {d.source}</td>
+                      <td style={{ padding: '12px 0' }}><span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}><FileText size={15} color={SAND} /> {d.source}</span></td>
                       <td style={{ color: MUTED }}>{d.type}</td>
                       <td>{d.pages || '—'}</td>
                       <td>{d.chunks}</td>
