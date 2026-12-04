@@ -5,6 +5,7 @@ import Link from 'next/link'
 import SettingsTab from './SettingsTab'
 import { confirmToast } from '@/lib/toast'
 import CatalogueTab from './CatalogueTab'
+import OrdersTab from './OrdersTab'
 import WidgetTab from './WidgetTab'
 import { ArrowLeft, ThumbsUp, ThumbsDown, FileText, CircleCheck, Trash2, CircleAlert, Sparkles } from 'lucide-react'
 
@@ -28,7 +29,7 @@ type Doc = { source: string; type: string; chunks: number; pages: number }
 const fmtDate = (d: string) => new Date(d).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
 
 export default function AdminPanel({ email }: { email: string }) {
-  const [tab, setTab] = useState<'dashboard' | 'documents' | 'catalogue' | 'settings' | 'widget'>('dashboard')
+  const [tab, setTab] = useState<'dashboard' | 'orders' | 'documents' | 'catalogue' | 'settings' | 'widget'>('dashboard')
 
   return (
     <div style={{ minHeight: '100vh', background: `radial-gradient(125% 125% at 50% 101%, rgba(216,203,179,0.25) 0%, ${CHARCOAL} 55%)`, color: 'white' }}>
@@ -38,14 +39,14 @@ export default function AdminPanel({ email }: { email: string }) {
           Administration
         </span>
         <nav style={{ display: 'flex', gap: '6px', marginLeft: '12px' }}>
-          {(['dashboard', 'documents', 'catalogue', 'settings', 'widget'] as const).map(t => (
+          {(['dashboard', 'orders', 'documents', 'catalogue', 'settings', 'widget'] as const).map(t => (
             <button key={t} onClick={() => setTab(t)} style={{
               padding: '8px 14px', borderRadius: '10px', fontSize: '14px', cursor: 'pointer',
               background: tab === t ? 'rgba(216,203,179,0.15)' : 'transparent',
               border: tab === t ? '1px solid rgba(216,203,179,0.35)' : '1px solid transparent',
               color: tab === t ? SAND : MUTED,
             }}>
-              {{ dashboard: 'Tableau de bord', documents: 'Documents', catalogue: 'Catalogue', settings: 'Personnalisation', widget: 'Widget' }[t]}
+              {{ dashboard: 'Tableau de bord', orders: 'Commandes', documents: 'Documents', catalogue: 'Catalogue', settings: 'Personnalisation', widget: 'Widget' }[t]}
             </button>
           ))}
         </nav>
@@ -56,6 +57,7 @@ export default function AdminPanel({ email }: { email: string }) {
       </header>
       <main style={{ maxWidth: tab === 'widget' ? '1400px' : '1100px', margin: '0 auto', padding: tab === 'widget' ? '24px 32px 16px' : '32px' }}>
         {tab === 'dashboard' && <Dashboard />}
+        {tab === 'orders' && <OrdersTab />}
         {tab === 'documents' && <Documents />}
         {tab === 'catalogue' && <CatalogueTab />}
         {tab === 'settings' && <SettingsTab />}

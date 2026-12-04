@@ -68,8 +68,10 @@ export async function POST(req: NextRequest) {
 
 */
 
-import { streamText } from 'ai'
+import { stepCountIs, streamText } from 'ai'
 import { chatModel } from '@/lib/ai'
+import { AGENT_INSTRUCTIONS, agentTools } from '@/lib/agent'
+import { createAdminClient } from '@/lib/supabase/admin'
 import { buildSystemPrompt } from '@/lib/prompt'
 import { retrieveContext } from '@/lib/rag'
 import { createClient } from '@/lib/supabase/server'
@@ -112,12 +114,15 @@ export async function POST(req: NextRequest) {
     // 4. Stream the response
     const result = streamText({
       model: chatModel(),
-      system: buildSystemPrompt(context, message, settings),
+      system: buildSystemPrompt(context, message, settings) + AGENT_INSTRUCTIONS,
+      tools: agentTools(createAdminClient(), 'chat'),
+      stopWhen: stepCountIs(5),
       messages: history.map(m => ({ role: m.role as 'user' | 'assistant', content: m.content })),
       onError: ({ error }) => {
         console.error('LLM stream error:', error)
       },
-      onFinish: async ({ text }) => {
+      onFinish: async ({ steps }) => {
+        const text = steps.map(s => s.text).join('')
         await supabase.from('messages').insert({
           id: assistantMessageId,
           session_id: sessionId,
