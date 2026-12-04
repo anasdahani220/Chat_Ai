@@ -63,7 +63,7 @@ export default function Sidebar({
           flexShrink: 0,
         }}>
           <img
-            src="/logo.svg"
+            src="/logo.png"
             alt="AI"
             style={{ width: '100%', height: '100%' }}
             onError={e => { e.currentTarget.onerror = null; e.currentTarget.src = 'https://robohash.org/NovaAI?set=set3'; }}
