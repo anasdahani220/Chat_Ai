@@ -74,9 +74,9 @@ export default function WidgetTab() {
   if (!loaded) return <p style={{ color: MUTED }}>Chargement…</p>
 
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: 'minmax(320px, 0.9fr) minmax(0, 1.3fr)', gap: '24px', alignItems: 'start' }}>
+    <div style={{ display: 'grid', gridTemplateColumns: 'minmax(320px, 0.9fr) minmax(0, 1.3fr)', gap: '24px', height: 'calc(100vh - 160px)', minHeight: '520px' }}>
       {/* Section 1 : réglages du widget */}
-      <div style={{ display: 'grid', gap: '20px', minWidth: 0 }}>
+      <div className="nova-scroll" style={{ display: 'grid', gap: '20px', alignContent: 'start', minWidth: 0, minHeight: 0, overflowY: 'auto', overscrollBehavior: 'contain', paddingRight: '6px' }}>
         <Card style={{ display: 'grid', gap: '22px' }}>
           <SectionTitle title="Apparence" hint="Les changements s’affichent immédiatement dans l’aperçu." />
 
@@ -171,7 +171,8 @@ export default function WidgetTab() {
       </div>
 
       {/* Section 2 : aperçu en direct */}
-      <div style={{ position: 'sticky', top: '20px', display: 'grid', gap: '10px', minWidth: 0 }}>
+      <div className="nova-scroll" style={{ display: 'grid', gap: '10px', alignContent: 'start', minWidth: 0, minHeight: 0, overflowY: 'auto', overscrollBehavior: 'contain', paddingRight: '6px' }}>
+        <style>{`.nova-scroll::-webkit-scrollbar{width:6px}.nova-scroll::-webkit-scrollbar-thumb{background:rgba(216,203,179,.25);border-radius:999px}.nova-scroll{scrollbar-width:thin;scrollbar-color:rgba(216,203,179,.25) transparent}`}</style>
         <SectionTitle title="Aperçu en direct" hint="Votre site avec la bulle. Cliquez dessus pour ouvrir le vrai widget." />
         <WidgetPreview icon={icon} position={position} shopName={shopName} />
       </div>
