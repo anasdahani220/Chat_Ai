@@ -12,7 +12,7 @@ export const metadata: Metadata = {
   title: "Nova Store Assistant",
   description: "Assistant de service client basé sur le RAG pour la boutique en ligne Nova Store",
   icons: {
-    icon: "/logo.svg",
+    icon: "/logo.png",
   },
 };
 
