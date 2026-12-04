@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { Check, CircleAlert, Pencil, Plus, Trash2, X } from 'lucide-react'
+import { confirmToast } from '@/lib/toast'
 import { BORDER, Card, MUTED, SAND, ghostButton, inputStyle, primaryButton } from './ui'
 
 type Product = {
@@ -51,7 +52,7 @@ export default function CatalogueTab() {
   }
 
   const remove = async (p: Product) => {
-    if (!p.id || !confirm(`Supprimer ${p.ref} – ${p.name} ?`)) return
+    if (!p.id || !(await confirmToast(`Supprimer ${p.ref} ?`, { description: `${p.name} sera retiré du catalogue.` }))) return
     const r = await fetch(`/api/admin/products?id=${p.id}`, { method: 'DELETE' })
     if (!r.ok) { setError((await r.json()).error); return }
     setProducts(prev => (prev || []).filter(x => x.id !== p.id))

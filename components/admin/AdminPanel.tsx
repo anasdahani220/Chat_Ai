@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import SettingsTab from './SettingsTab'
+import { confirmToast } from '@/lib/toast'
 import CatalogueTab from './CatalogueTab'
 import { ArrowLeft, ThumbsUp, ThumbsDown, FileText, CircleCheck, Trash2, CircleAlert, Sparkles } from 'lucide-react'
 
@@ -190,7 +191,7 @@ function Documents() {
   }
 
   const remove = async (s: string) => {
-    if (!confirm(`Supprimer « ${s} » de la base de connaissances ?`)) return
+    if (!(await confirmToast(`Supprimer « ${s} » ?`, { description: 'Tous ses fragments seront retirés de la base de connaissances.' }))) return
     const r = await fetch(`/api/admin/documents?source=${encodeURIComponent(s)}`, { method: 'DELETE' })
     const data = await r.json()
     if (!r.ok) setError(data.error)

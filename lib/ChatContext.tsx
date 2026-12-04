@@ -4,6 +4,7 @@ import { createContext, useContext, useState, useEffect, ReactNode } from 'react
 import { createClient } from '@/lib/supabase/client'
 import { useRouter } from 'next/navigation'
 import { ChatSession } from '@/lib/types'
+import { confirmToast } from '@/lib/toast'
 
 interface ChatContextType {
   sessions: ChatSession[]
@@ -108,6 +109,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
 
   const handleDeleteSession = async (id: string, e: React.MouseEvent) => {
     e.stopPropagation()
+    if (!(await confirmToast('Supprimer cette conversation ?', { description: 'Les messages seront définitivement supprimés.' }))) return
 
     const { error } = await supabase
       .from('chat_sessions')
