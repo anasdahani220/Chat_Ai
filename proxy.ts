@@ -31,6 +31,9 @@ export async function proxy(request: NextRequest) {  // 👈 renamed to proxy
     request.nextUrl.pathname.startsWith('/login') ||
     request.nextUrl.pathname.startsWith('/register')
 
+  // Widget public (affiché sur le site de la boutique, sans compte)
+  if (request.nextUrl.pathname.startsWith('/widget')) return supabaseResponse
+
   // Not logged in → redirect to login
   if (!user && !isAuthPage) {
     const url = request.nextUrl.clone()

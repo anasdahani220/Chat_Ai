@@ -5,6 +5,7 @@ import Link from 'next/link'
 import SettingsTab from './SettingsTab'
 import { confirmToast } from '@/lib/toast'
 import CatalogueTab from './CatalogueTab'
+import WidgetTab from './WidgetTab'
 import { ArrowLeft, ThumbsUp, ThumbsDown, FileText, CircleCheck, Trash2, CircleAlert, Sparkles } from 'lucide-react'
 
 const CHARCOAL = '#1E1E1C'
@@ -16,7 +17,7 @@ const MUTED = 'rgba(255,255,255,0.55)'
 type Stats = {
   totals: {
     users: number; conversations: number; questions: number; answers: number
-    likes: number; dislikes: number; satisfaction: number | null; unansweredRecent: number
+    likes: number; dislikes: number; widgetQuestions: number; satisfaction: number | null; unansweredRecent: number
   }
   perDay: { day: string; count: number }[]
   unanswered: { question: string; date: string }[]
@@ -27,7 +28,7 @@ type Doc = { source: string; type: string; chunks: number; pages: number }
 const fmtDate = (d: string) => new Date(d).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
 
 export default function AdminPanel({ email }: { email: string }) {
-  const [tab, setTab] = useState<'dashboard' | 'documents' | 'catalogue' | 'settings'>('dashboard')
+  const [tab, setTab] = useState<'dashboard' | 'documents' | 'catalogue' | 'settings' | 'widget'>('dashboard')
 
   return (
     <div style={{ minHeight: '100vh', background: `radial-gradient(125% 125% at 50% 101%, rgba(216,203,179,0.25) 0%, ${CHARCOAL} 55%)`, color: 'white' }}>
@@ -37,14 +38,14 @@ export default function AdminPanel({ email }: { email: string }) {
           Administration
         </span>
         <nav style={{ display: 'flex', gap: '6px', marginLeft: '12px' }}>
-          {(['dashboard', 'documents', 'catalogue', 'settings'] as const).map(t => (
+          {(['dashboard', 'documents', 'catalogue', 'settings', 'widget'] as const).map(t => (
             <button key={t} onClick={() => setTab(t)} style={{
               padding: '8px 14px', borderRadius: '10px', fontSize: '14px', cursor: 'pointer',
               background: tab === t ? 'rgba(216,203,179,0.15)' : 'transparent',
               border: tab === t ? '1px solid rgba(216,203,179,0.35)' : '1px solid transparent',
               color: tab === t ? SAND : MUTED,
             }}>
-              {{ dashboard: 'Tableau de bord', documents: 'Documents', catalogue: 'Catalogue', settings: 'Personnalisation' }[t]}
+              {{ dashboard: 'Tableau de bord', documents: 'Documents', catalogue: 'Catalogue', settings: 'Personnalisation', widget: 'Widget' }[t]}
             </button>
           ))}
         </nav>
@@ -58,6 +59,7 @@ export default function AdminPanel({ email }: { email: string }) {
         {tab === 'documents' && <Documents />}
         {tab === 'catalogue' && <CatalogueTab />}
         {tab === 'settings' && <SettingsTab />}
+        {tab === 'widget' && <WidgetTab />}
       </main>
     </div>
   )
@@ -83,7 +85,7 @@ function Dashboard() {
 
   const t = stats.totals
   const kpis = [
-    { label: 'Questions posées', value: t.questions },
+    { label: 'Questions posées', value: t.questions + t.widgetQuestions, sub: `${t.questions} dans l’app · ${t.widgetQuestions} via le widget` },
     { label: 'Conversations', value: t.conversations },
     { label: 'Utilisateurs', value: t.users },
     { label: 'Satisfaction', value: t.satisfaction === null ? '—' : `${t.satisfaction} %`, sub: <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>{t.likes} <ThumbsUp size={12} /> · {t.dislikes} <ThumbsDown size={12} /></span> },

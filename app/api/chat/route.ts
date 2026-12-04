@@ -69,21 +69,13 @@ export async function POST(req: NextRequest) {
 */
 
 import { streamText } from 'ai'
-import { chatModel, embedQuery } from '@/lib/ai'
-import { buildSystemPrompt, formatCatalogue } from '@/lib/prompt'
-import { findProducts, loadSettings } from '@/lib/catalogue'
+import { chatModel } from '@/lib/ai'
+import { buildSystemPrompt } from '@/lib/prompt'
+import { retrieveContext } from '@/lib/rag'
 import { createClient } from '@/lib/supabase/server'
 import { NextRequest } from 'next/server'
 
 export const runtime = 'edge'
-
-
-
-type RetrievedDoc = {
-  content: string
-  metadata?: { source?: string; page?: number; loc?: { pageNumber?: number } } | null
-  similarity?: number
-}
 
 export async function POST(req: NextRequest) {
   try {
@@ -97,69 +89,8 @@ export async function POST(req: NextRequest) {
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) return new Response('Unauthorized', { status: 401 })
 
-    // 1. Vectorisation de la question (OpenAI ou Gemini selon AI_PROVIDER)
-    const embedding = await embedQuery(message)
-
-    // 2a. Semantic retrieval
-    const { data: semanticDocs, error: rpcError } = await supabase.rpc('match_documents', {
-      query_embedding: embedding,
-      match_count: 5,
-      filter: {},
-    })
-    if (rpcError) throw new Error(`match_documents RPC failed: ${rpcError.message}`)
-
-    // 2b. Recherche par mot-clé : si le client cite une référence produit (ex. NV-201),
-    // on récupère directement les passages correspondants, car les embeddings
-    // distinguent mal deux références qui ne diffèrent que par les chiffres.
-    const ruleMatches = Array.from(message.matchAll(/\bNV-(\d+)\b/gi)) as RegExpMatchArray[]
-    const ruleNumbers = [...new Set(ruleMatches.map(m => m[1]))]
-    let keywordDocs: RetrievedDoc[] = []
-    if (ruleNumbers.length > 0) {
-      const orFilter = ruleNumbers.map(n => `content.ilike.%NV-${n}%`).join(',')
-      const { data: kw } = await supabase
-        .from('documents')
-        .select('content, metadata')
-        .or(orFilter)
-        .limit(8)
-      keywordDocs = kw || []
-    }
-
-    // Merge and dedupe by content
-    const seen = new Set<string>()
-    const allDocs: RetrievedDoc[] = [...keywordDocs, ...((semanticDocs as RetrievedDoc[]) || [])].filter((d) => {
-      if (seen.has(d.content)) return false
-      seen.add(d.content)
-      return true
-    })
-    // Catalogue à jour (table products) et paramètres de la boutique
-    const [products, settings] = await Promise.all([findProducts(supabase, message), loadSettings(supabase)])
-    const catalogue = formatCatalogue(products)
-    const context = [catalogue, ...allDocs.map((d) => d.content)].filter(Boolean).join('\n\n---\n\n')
-
-    // Sources affichées sous la réponse (document, page, extrait), sans doublons
-    const sourceKeys = new Set<string>()
-    const sources = allDocs
-      .map((d) => ({
-        source: d.metadata?.source ?? 'Base de connaissances',
-        page: d.metadata?.page ?? d.metadata?.loc?.pageNumber ?? null,
-        excerpt: String(d.content).replace(/\s+/g, ' ').trim().slice(0, 240),
-        score: typeof d.similarity === 'number' ? Math.round(d.similarity * 100) / 100 : null,
-      }))
-      .filter(s => {
-        const key = `${s.source}|${s.page}`
-        if (sourceKeys.has(key)) return false
-        sourceKeys.add(key)
-        return true
-      })
-      .slice(0, 4)
-    if (products.length) {
-      sources.unshift({
-        source: 'Catalogue',
-        page: null,
-        excerpt: products.slice(0, 4).map(p => `${p.ref} ${p.name} : ${Number(p.price)} DH`).join(' · '),
-        score: null,
-      })
-    }
+    // 1-4. Récupération : documents, références produits, catalogue, paramètres
+    const { context, sources, settings } = await retrieveContext(supabase, message)
     const assistantMessageId = crypto.randomUUID()
 
     // 3. Load the most recent 10 messages, then put them back in chronological order
@@ -181,7 +112,7 @@ export async function POST(req: NextRequest) {
     // 4. Stream the response
     const result = streamText({
       model: chatModel(),
-            system: buildSystemPrompt(context, message, settings),
+      system: buildSystemPrompt(context, message, settings),
       messages: history.map(m => ({ role: m.role as 'user' | 'assistant', content: m.content })),
       onError: ({ error }) => {
         console.error('LLM stream error:', error)
