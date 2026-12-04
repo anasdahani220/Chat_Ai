@@ -171,6 +171,9 @@ export async function POST(req: NextRequest) {
             Contexte (base de connaissances Nova Store) :
 ${context || '(aucun contexte pertinent trouvé)'}`,
       messages: history.map(m => ({ role: m.role as 'user' | 'assistant', content: m.content })),
+      onError: ({ error }) => {
+        console.error('LLM stream error:', error)
+      },
       onFinish: async ({ text }) => {
         await supabase.from('messages').insert({
           id: assistantMessageId,

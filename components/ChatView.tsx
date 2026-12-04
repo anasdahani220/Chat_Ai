@@ -165,6 +165,11 @@ export default function ChatView({ sessionId }: ChatViewProps) {
                 }
             }
 
+            // Flux vide : le modèle n'a rien renvoyé (clé, quota ou modèle invalide côté serveur)
+            if (!assistantStarted) {
+                throw new Error('Réponse vide du modèle : voir le terminal du serveur (npm run dev)')
+            }
+
             await supabase
                 .from('chat_sessions')
                 .update({ updated_at: new Date().toISOString() })
