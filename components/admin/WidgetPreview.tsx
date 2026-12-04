@@ -38,7 +38,7 @@ export default function WidgetPreview({ icon, position, shopName }: { icon: Widg
   const frameSide: React.CSSProperties = position === 'center' ? { left: 'calc(50% - 180px)' } : side
 
   return (
-    <div style={{ borderRadius: '16px', overflow: 'hidden', border: '1px solid rgba(216,203,179,0.25)', boxShadow: '0 20px 60px rgba(0,0,0,0.45)' }}>
+    <div style={{ height: '100%', minHeight: 0, display: 'flex', flexDirection: 'column', borderRadius: '16px', overflow: 'hidden', border: '1px solid rgba(216,203,179,0.25)', boxShadow: '0 20px 60px rgba(0,0,0,0.45)' }}>
       <style>{`
         @keyframes nova-bob { 0%, 100% { transform: translateY(0) } 50% { transform: translateY(-10px) } }
         @keyframes nova-pop { from { opacity: 0; transform: translateY(12px) scale(.97) } to { opacity: 1; transform: none } }
@@ -58,7 +58,7 @@ export default function WidgetPreview({ icon, position, shopName }: { icon: Widg
       </div>
 
       {/* Fausse page de la boutique */}
-      <div style={{ position: 'relative', height: '640px', overflow: 'hidden', background: '#f7f4ee', color: CHARCOAL }}>
+      <div style={{ position: 'relative', flex: 1, minHeight: 0, overflow: 'hidden', background: '#f7f4ee', color: CHARCOAL }}>
         <div style={{ position: 'absolute', inset: 0, overflowY: 'auto' }}>
           <div style={{ display: 'flex', alignItems: 'center', padding: '14px 24px', background: 'white', borderBottom: '1px solid #ece6db' }}>
             <span style={{ fontWeight: 800, letterSpacing: '1px', fontSize: '16px' }}>{shopName.toUpperCase()}</span>
@@ -98,7 +98,7 @@ export default function WidgetPreview({ icon, position, shopName }: { icon: Widg
             src="/widget"
             title="Aperçu du widget"
             style={{
-              position: 'absolute', bottom: '96px', width: '360px', height: '500px', maxWidth: 'calc(100% - 40px)',
+              position: 'absolute', bottom: '96px', width: '360px', height: '500px', maxWidth: 'calc(100% - 40px)', maxHeight: 'calc(100% - 116px)',
               border: '1px solid rgba(216,203,179,0.35)', borderRadius: '18px', background: CHARCOAL,
               boxShadow: '0 16px 48px rgba(0,0,0,0.35)', animation: 'nova-pop .25s ease-out', zIndex: 2, ...frameSide,
             }}

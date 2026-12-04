@@ -171,10 +171,10 @@ export default function WidgetTab() {
       </div>
 
       {/* Section 2 : aperçu en direct */}
-      <div className="nova-scroll" style={{ display: 'grid', gap: '10px', alignContent: 'start', minWidth: 0, minHeight: 0, overflowY: 'auto', overscrollBehavior: 'contain', paddingRight: '6px' }}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', minWidth: 0, minHeight: 0 }}>
         <style>{`.nova-scroll::-webkit-scrollbar{width:6px}.nova-scroll::-webkit-scrollbar-thumb{background:rgba(216,203,179,.25);border-radius:999px}.nova-scroll{scrollbar-width:thin;scrollbar-color:rgba(216,203,179,.25) transparent}`}</style>
         <SectionTitle title="Aperçu en direct" hint="Votre site avec la bulle. Cliquez dessus pour ouvrir le vrai widget." />
-        <WidgetPreview icon={icon} position={position} shopName={shopName} />
+        <div style={{ flex: 1, minHeight: 0 }}><WidgetPreview icon={icon} position={position} shopName={shopName} /></div>
       </div>
     </div>
   )
