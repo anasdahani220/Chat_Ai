@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { Lock, Search, ShoppingBag, User } from 'lucide-react'
+import { ArrowUp, Lock, Search, ShoppingBag, User } from 'lucide-react'
 import { widgetIconHtml, type WidgetIconKey, type WidgetPosition } from '@/lib/widget-icons'
 
 const CHARCOAL = '#1E1E1C'
@@ -22,6 +22,10 @@ const PRODUCTS = [
  */
 export default function WidgetPreview({ icon, position, shopName, label, customIcon }: { icon: WidgetIconKey; position: WidgetPosition; shopName: string; label: string; customIcon: string }) {
   const [open, setOpen] = useState(false)
+  const [question, setQuestion] = useState('')
+  const [src, setSrc] = useState('/widget')
+  const isCenter = position === 'center'
+  const openWith = (q: string) => { setSrc(q.trim() ? `/widget?q=${encodeURIComponent(q.trim())}` : '/widget'); setQuestion(''); setOpen(true) }
 
   useEffect(() => {
     const onMessage = (e: MessageEvent) => {
@@ -95,7 +99,7 @@ export default function WidgetPreview({ icon, position, shopName, label, customI
         {/* Fenêtre du widget (le vrai widget, dans une iframe) */}
         {open && (
           <iframe
-            src="/widget"
+            src={src}
             title="Aperçu du widget"
             style={{
               position: 'absolute', bottom: '16px', width: '420px', height: 'calc(100% - 32px)', maxWidth: 'calc(100% - 32px)',
@@ -106,10 +110,27 @@ export default function WidgetPreview({ icon, position, shopName, label, customI
         )}
 
         {/* Bulle animée (cachée quand le widget est ouvert) */}
-        {!open && <div style={{ position: 'absolute', bottom: '22px', zIndex: 3, ...side }}>
+        {!open && isCenter && (
+          <form onSubmit={e => { e.preventDefault(); openWith(question) }} style={{
+            position: 'absolute', bottom: '22px', left: '50%', transform: 'translateX(-50%)', zIndex: 3,
+            width: '440px', maxWidth: 'calc(100% - 40px)', display: 'flex', alignItems: 'center', gap: '10px',
+            padding: '7px 7px 7px 8px', borderRadius: '999px', background: CHARCOAL, border: `1.5px solid ${SAND}`,
+            boxShadow: '0 10px 30px rgba(0,0,0,0.35)',
+          }}>
+            <span style={{ width: '36px', height: '36px', flexShrink: 0, borderRadius: '50%', overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1px solid rgba(216,203,179,0.3)' }}
+              dangerouslySetInnerHTML={{ __html: widgetIconHtml(icon, '', SAND, customIcon).replace('width="28" height="28"', 'width="20" height="20"') }} />
+            <input value={question} onChange={e => setQuestion(e.target.value)} placeholder={label.trim() || 'Posez votre question…'}
+              aria-label="Posez votre question" style={{ flex: 1, minWidth: 0, background: 'transparent', border: 'none', outline: 'none', color: 'white', fontSize: '14px' }} />
+            <button type="submit" aria-label="Envoyer" style={{ width: '36px', height: '36px', flexShrink: 0, borderRadius: '50%', border: 'none', background: SAND, color: CHARCOAL, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <ArrowUp size={17} />
+            </button>
+          </form>
+        )}
+
+        {!open && !isCenter && <div style={{ position: 'absolute', bottom: '22px', zIndex: 3, ...side }}>
           <button
             className="nova-preview-bubble"
-            onClick={() => setOpen(o => !o)}
+            onClick={() => openWith('')}
             aria-label={open ? 'Fermer le widget' : 'Ouvrir le widget'}
             style={{
               width: '60px', height: '60px', borderRadius: '50%', border: `2px solid ${SAND}`, background: CHARCOAL,
@@ -120,7 +141,7 @@ export default function WidgetPreview({ icon, position, shopName, label, customI
           />
         </div>}
 
-        {!open && label.trim() && (
+        {!open && !isCenter && label.trim() && (
           <div onClick={() => setOpen(true)} style={{ cursor: 'pointer', maxWidth: '240px', whiteSpace: 'normal',
             position: 'absolute', bottom: '96px', zIndex: 3, ...side, padding: '8px 12px', borderRadius: '10px',
             background: CHARCOAL, color: 'white', fontSize: '12px', boxShadow: '0 8px 20px rgba(0,0,0,0.25)',

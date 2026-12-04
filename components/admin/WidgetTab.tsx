@@ -157,7 +157,7 @@ export default function WidgetTab() {
             <span style={{ fontSize: '12px', color: MUTED }}>Survolez une icône pour voir son nom. « + » pour importer votre propre logo (PNG, JPG, WEBP, SVG).</span>
           </div>
 
-          <Field label="Texte au-dessus de la bulle" hint="Laissez vide pour ne rien afficher.">
+          <Field label={position === 'center' ? 'Texte de la barre (placeholder)' : 'Texte au-dessus de la bulle'} hint={position === 'center' ? 'En position Centre, la bulle devient une barre de saisie.' : 'Laissez vide pour ne rien afficher.'}>
             <input value={label} onChange={e => setLabel(e.target.value)} maxLength={80} placeholder={DEFAULT_WIDGET_LABEL} style={inputStyle} />
           </Field>
 
