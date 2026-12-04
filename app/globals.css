@@ -49,6 +49,8 @@
 }
 
 :root {
+  --brand-charcoal: #1E1E1C;
+  --brand-sand: #D8CBB3;
   --background: oklch(1 0 0);
   --foreground: oklch(0.145 0 0);
   --card: oklch(1 0 0);

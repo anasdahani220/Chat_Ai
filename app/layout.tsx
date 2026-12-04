@@ -12,7 +12,7 @@ export const metadata: Metadata = {
   title: "Nova Store Assistant",
   description: "Assistant de service client basé sur le RAG pour la boutique en ligne Nova Store",
   icons: {
-    icon: "https://api.dicebear.com/9.x/bottts/svg?seed=NovaAI",
+    icon: "/logo.svg",
   },
 };
 
