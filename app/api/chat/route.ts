@@ -70,7 +70,8 @@ export async function POST(req: NextRequest) {
 
 import { streamText } from 'ai'
 import { chatModel, embedQuery } from '@/lib/ai'
-import { buildSystemPrompt } from '@/lib/prompt'
+import { buildSystemPrompt, formatCatalogue } from '@/lib/prompt'
+import { findProducts, loadSettings } from '@/lib/catalogue'
 import { createClient } from '@/lib/supabase/server'
 import { NextRequest } from 'next/server'
 
@@ -130,7 +131,10 @@ export async function POST(req: NextRequest) {
       seen.add(d.content)
       return true
     })
-    const context = allDocs.map((d) => d.content).join('\n\n---\n\n')
+    // Catalogue à jour (table products) et paramètres de la boutique
+    const [products, settings] = await Promise.all([findProducts(supabase, message), loadSettings(supabase)])
+    const catalogue = formatCatalogue(products)
+    const context = [catalogue, ...allDocs.map((d) => d.content)].filter(Boolean).join('\n\n---\n\n')
 
     // Sources affichées sous la réponse (document, page, extrait), sans doublons
     const sourceKeys = new Set<string>()
@@ -148,6 +152,14 @@ export async function POST(req: NextRequest) {
         return true
       })
       .slice(0, 4)
+    if (products.length) {
+      sources.unshift({
+        source: 'Catalogue',
+        page: null,
+        excerpt: products.slice(0, 4).map(p => `${p.ref} ${p.name} : ${Number(p.price)} DH`).join(' · '),
+        score: null,
+      })
+    }
     const assistantMessageId = crypto.randomUUID()
 
     // 3. Load the most recent 10 messages, then put them back in chronological order
@@ -169,7 +181,7 @@ export async function POST(req: NextRequest) {
     // 4. Stream the response
     const result = streamText({
       model: chatModel(),
-            system: buildSystemPrompt(context, message),
+            system: buildSystemPrompt(context, message, settings),
       messages: history.map(m => ({ role: m.role as 'user' | 'assistant', content: m.content })),
       onError: ({ error }) => {
         console.error('LLM stream error:', error)
