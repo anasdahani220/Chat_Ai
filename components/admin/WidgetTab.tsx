@@ -89,7 +89,6 @@ export default function WidgetTab() {
         if (s.shop_name) setShopName(s.shop_name)
         if (typeof s.widget_label === 'string') setLabel(s.widget_label)
         if (s.widget_custom_icon) setCustomIcon(s.widget_custom_icon)
-        if (!('widget_label' in s)) setMsg({ ok: false, text: 'Exécutez supabase/step3_widget.sql puis step3b_widget_design.sql et step3c_widget_label.sql dans Supabase.' })
       }
       setLoaded(true)
     })
