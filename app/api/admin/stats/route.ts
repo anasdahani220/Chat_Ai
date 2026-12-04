@@ -1,0 +1,71 @@
+import { NextResponse } from 'next/server'
+import { requireAdmin } from '@/lib/supabase/admin'
+
+const REFUSAL = /je n'ai pas cette information/i
+
+type Msg = { id: string; session_id: string; role: string; content: string; created_at: string; feedback: number | null }
+
+export async function GET() {
+  const ctx = await requireAdmin()
+  if (!ctx) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+  const db = ctx.admin
+
+  const count = async (table: string, filter?: (q: any) => any) => { // eslint-disable-line @typescript-eslint/no-explicit-any
+    let q = db.from(table).select('*', { count: 'exact', head: true })
+    if (filter) q = filter(q)
+    const { count: c } = await q
+    return c ?? 0
+  }
+
+  const since = new Date(Date.now() - 13 * 86400000)
+  since.setHours(0, 0, 0, 0)
+
+  const [users, conversations, questions, answers, likes, dislikes, recentRes] = await Promise.all([
+    count('profiles'),
+    count('chat_sessions'),
+    count('messages', q => q.eq('role', 'user')),
+    count('messages', q => q.eq('role', 'assistant')),
+    count('messages', q => q.eq('feedback', 1)),
+    count('messages', q => q.eq('feedback', -1)),
+    db.from('messages').select('id, session_id, role, content, created_at, feedback')
+      .gte('created_at', since.toISOString()).order('created_at', { ascending: true }).limit(5000),
+  ])
+  const recent = (recentRes.data || []) as Msg[]
+
+  // Questions par jour (14 derniers jours)
+  const perDay: { day: string; count: number }[] = []
+  for (let i = 0; i < 14; i++) {
+    const d = new Date(since.getTime() + i * 86400000)
+    perDay.push({ day: d.toISOString().slice(0, 10), count: 0 })
+  }
+  for (const m of recent) {
+    if (m.role !== 'user') continue
+    const slot = perDay.find(p => p.day === m.created_at.slice(0, 10))
+    if (slot) slot.count++
+  }
+
+  // Associe chaque réponse à la question qui la précède dans la même conversation
+  const questionBefore = (a: Msg) => {
+    let q: Msg | undefined
+    for (const m of recent) {
+      if (m.created_at >= a.created_at) break
+      if (m.session_id === a.session_id && m.role === 'user') q = m
+    }
+    return q?.content ?? '(question introuvable)'
+  }
+  const assistants = recent.filter(m => m.role === 'assistant').reverse()
+  const unanswered = assistants.filter(m => REFUSAL.test(m.content)).slice(0, 20)
+    .map(m => ({ question: questionBefore(m), date: m.created_at }))
+  const disliked = assistants.filter(m => m.feedback === -1).slice(0, 20)
+    .map(m => ({ question: questionBefore(m), answer: m.content.slice(0, 300), date: m.created_at }))
+
+  const rated = likes + dislikes
+  return NextResponse.json({
+    totals: {
+      users, conversations, questions, answers, likes, dislikes,
+      satisfaction: rated ? Math.round((100 * likes) / rated) : null,
+      unansweredRecent: recent.filter(m => m.role === 'assistant' && REFUSAL.test(m.content)).length,
+    },
+    perDay, unanswered, disliked,
+  })
+}

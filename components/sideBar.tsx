@@ -2,6 +2,8 @@
 
 import { useState } from 'react'
 import { ChatSession } from '@/lib/types'
+import Link from 'next/link'
+import { useChatContext } from '@/lib/ChatContext'
 
 interface SidebarProps {
   sessions: ChatSession[]
@@ -24,6 +26,7 @@ export default function Sidebar({
   onDeleteSession,
   onLogout,
 }: SidebarProps) {
+  const { isAdmin } = useChatContext()
   const [showAccountMenu, setShowAccountMenu] = useState(false)
 
   const groupedSessions = sessions.reduce((groups: Record<string, ChatSession[]>, session) => {
@@ -293,6 +296,18 @@ export default function Sidebar({
                 {userEmail}
               </p>
             </div>
+            {isAdmin && (
+              <Link
+                href="/admin"
+                style={{
+                  display: 'flex', alignItems: 'center', gap: '8px', padding: '12px 16px',
+                  color: '#D8CBB3', fontSize: '13px', textDecoration: 'none',
+                  borderBottom: '1px solid rgba(255,255,255,0.05)',
+                }}
+              >
+                <span>⚙</span> Administration
+              </Link>
+            )}
             <button
               onClick={onLogout}
               style={{
