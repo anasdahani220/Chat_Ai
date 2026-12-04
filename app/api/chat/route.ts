@@ -68,8 +68,8 @@ export async function POST(req: NextRequest) {
 
 */
 
-import { openai } from '@ai-sdk/openai'
 import { streamText } from 'ai'
+import { chatModel, embedQuery } from '@/lib/ai'
 import { createClient } from '@/lib/supabase/server'
 import { NextRequest } from 'next/server'
 
@@ -93,25 +93,8 @@ export async function POST(req: NextRequest) {
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) return new Response('Unauthorized', { status: 401 })
 
-    // 1. Embed the user's question
-    const embedResponse = await fetch('https://api.openai.com/v1/embeddings', {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${process.env.OPENAI_API_KEY}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        model: 'text-embedding-3-small',
-        input: message,
-      }),
-    })
-    if (!embedResponse.ok) {
-      const errText = await embedResponse.text()
-      throw new Error(`OpenAI embeddings failed (${embedResponse.status}): ${errText}`)
-    }
-    const embedData = await embedResponse.json()
-    const embedding = embedData.data?.[0]?.embedding
-    if (!embedding) throw new Error('No embedding returned from OpenAI')
+    // 1. Vectorisation de la question (OpenAI ou Gemini selon AI_PROVIDER)
+    const embedding = await embedQuery(message)
 
     // 2a. Semantic retrieval
     const { data: semanticDocs, error: rpcError } = await supabase.rpc('match_documents', {
@@ -182,7 +165,7 @@ export async function POST(req: NextRequest) {
 
     // 4. Stream the response
     const result = streamText({
-      model: openai('gpt-4o-mini'),
+      model: chatModel(),
             system: `Tu es l'assistant du service client de Nova Store, une boutique en ligne marocaine. Réponds UNIQUEMENT à partir du contexte fourni, de manière polie, claire et courte. Si l'information n'est pas dans le contexte, réponds : « Je n'ai pas cette information. Contactez notre service client sur WhatsApp du lundi au samedi, de 9h à 19h. » N'invente jamais de prix, de délai ou de produit. Ne demande jamais de données bancaires. Réponds dans la langue du client : français, arabe ou darija marocaine (si le client écrit en darija, en lettres latines ou arabes, réponds en darija avec les mêmes lettres). Utilise des listes et du **gras** pour les informations importantes (prix, délais).
 
             Contexte (base de connaissances Nova Store) :

@@ -26,7 +26,31 @@ function chunkText(text) {
   return out
 }
 
+// Vectorisation des fragments : AI_PROVIDER=gemini (gratuit) ou openai
+const PROVIDER = (process.env.AI_PROVIDER || 'openai').toLowerCase()
+
 async function embed(inputs) {
+  if (PROVIDER === 'gemini') {
+    const out = []
+    for (let i = 0; i < inputs.length; i += 100) {
+      const batch = inputs.slice(i, i + 100)
+      const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-embedding-001:batchEmbedContents', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': process.env.GEMINI_API_KEY },
+        body: JSON.stringify({
+          requests: batch.map(text => ({
+            model: 'models/gemini-embedding-001',
+            content: { parts: [{ text }] },
+            taskType: 'RETRIEVAL_DOCUMENT',
+            outputDimensionality: 1536,
+          })),
+        }),
+      })
+      if (!r.ok) throw new Error(await r.text())
+      out.push(...(await r.json()).embeddings.map(e => e.values))
+    }
+    return out
+  }
   const r = await fetch('https://api.openai.com/v1/embeddings', {
     method: 'POST',
     headers: {
