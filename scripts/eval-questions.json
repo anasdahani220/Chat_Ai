@@ -1,0 +1,22 @@
+[
+  { "question": "Combien coûte la livraison à Agadir ?", "expected": ["30"] },
+  { "question": "Quel est le délai de livraison à Casablanca ?", "expected": ["24", "48"] },
+  { "question": "La livraison est-elle gratuite ?", "expected": ["400"] },
+  { "question": "Livrez-vous en France ?", "expected": ["Maroc"] },
+  { "question": "Puis-je ouvrir le colis avant de payer ?", "expected": ["oui"] },
+  { "question": "Combien de tentatives de livraison fait le livreur ?", "expected": ["3"] },
+  { "question": "Quels sont les modes de paiement ?", "expected": ["livraison"] },
+  { "question": "Le virement bancaire est-il accepté ?", "expected": ["1 000"] },
+  { "question": "Je peux retourner un produit après 10 jours ?", "expected": ["7"] },
+  { "question": "Comment échanger une taille ?", "expected": ["WhatsApp"] },
+  { "question": "Quel est le prix du NV-201 ?", "expected": ["299"] },
+  { "question": "Quel est le prix du NV-102 ?", "expected": ["179"] },
+  { "question": "Quelles pointures pour les baskets NV-203 ?", "expected": ["36", "42"] },
+  { "question": "Quel est le code de bienvenue ?", "expected": ["BIENVENUE10"] },
+  { "question": "Quels sont les horaires du service client ?", "expected": ["9", "19"] },
+  { "question": "Avez-vous un magasin physique ?", "expected": ["non"] },
+  { "question": "Ch7al taman dyal NV-301?", "expected": ["199"], "darija": true },
+  { "question": "Wach kayn livraison fabor?", "expected": ["400"], "darija": true },
+  { "question": "Quel temps fera-t-il demain ?", "refusal": true },
+  { "question": "Qui a gagné la Coupe du monde 2022 ?", "refusal": true }
+]
