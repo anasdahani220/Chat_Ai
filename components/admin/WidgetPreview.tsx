@@ -1,0 +1,134 @@
+'use client'
+
+import { useEffect, useState } from 'react'
+import { Lock, Search, ShoppingBag, User } from 'lucide-react'
+import { widgetIconHtml, type WidgetIconKey, type WidgetPosition } from '@/lib/widget-icons'
+
+const CHARCOAL = '#1E1E1C'
+const SAND = '#D8CBB3'
+
+const PRODUCTS = [
+  { name: 'Sac à main en cuir', price: '249 DH', tone: '#cbb89a' },
+  { name: 'Mocassins en daim', price: '299 DH', tone: '#a89478' },
+  { name: 'Pochette brodée', price: '179 DH', tone: '#e2d3b8' },
+  { name: 'Montre bracelet métal', price: '199 DH', tone: '#bfb3a0' },
+  { name: 'Babouches brodées', price: '159 DH', tone: '#d9c6a6' },
+  { name: 'Baskets légères', price: '279 DH', tone: '#ece4d6' },
+]
+
+/**
+ * Aperçu en direct : une fausse page de boutique, la bulle animée (haut / bas)
+ * à la position choisie, et le vrai widget qui s'ouvre au clic.
+ */
+export default function WidgetPreview({ icon, position, shopName }: { icon: WidgetIconKey; position: WidgetPosition; shopName: string }) {
+  const [open, setOpen] = useState(false)
+
+  useEffect(() => {
+    const onMessage = (e: MessageEvent) => {
+      if (e.origin === window.location.origin && e.data?.type === 'nova-widget-close') setOpen(false)
+    }
+    window.addEventListener('message', onMessage)
+    return () => window.removeEventListener('message', onMessage)
+  }, [])
+
+  const side: React.CSSProperties =
+    position === 'left' ? { left: '20px' } :
+      position === 'center' ? { left: '50%', transform: 'translateX(-50%)' } :
+        { right: '20px' }
+  const frameSide: React.CSSProperties = position === 'center' ? { left: 'calc(50% - 180px)' } : side
+
+  return (
+    <div style={{ borderRadius: '16px', overflow: 'hidden', border: '1px solid rgba(216,203,179,0.25)', boxShadow: '0 20px 60px rgba(0,0,0,0.45)' }}>
+      <style>{`
+        @keyframes nova-bob { 0%, 100% { transform: translateY(0) } 50% { transform: translateY(-10px) } }
+        @keyframes nova-pop { from { opacity: 0; transform: translateY(12px) scale(.97) } to { opacity: 1; transform: none } }
+        .nova-preview-bubble { animation: nova-bob 2.6s ease-in-out infinite; transition: filter .2s }
+        .nova-preview-bubble:hover { animation-play-state: paused; filter: brightness(1.15) }
+        @media (prefers-reduced-motion: reduce) { .nova-preview-bubble { animation: none } }
+      `}</style>
+
+      {/* Barre du navigateur */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '10px 14px', background: '#2a2a27', borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
+        <div style={{ display: 'flex', gap: '6px' }}>
+          {['#f87171', '#fbbf24', '#4ade80'].map(c => <span key={c} style={{ width: '10px', height: '10px', borderRadius: '50%', background: c, opacity: 0.8 }} />)}
+        </div>
+        <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: '6px', padding: '5px 10px', borderRadius: '8px', background: 'rgba(0,0,0,0.3)', fontSize: '12px', color: 'rgba(255,255,255,0.6)' }}>
+          <Lock size={11} /> www.{shopName.toLowerCase().replace(/[^a-z0-9]+/g, '') || 'maboutique'}.ma
+        </div>
+      </div>
+
+      {/* Fausse page de la boutique */}
+      <div style={{ position: 'relative', height: '640px', overflow: 'hidden', background: '#f7f4ee', color: CHARCOAL }}>
+        <div style={{ position: 'absolute', inset: 0, overflowY: 'auto' }}>
+          <div style={{ display: 'flex', alignItems: 'center', padding: '14px 24px', background: 'white', borderBottom: '1px solid #ece6db' }}>
+            <span style={{ fontWeight: 800, letterSpacing: '1px', fontSize: '16px' }}>{shopName.toUpperCase()}</span>
+            <div style={{ display: 'flex', gap: '18px', marginLeft: '28px', fontSize: '13px', color: '#6b6458' }}>
+              <span>Nouveautés</span><span>Sacs</span><span>Chaussures</span><span>Accessoires</span>
+            </div>
+            <div style={{ marginLeft: 'auto', display: 'flex', gap: '14px', color: '#6b6458' }}>
+              <Search size={16} /><User size={16} /><ShoppingBag size={16} />
+            </div>
+          </div>
+
+          <div style={{ margin: '20px 24px', padding: '36px 32px', borderRadius: '16px', background: `linear-gradient(120deg, ${CHARCOAL}, #3a3833)`, color: 'white' }}>
+            <div style={{ fontSize: '12px', color: SAND, letterSpacing: '2px' }}>COLLECTION HIVER</div>
+            <div style={{ fontSize: '26px', fontWeight: 700, margin: '8px 0 6px' }}>Livraison gratuite dès 400 DH</div>
+            <div style={{ fontSize: '13px', color: 'rgba(255,255,255,0.7)' }}>Paiement à la livraison partout au Maroc</div>
+            <span style={{ display: 'inline-block', marginTop: '16px', padding: '8px 16px', borderRadius: '999px', background: SAND, color: CHARCOAL, fontSize: '13px', fontWeight: 600 }}>
+              Découvrir
+            </span>
+          </div>
+
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '14px', padding: '0 24px 120px' }}>
+            {PRODUCTS.map(p => (
+              <div key={p.name} style={{ background: 'white', borderRadius: '12px', overflow: 'hidden', border: '1px solid #ece6db' }}>
+                <div style={{ height: '110px', background: p.tone }} />
+                <div style={{ padding: '10px 12px' }}>
+                  <div style={{ fontSize: '13px', fontWeight: 600 }}>{p.name}</div>
+                  <div style={{ fontSize: '12px', color: '#8a7f6c', marginTop: '2px' }}>{p.price}</div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Fenêtre du widget (le vrai widget, dans une iframe) */}
+        {open && (
+          <iframe
+            src="/widget"
+            title="Aperçu du widget"
+            style={{
+              position: 'absolute', bottom: '96px', width: '360px', height: '500px', maxWidth: 'calc(100% - 40px)',
+              border: '1px solid rgba(216,203,179,0.35)', borderRadius: '18px', background: CHARCOAL,
+              boxShadow: '0 16px 48px rgba(0,0,0,0.35)', animation: 'nova-pop .25s ease-out', zIndex: 2, ...frameSide,
+            }}
+          />
+        )}
+
+        {/* Bulle animée */}
+        <div style={{ position: 'absolute', bottom: '22px', zIndex: 3, ...side }}>
+          <button
+            className="nova-preview-bubble"
+            onClick={() => setOpen(o => !o)}
+            aria-label={open ? 'Fermer le widget' : 'Ouvrir le widget'}
+            style={{
+              width: '60px', height: '60px', borderRadius: '50%', border: `2px solid ${SAND}`, background: CHARCOAL,
+              cursor: 'pointer', padding: 0, overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center',
+              boxShadow: '0 8px 24px rgba(0,0,0,0.35)',
+            }}
+            dangerouslySetInnerHTML={{ __html: widgetIconHtml(icon) }}
+          />
+        </div>
+
+        {!open && (
+          <div style={{
+            position: 'absolute', bottom: '96px', zIndex: 3, ...side, padding: '8px 12px', borderRadius: '10px',
+            background: CHARCOAL, color: 'white', fontSize: '12px', whiteSpace: 'nowrap', boxShadow: '0 8px 20px rgba(0,0,0,0.25)',
+          }}>
+            Cliquez sur la bulle pour tester
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}

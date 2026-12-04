@@ -1,20 +1,25 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { isWidgetIcon, isWidgetPosition, type WidgetIconKey, type WidgetPosition } from '@/lib/widget-icons'
 
 export type WidgetConfig = {
   shop_name: string
   welcome_message: string
   widget_enabled: boolean
   widget_allowed_domains: string
+  widget_icon: WidgetIconKey
+  widget_position: WidgetPosition
 }
 
 export async function loadWidgetConfig(admin: SupabaseClient): Promise<WidgetConfig> {
   const { data } = await admin.from('shop_settings')
-    .select('shop_name, welcome_message, widget_enabled, widget_allowed_domains').eq('id', 1).maybeSingle()
+    .select('*').eq('id', 1).maybeSingle()
   return {
     shop_name: data?.shop_name ?? 'Nova Store',
     welcome_message: data?.welcome_message ?? 'Comment puis-je vous aider ?',
     widget_enabled: data?.widget_enabled ?? true,
     widget_allowed_domains: data?.widget_allowed_domains ?? '',
+    widget_icon: isWidgetIcon(data?.widget_icon) ? data.widget_icon : 'logo',
+    widget_position: isWidgetPosition(data?.widget_position) ? data.widget_position : 'right',
   }
 }
 

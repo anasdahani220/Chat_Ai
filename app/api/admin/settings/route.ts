@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { requireAdmin } from '@/lib/supabase/admin'
+import { isWidgetIcon, isWidgetPosition } from '@/lib/widget-icons'
 
 const FIELDS = ['shop_name', 'welcome_message', 'whatsapp', 'opening_hours', 'extra_instructions', 'widget_allowed_domains'] as const
 
@@ -18,6 +19,8 @@ export async function PUT(req: NextRequest) {
   const update: Record<string, string | boolean> = {}
   for (const f of FIELDS) if (typeof body[f] === 'string') update[f] = body[f].trim().slice(0, 2000)
   if (typeof body.widget_enabled === 'boolean') update.widget_enabled = body.widget_enabled
+  if (isWidgetIcon(body.widget_icon)) update.widget_icon = body.widget_icon
+  if (isWidgetPosition(body.widget_position)) update.widget_position = body.widget_position
   if ('shop_name' in update && !update.shop_name) return NextResponse.json({ error: 'Le nom de la boutique est obligatoire' }, { status: 400 })
   const { error } = await ctx.admin.from('shop_settings')
     .upsert({ id: 1, ...update, updated_at: new Date().toISOString() })
