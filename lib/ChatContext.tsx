@@ -11,6 +11,7 @@ interface ChatContextType {
   userName: string
   userEmail: string
   userId: string
+  isAdmin: boolean
   loading: boolean
   handleLogOut: () => Promise<void>
   handleNewChat: () => Promise<void>
@@ -24,6 +25,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
   const [sessions, setSessions] = useState<ChatSession[]>([])
   const [userName, setUserName] = useState('')
   const [userEmail, setUserEmail] = useState('')
+  const [isAdmin, setIsAdmin] = useState(false)
   const [userId, setUserId] = useState('')
   const [loading, setLoading] = useState(true)
   const supabase = createClient()
@@ -48,6 +50,10 @@ export function ChatProvider({ children }: { children: ReactNode }) {
         .single()
 
       setUserName(profile?.full_name || user.email || 'User')
+
+      // Rôle (requête séparée : sans la colonne role, le nom reste chargé)
+      const { data: roleRow } = await supabase.from('profiles').select('role').eq('id', user.id).maybeSingle()
+      setIsAdmin(roleRow?.role === 'admin')
 
       // Fetch sessions for this user
       const { data: sessionData, error } = await supabase
@@ -119,7 +125,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
 
   return (
     <ChatContext.Provider value={{
-      sessions, setSessions, userName, userEmail, userId, loading,
+      sessions, setSessions, userName, userEmail, userId, isAdmin, loading,
       handleLogOut, handleNewChat, handleDeleteSession, refreshSessions,
     }}>
       {children}

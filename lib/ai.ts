@@ -57,6 +57,42 @@ export async function embedQuery(text: string): Promise<number[]> {
   return values
 }
 
+/** Vectorise des fragments de documents (indexation), par lots */
+export async function embedDocuments(texts: string[]): Promise<number[][]> {
+  const out: number[][] = []
+  if (AI_PROVIDER === 'gemini') {
+    for (let i = 0; i < texts.length; i += 100) {
+      const batch = texts.slice(i, i + 100)
+      const res = await fetch(`${GEMINI_BASE}/models/${GEMINI_EMBEDDING_MODEL}:batchEmbedContents`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': geminiKey() },
+        body: JSON.stringify({
+          requests: batch.map(text => ({
+            model: `models/${GEMINI_EMBEDDING_MODEL}`,
+            content: { parts: [{ text }] },
+            taskType: 'RETRIEVAL_DOCUMENT',
+            outputDimensionality: EMBEDDING_DIMENSIONS,
+          })),
+        }),
+      })
+      if (!res.ok) throw new Error(`Gemini embeddings failed (${res.status}): ${await res.text()}`)
+      const data = await res.json()
+      out.push(...data.embeddings.map((e: { values: number[] }) => e.values))
+    }
+    return out
+  }
+  for (let i = 0; i < texts.length; i += 100) {
+    const res = await fetch('https://api.openai.com/v1/embeddings', {
+      method: 'POST',
+      headers: { 'Authorization': `Bearer ${process.env.OPENAI_API_KEY}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ model: 'text-embedding-3-small', input: texts.slice(i, i + 100) }),
+    })
+    if (!res.ok) throw new Error(`OpenAI embeddings failed (${res.status}): ${await res.text()}`)
+    out.push(...(await res.json()).data.map((d: { embedding: number[] }) => d.embedding))
+  }
+  return out
+}
+
 /** Transcrit un fichier audio en texte (français, arabe ou darija) */
 export async function transcribeAudio(audio: File): Promise<string> {
   if (AI_PROVIDER === 'gemini') {
