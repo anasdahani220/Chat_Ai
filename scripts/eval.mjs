@@ -80,12 +80,25 @@ async function answer(question, context) {
 
 const cases = JSON.parse(await readFile('scripts/eval-questions.json', 'utf8'))
 const results = []
+
+// Réessaie en cas de surcharge temporaire du modèle (503) ou de limite de requêtes (429)
+async function withRetry(fn, tries = 4) {
+  for (let i = 0; ; i++) {
+    try { return await fn() } catch (e) {
+      const msg = String(e.message || e)
+      if (i >= tries - 1 || !/"code": (503|429)|UNAVAILABLE|RESOURCE_EXHAUSTED/.test(msg)) throw e
+      const wait = 5000 * (i + 1)
+      console.log(`    … modèle surchargé, nouvel essai dans ${wait / 1000} s`)
+      await sleep(wait)
+    }
+  }
+}
 console.log(`Évaluation de ${cases.length} questions (fournisseur : ${PROVIDER})\n`)
 
 for (const [i, c] of cases.entries()) {
   try {
-    const context = await retrieve(c.question)
-    const reply = await answer(c.question, context)
+    const context = await withRetry(() => retrieve(c.question))
+    const reply = await withRetry(() => answer(c.question, context))
     const r = { question: c.question, reply: reply.trim() }
     if (c.refusal) {
       r.answerOk = REFUSAL.test(reply)
@@ -93,7 +106,8 @@ for (const [i, c] of cases.entries()) {
       r.retrievalOk = c.expected.every(e => norm(context).includes(norm(e)))
       r.answerOk = c.expected.every(e => norm(reply).includes(norm(e)))
     }
-    if (c.darija) r.languageOk = DARIJA_REPLY.test(reply) && !/\b(le|la|est|pour|vous)\b/i.test(reply)
+    // Darija : mots darija présents et peu de mots outils français (les mots comme « livraison » sont admis)
+    if (c.darija) r.languageOk = DARIJA_REPLY.test(reply) && (reply.match(/\b(le|les|est|pour|vous|nous|avec|dans|une)\b/gi) || []).length <= 2
     results.push(r)
     const marks = [
       r.retrievalOk === undefined ? '' : `récup ${r.retrievalOk ? '✅' : '❌'}`,

@@ -8,7 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "ingest": "node scripts/ingest.mjs",
-    "eval": "node scripts/eval.mjs"
+    "eval": "node --no-warnings scripts/eval.mjs"
   },
   "dependencies": {
     "@ai-sdk/google": "^3.0.152",
