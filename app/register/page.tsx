@@ -68,6 +68,7 @@ export default function RegistrePage() {
     return (
         <div className="flex items-center justify-center min-h-screen" style={{ background: 'radial-gradient(125% 125% at 50% 101%, rgba(216,203,179,0.55) 0%, rgba(30,30,28,1) 60%)' }}>
             <div className="w-full max-w-md p-8 rounded-2xl bg-black/30 border border-white/10 backdrop-blur-sm">
+                <img src="/logo-full.png" alt="Nova Store Assistant" className="w-64 h-auto mx-auto mb-6" />
                 <h1 className="text-white text-2xl font-medium text-center mb-2">
                     Create Account 🚀
                 </h1>

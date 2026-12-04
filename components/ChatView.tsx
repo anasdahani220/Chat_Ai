@@ -5,7 +5,8 @@ import { PromptInputBox } from '@/components/ui/ai-prompt-box'
 import { useChatContext } from '@/lib/ChatContext'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
-import { Message } from '@/lib/types'
+import { Message, Source } from '@/lib/types'
+import MessageFooter from '@/components/MessageFooter'
 import ReactMarkdown from 'react-markdown'     // ← NEW
 import remarkGfm from 'remark-gfm'
 
@@ -137,6 +138,10 @@ export default function ChatView({ sessionId }: ChatViewProps) {
 
             // Bump updated_at so this session sorts to top
 
+            const assistantId = res.headers.get('x-message-id') || undefined
+            let sources: Source[] = []
+            try { sources = JSON.parse(decodeURIComponent(res.headers.get('x-sources') || '%5B%5D')) } catch { sources = [] }
+
             const reader = res.body.getReader()
             const decoder = new TextDecoder()
             let fullReply = ''
@@ -150,14 +155,19 @@ export default function ChatView({ sessionId }: ChatViewProps) {
 
                 if (!assistantStarted) {
                     assistantStarted = true
-                    setMessages(prev => [...prev, { role: 'assistant', content: fullReply }])
+                    setMessages(prev => [...prev, { id: assistantId, role: 'assistant', content: fullReply, sources, feedback: null }])
                 } else {
                     setMessages(prev => {
                         const updated = [...prev]
-                        updated[updated.length - 1] = { role: 'assistant', content: fullReply }
+                        updated[updated.length - 1] = { ...updated[updated.length - 1], content: fullReply }
                         return updated
                     })
                 }
+            }
+
+            // Flux vide : le modèle n'a rien renvoyé (clé, quota ou modèle invalide côté serveur)
+            if (!assistantStarted) {
+                throw new Error('Réponse vide du modèle : voir le terminal du serveur (npm run dev)')
             }
 
             await supabase
@@ -199,7 +209,7 @@ export default function ChatView({ sessionId }: ChatViewProps) {
                                 justifyContent: 'center', paddingTop: '80px', gap: '12px',
                             }}>
                                 <img
-                                    src="/logo.svg"
+                                    src="/logo.png"
                                     alt="AI"
                                     style={{ width: '64px', height: '64px' }}
                                 />
@@ -218,7 +228,7 @@ export default function ChatView({ sessionId }: ChatViewProps) {
                                 }}>
                                     {msg.role === 'assistant' && (
                                         <div style={{ width: '28px', height: '28px', borderRadius: '50%', overflow: 'hidden', flexShrink: 0 }}>
-                                            <img src="/logo.svg" alt="AI" style={{ width: '100%', height: '100%' }} />
+                                            <img src="/logo.png" alt="AI" style={{ width: '100%', height: '100%' }} />
                                         </div>
                                     )}
                                     <div style={{
@@ -295,6 +305,14 @@ export default function ChatView({ sessionId }: ChatViewProps) {
                                         ) : (
                                             msg.content
                                         )}
+                                        {msg.role === 'assistant'
+                                            && msg.content !== 'Sorry, Something Went Wrong..'
+                                            && !(isLoading && i === messages.length - 1) && (
+                                            <MessageFooter
+                                                message={msg}
+                                                onFeedback={value => setMessages(prev => prev.map((m, j) => j === i ? { ...m, feedback: value } : m))}
+                                            />
+                                        )}
                                     </div>
                                     {msg.role === 'user' && (
                                         <div style={{
@@ -312,7 +330,7 @@ export default function ChatView({ sessionId }: ChatViewProps) {
                             {isLoading && (
                                 <div style={{ display: 'flex', gap: '8px' }}>
                                     <div style={{ width: '28px', height: '28px', borderRadius: '50%', overflow: 'hidden' }}>
-                                        <img src="/logo.svg" alt="AI" style={{ width: '100%', height: '100%' }} />
+                                        <img src="/logo.png" alt="AI" style={{ width: '100%', height: '100%' }} />
                                     </div>
                                     <div style={{ padding: '12px 16px', borderRadius: '18px 18px 18px 4px', background: 'rgba(0,0,0,0.35)' }}>
                                         <div style={{ display: 'flex', gap: '4px' }}>

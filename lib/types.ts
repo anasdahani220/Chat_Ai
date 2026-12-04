@@ -1,8 +1,17 @@
+export interface Source {
+  source: string
+  page: number | null
+  excerpt: string
+  score: number | null
+}
+
 export interface Message {
-  id?: string           
+  id?: string
   role: 'user' | 'assistant'
   content: string
-  created_at?: string   
+  created_at?: string
+  sources?: Source[] | null
+  feedback?: 1 | -1 | null
 }
 
 export interface ChatSession {

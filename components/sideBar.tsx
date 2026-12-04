@@ -51,27 +51,15 @@ export default function Sidebar({
         display: 'flex',
         alignItems: 'center',
         gap: '12px',
-        padding: '20px',
+        padding: '22px 20px',
         borderBottom: '1px solid rgba(255,255,255,0.05)',
         flexShrink: 0,
       }}>
-        <div style={{
-          width: '32px',
-          height: '32px',
-          borderRadius: '10px',
-          overflow: 'hidden',
-          flexShrink: 0,
-        }}>
-          <img
-            src="/logo.svg"
-            alt="AI"
-            style={{ width: '100%', height: '100%' }}
-            onError={e => { e.currentTarget.onerror = null; e.currentTarget.src = 'https://robohash.org/NovaAI?set=set3'; }}
-          />
-        </div>
-        <span style={{ color: 'white', fontWeight: 600, fontSize: '14px', letterSpacing: '0.5px' }}>
-          Nova Store Assistant
-        </span>
+        <img
+          src="/logo-full.png"
+          alt="Nova Store"
+          style={{ width: '100%', maxWidth: '210px', height: 'auto', display: 'block' }}
+        />
       </div>
 
       <div style={{ padding: '12px', flexShrink: 0 }}>
