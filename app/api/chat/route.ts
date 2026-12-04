@@ -75,6 +75,12 @@ import { NextRequest } from 'next/server'
 
 export const runtime = 'edge'
 
+type RetrievedDoc = {
+  content: string
+  metadata?: { source?: string; page?: number; loc?: { pageNumber?: number } } | null
+  similarity?: number
+}
+
 export async function POST(req: NextRequest) {
   try {
     const { message, sessionId } = await req.json()
@@ -120,12 +126,12 @@ export async function POST(req: NextRequest) {
     // distinguent mal deux références qui ne diffèrent que par les chiffres.
     const ruleMatches = Array.from(message.matchAll(/\bNV-(\d+)\b/gi)) as RegExpMatchArray[]
     const ruleNumbers = [...new Set(ruleMatches.map(m => m[1]))]
-    let keywordDocs: { content: string }[] = []
+    let keywordDocs: RetrievedDoc[] = []
     if (ruleNumbers.length > 0) {
       const orFilter = ruleNumbers.map(n => `content.ilike.%NV-${n}%`).join(',')
       const { data: kw } = await supabase
         .from('documents')
-        .select('content')
+        .select('content, metadata')
         .or(orFilter)
         .limit(8)
       keywordDocs = kw || []
@@ -133,12 +139,30 @@ export async function POST(req: NextRequest) {
 
     // Merge and dedupe by content
     const seen = new Set<string>()
-    const allDocs = [...keywordDocs, ...(semanticDocs || [])].filter((d: any) => {
+    const allDocs: RetrievedDoc[] = [...keywordDocs, ...((semanticDocs as RetrievedDoc[]) || [])].filter((d) => {
       if (seen.has(d.content)) return false
       seen.add(d.content)
       return true
     })
-    const context = allDocs.map((d: any) => d.content).join('\n\n---\n\n')
+    const context = allDocs.map((d) => d.content).join('\n\n---\n\n')
+
+    // Sources affichées sous la réponse (document, page, extrait), sans doublons
+    const sourceKeys = new Set<string>()
+    const sources = allDocs
+      .map((d) => ({
+        source: d.metadata?.source ?? 'Base de connaissances',
+        page: d.metadata?.page ?? d.metadata?.loc?.pageNumber ?? null,
+        excerpt: String(d.content).replace(/\s+/g, ' ').trim().slice(0, 240),
+        score: typeof d.similarity === 'number' ? Math.round(d.similarity * 100) / 100 : null,
+      }))
+      .filter(s => {
+        const key = `${s.source}|${s.page}|${s.excerpt.slice(0, 60)}`
+        if (sourceKeys.has(key)) return false
+        sourceKeys.add(key)
+        return true
+      })
+      .slice(0, 4)
+    const assistantMessageId = crypto.randomUUID()
 
     // 3. Load the most recent 10 messages, then put them back in chronological order
     const { data: recent } = await supabase
@@ -159,16 +183,18 @@ export async function POST(req: NextRequest) {
     // 4. Stream the response
     const result = streamText({
       model: openai('gpt-4o-mini'),
-            system: `Tu es l'assistant du service client de Nova Store, une boutique en ligne marocaine. Réponds UNIQUEMENT à partir du contexte fourni, de manière polie, claire et courte. Si l'information n'est pas dans le contexte, réponds : « Je n'ai pas cette information. Contactez notre service client sur WhatsApp du lundi au samedi, de 9h à 19h. » N'invente jamais de prix, de délai ou de produit. Ne demande jamais de données bancaires. Réponds dans la langue du client. Utilise des listes et du **gras** pour les informations importantes (prix, délais).
+            system: `Tu es l'assistant du service client de Nova Store, une boutique en ligne marocaine. Réponds UNIQUEMENT à partir du contexte fourni, de manière polie, claire et courte. Si l'information n'est pas dans le contexte, réponds : « Je n'ai pas cette information. Contactez notre service client sur WhatsApp du lundi au samedi, de 9h à 19h. » N'invente jamais de prix, de délai ou de produit. Ne demande jamais de données bancaires. Réponds dans la langue du client : français, arabe ou darija marocaine (si le client écrit en darija, en lettres latines ou arabes, réponds en darija avec les mêmes lettres). Utilise des listes et du **gras** pour les informations importantes (prix, délais).
 
             Contexte (base de connaissances Nova Store) :
 ${context || '(aucun contexte pertinent trouvé)'}`,
       messages: history.map(m => ({ role: m.role as 'user' | 'assistant', content: m.content })),
       onFinish: async ({ text }) => {
         await supabase.from('messages').insert({
+          id: assistantMessageId,
           session_id: sessionId,
           role: 'assistant',
           content: text,
+          sources,
         })
         await supabase
           .from('chat_sessions')
@@ -177,7 +203,12 @@ ${context || '(aucun contexte pertinent trouvé)'}`,
       },
     })
 
-    return result.toTextStreamResponse()
+    return result.toTextStreamResponse({
+      headers: {
+        'x-message-id': assistantMessageId,
+        'x-sources': encodeURIComponent(JSON.stringify(sources)),
+      },
+    })
   } catch (error) {
     console.error('Chat API error:', error)
     const msg = error instanceof Error ? error.message : 'Unknown error'

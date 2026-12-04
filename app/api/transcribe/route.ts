@@ -34,7 +34,7 @@ export async function POST(req: NextRequest) {
     const whisperFormData = new FormData()
     whisperFormData.append('file', audioFile, audioFile.name || 'recording.webm')
     whisperFormData.append('model', 'whisper-1')
-    whisperFormData.append('language', 'fr')
+    // Pas de langue imposée : Whisper détecte le français, l'arabe ou la darija
 
     const whisperRes = await fetch('https://api.openai.com/v1/audio/transcriptions', {
       method: 'POST',

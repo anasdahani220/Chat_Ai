@@ -5,7 +5,8 @@ import { PromptInputBox } from '@/components/ui/ai-prompt-box'
 import { useChatContext } from '@/lib/ChatContext'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
-import { Message } from '@/lib/types'
+import { Message, Source } from '@/lib/types'
+import MessageFooter from '@/components/MessageFooter'
 import ReactMarkdown from 'react-markdown'     // ← NEW
 import remarkGfm from 'remark-gfm'
 
@@ -137,6 +138,10 @@ export default function ChatView({ sessionId }: ChatViewProps) {
 
             // Bump updated_at so this session sorts to top
 
+            const assistantId = res.headers.get('x-message-id') || undefined
+            let sources: Source[] = []
+            try { sources = JSON.parse(decodeURIComponent(res.headers.get('x-sources') || '%5B%5D')) } catch { sources = [] }
+
             const reader = res.body.getReader()
             const decoder = new TextDecoder()
             let fullReply = ''
@@ -150,11 +155,11 @@ export default function ChatView({ sessionId }: ChatViewProps) {
 
                 if (!assistantStarted) {
                     assistantStarted = true
-                    setMessages(prev => [...prev, { role: 'assistant', content: fullReply }])
+                    setMessages(prev => [...prev, { id: assistantId, role: 'assistant', content: fullReply, sources, feedback: null }])
                 } else {
                     setMessages(prev => {
                         const updated = [...prev]
-                        updated[updated.length - 1] = { role: 'assistant', content: fullReply }
+                        updated[updated.length - 1] = { ...updated[updated.length - 1], content: fullReply }
                         return updated
                     })
                 }
@@ -294,6 +299,14 @@ export default function ChatView({ sessionId }: ChatViewProps) {
                                             </ReactMarkdown>
                                         ) : (
                                             msg.content
+                                        )}
+                                        {msg.role === 'assistant'
+                                            && msg.content !== 'Sorry, Something Went Wrong..'
+                                            && !(isLoading && i === messages.length - 1) && (
+                                            <MessageFooter
+                                                message={msg}
+                                                onFeedback={value => setMessages(prev => prev.map((m, j) => j === i ? { ...m, feedback: value } : m))}
+                                            />
                                         )}
                                     </div>
                                     {msg.role === 'user' && (
