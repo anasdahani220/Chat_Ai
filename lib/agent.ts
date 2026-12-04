@@ -2,6 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { tool } from 'ai'
 import { z } from 'zod'
 import { ORDER_STATUS } from '@/lib/orders'
+import { sendOrderConfirmation } from '@/lib/whatsapp'
 
 /**
  * Agent de la boutique : outils que le modèle peut appeler pendant la conversation
@@ -49,7 +50,7 @@ const summary = (o: OrderRow) => ({
 
 const COLS = 'number, status, total, shipping, city, tracking_number, created_at, items'
 
-export function agentTools(admin: SupabaseClient, source: 'chat' | 'widget') {
+export function agentTools(admin: SupabaseClient, source: 'chat' | 'widget' | 'whatsapp') {
   return {
     suivre_commande: tool({
       description: "Donne l'état d'une commande. Demande au client son numéro de téléphone (et son numéro de commande s'il l'a).",
@@ -106,9 +107,13 @@ export function agentTools(admin: SupabaseClient, source: 'chat' | 'widget') {
           items, subtotal, shipping, total: subtotal + shipping, source,
         }).select('number, total, shipping').single()
         if (error || !data) return { erreur: "La commande n'a pas pu être enregistrée." }
+        const wa = await sendOrderConfirmation(phone, { number: data.number, customer_name: nom.trim(), city: ville.trim(), address: adresse.trim(), total: Number(data.total), shipping: Number(data.shipping), items })
+        if (wa.ok) await admin.from('orders').update({ whatsapp_sent_at: new Date().toISOString() }).eq('number', data.number)
         return {
           ok: true, numero: data.number, sous_total_dh: subtotal, livraison_dh: Number(data.shipping), total_dh: Number(data.total),
-          prochaine_etape: 'La boutique va confirmer la commande par appel ou WhatsApp. Paiement en espèces à la livraison.',
+          prochaine_etape: wa.ok
+            ? 'Un message WhatsApp de confirmation vient d’être envoyé au client : il doit appuyer sur « Confirmer ». Paiement en espèces à la livraison.'
+            : 'La boutique va confirmer la commande par appel ou WhatsApp. Paiement en espèces à la livraison.',
         }
       },
     }),
