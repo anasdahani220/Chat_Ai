@@ -375,3 +375,8 @@ a { text-underline-offset: 3px; }
   .nv-tester { height: calc(100dvh - 57px); }
   .nv-test-history { display: none; }
 }
+
+/* Mise en évidence brève d'un aperçu qui vient de changer */
+@keyframes nv-flash { 0% { box-shadow: 0 0 0 0 rgba(216, 203, 179, 0.55); border-color: var(--nv-sand) } 100% { box-shadow: 0 0 0 10px rgba(216, 203, 179, 0); } }
+.nv-flash { animation: nv-flash .7s var(--nv-ease); }
+@media (prefers-reduced-motion: reduce) { .nv-flash { animation: none; } }

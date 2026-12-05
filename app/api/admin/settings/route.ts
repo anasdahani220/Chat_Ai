@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { requireAdmin } from '@/lib/supabase/admin'
 import { isCustomIcon, isWidgetIcon, isWidgetPosition } from '@/lib/widget-icons'
 
-const FIELDS = ['shop_name', 'welcome_message', 'whatsapp', 'opening_hours', 'extra_instructions', 'widget_allowed_domains', 'widget_label'] as const
+const FIELDS = ['shop_name', 'welcome_message', 'whatsapp', 'opening_hours', 'extra_instructions', 'widget_allowed_domains', 'widget_label', 'refusal_message'] as const
 
 export async function GET() {
   const ctx = await requireAdmin()

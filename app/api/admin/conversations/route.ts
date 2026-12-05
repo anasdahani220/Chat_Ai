@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { requireAdmin } from '@/lib/supabase/admin'
+import { isRefusal, type ShopSettings } from '@/lib/prompt'
 
 /**
  * Conversations de tous les canaux réunies : chat de l'application (chat_sessions + messages),
@@ -16,12 +17,11 @@ export type ConversationSummary = {
   count: number; unanswered: boolean; disliked: boolean; contact: string | null
 }
 
-const REFUSAL = /je n'ai pas cette information/i
 const LIMIT_ROWS = 4000
 const clip = (s: string, n: number) => (s.length > n ? s.slice(0, n - 1) + '…' : s)
 const plain = (s: string) => s.replace(/[*_#`>]/g, '').replace(/\s+/g, ' ').trim()
 
-function summarize(id: string, channel: Channel, rows: Row[], title: string | null, contact: string | null): ConversationSummary {
+function summarize(id: string, channel: Channel, rows: Row[], title: string | null, contact: string | null, shop: ShopSettings | null): ConversationSummary {
   const sorted = [...rows].sort((a, b) => a.created_at.localeCompare(b.created_at))
   const firstUser = sorted.find(r => r.role === 'user')
   const last = sorted[sorted.length - 1]
@@ -31,19 +31,21 @@ function summarize(id: string, channel: Channel, rows: Row[], title: string | nu
     preview: clip(plain(last?.content || ''), 120),
     updated_at: last?.created_at || '', started_at: sorted[0]?.created_at || '',
     count: sorted.length,
-    unanswered: sorted.some(r => r.role === 'assistant' && REFUSAL.test(r.content)),
+    unanswered: sorted.some(r => r.role === 'assistant' && isRefusal(r.content, shop)),
     disliked: sorted.some(r => r.feedback === -1),
   }
 }
 
 async function listAll(db: SupabaseClient): Promise<ConversationSummary[]> {
-  const [sessions, appMsgs, webMsgs, waMsgs, profiles] = await Promise.all([
+  const [sessions, appMsgs, webMsgs, waMsgs, profiles, shopRes] = await Promise.all([
     db.from('chat_sessions').select('id, title, user_id, updated_at').order('updated_at', { ascending: false }).limit(300),
     db.from('messages').select('session_id, role, content, created_at, feedback').order('created_at', { ascending: false }).limit(LIMIT_ROWS),
     db.from('widget_messages').select('visitor_id, role, content, created_at').order('created_at', { ascending: false }).limit(LIMIT_ROWS),
     db.from('whatsapp_messages').select('phone, role, content, created_at').order('created_at', { ascending: false }).limit(LIMIT_ROWS),
     db.from('profiles').select('id, full_name'),
+    db.from('shop_settings').select('*').eq('id', 1).maybeSingle(),
   ])
+  const shop = shopRes.data as ShopSettings | null
   const names = new Map((profiles.data || []).map(p => [p.id, p.full_name as string]))
   const group = <T extends Record<string, unknown>>(rows: T[] | null, key: string) => {
     const m = new Map<string, T[]>()
@@ -56,13 +58,13 @@ async function listAll(db: SupabaseClient): Promise<ConversationSummary[]> {
   for (const s of sessions.data || []) {
     const rows = (app.get(s.id) || []) as unknown as Row[]
     if (!rows.length) continue
-    out.push(summarize(`app:${s.id}`, 'app', rows, s.title, names.get(s.user_id) || null))
+    out.push(summarize(`app:${s.id}`, 'app', rows, s.title, names.get(s.user_id) || null, shop))
   }
   for (const [visitor, rows] of group(webMsgs.data, 'visitor_id')) {
-    out.push(summarize(`web:${visitor}`, 'web', rows as unknown as Row[], null, null))
+    out.push(summarize(`web:${visitor}`, 'web', rows as unknown as Row[], null, null, shop))
   }
   for (const [phone, rows] of group(waMsgs.data, 'phone')) {
-    out.push(summarize(`wa:${phone}`, 'wa', rows as unknown as Row[], null, '0' + phone.replace(/^212/, '')))
+    out.push(summarize(`wa:${phone}`, 'wa', rows as unknown as Row[], null, '0' + phone.replace(/^212/, ''), shop))
   }
   return out.sort((a, b) => b.updated_at.localeCompare(a.updated_at))
 }
