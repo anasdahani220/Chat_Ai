@@ -2,6 +2,8 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { tool } from 'ai'
 import { z } from 'zod'
 import { ORDER_STATUS } from '@/lib/orders'
+import { sendOrderConfirmation } from '@/lib/whatsapp'
+import { compactTracking, ozonReady, trackParcel } from '@/lib/ozon'
 
 /**
  * Agent de la boutique : outils que le modèle peut appeler pendant la conversation
@@ -49,7 +51,7 @@ const summary = (o: OrderRow) => ({
 
 const COLS = 'number, status, total, shipping, city, tracking_number, created_at, items'
 
-export function agentTools(admin: SupabaseClient, source: 'chat' | 'widget') {
+export function agentTools(admin: SupabaseClient, source: 'chat' | 'widget' | 'whatsapp') {
   return {
     suivre_commande: tool({
       description: "Donne l'état d'une commande. Demande au client son numéro de téléphone (et son numéro de commande s'il l'a).",
@@ -65,7 +67,16 @@ export function agentTools(admin: SupabaseClient, source: 'chat' | 'widget') {
         const { data, error } = await q
         if (error) return { erreur: 'Service des commandes indisponible.' }
         if (!data?.length) return { erreur: 'Aucune commande trouvée pour ces informations.' }
-        return { commandes: (data as OrderRow[]).map(summary) }
+        const commandes = await Promise.all((data as OrderRow[]).map(async o => {
+          const base = summary(o)
+          // Suivi en direct chez Ozon Express quand le colis est expédié
+          if (o.tracking_number && ozonReady() && ['expediee'].includes(o.status)) {
+            const t = await trackParcel(o.tracking_number)
+            if (t.ok) return { ...base, suivi_transporteur: compactTracking(t.data) }
+          }
+          return base
+        }))
+        return { commandes }
       },
     }),
 
@@ -106,9 +117,13 @@ export function agentTools(admin: SupabaseClient, source: 'chat' | 'widget') {
           items, subtotal, shipping, total: subtotal + shipping, source,
         }).select('number, total, shipping').single()
         if (error || !data) return { erreur: "La commande n'a pas pu être enregistrée." }
+        const wa = await sendOrderConfirmation(phone, { number: data.number, customer_name: nom.trim(), city: ville.trim(), address: adresse.trim(), total: Number(data.total), shipping: Number(data.shipping), items })
+        if (wa.ok) await admin.from('orders').update({ whatsapp_sent_at: new Date().toISOString() }).eq('number', data.number)
         return {
           ok: true, numero: data.number, sous_total_dh: subtotal, livraison_dh: Number(data.shipping), total_dh: Number(data.total),
-          prochaine_etape: 'La boutique va confirmer la commande par appel ou WhatsApp. Paiement en espèces à la livraison.',
+          prochaine_etape: wa.ok
+            ? 'Un message WhatsApp de confirmation vient d’être envoyé au client : il doit appuyer sur « Confirmer ». Paiement en espèces à la livraison.'
+            : 'La boutique va confirmer la commande par appel ou WhatsApp. Paiement en espèces à la livraison.',
         }
       },
     }),
@@ -142,7 +157,13 @@ async function setStatus(admin: SupabaseClient, telephone: string, numero: strin
 export const AGENT_INSTRUCTIONS = `
 ## Commandes (outils)
 Tu peux agir sur les commandes avec des outils :
-- suivre_commande : pour « où est ma commande », demande le numéro de téléphone (et le numéro de commande s'il l'a), puis donne le statut, le numéro de suivi s'il existe et le délai de la zone.
+- suivre_commande : pour « où est ma commande », demande le numéro de téléphone (et le numéro de commande s'il l'a), puis donne le statut, le numéro de suivi s'il existe et le délai de la zone. Si le résultat contient suivi_transporteur (données Ozon Express), résume le dernier état du colis en une phrase.
 - creer_commande : quand le client veut commander. Collecte une par une les informations manquantes : produit(s) du catalogue (référence), quantité, couleur et taille si le produit en a, nom complet, téléphone, ville, adresse. Calcule le total (livraison gratuite dès 400 DH, sinon 20 DH Casablanca, 30 DH Rabat/Mohammedia/Marrakech/Tanger/Fès/Agadir, 35 DH ailleurs). Affiche un récapitulatif clair et demande « Je confirme ? ». N'appelle l'outil qu'après un oui explicite. Donne ensuite le numéro de commande.
 - confirmer_commande / annuler_commande : seulement à la demande du client, avec son téléphone et son numéro de commande.
+Règles :
+- Quantité par défaut : 1, sauf si le client précise. Ne pose pas de question inutile.
+- Utilise toujours le prix du catalogue pour le récapitulatif.
+- Après un outil, réponds dans la langue du client (darija si le client écrit en darija), jamais en recopiant le français des résultats.
+- Après creer_commande : si prochaine_etape dit qu'un message WhatsApp a été envoyé, dis au client d'appuyer sur « Confirmer » dans ce message. Ne parle pas d'un conseiller qui va appeler.
+- Pour le suivi : explique le statut simplement. Si la commande est confirmée, dis qu'elle sera expédiée bientôt ; ne dis pas qu'un conseiller va contacter le client.
 N'invente jamais de numéro de commande, de statut ou de numéro de suivi : utilise uniquement les résultats des outils. Si un outil renvoie une erreur, explique-la simplement et demande l'information manquante. Paiement uniquement à la livraison : ne demande jamais de carte bancaire.`

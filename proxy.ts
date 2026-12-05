@@ -33,6 +33,8 @@ export async function proxy(request: NextRequest) {  // 👈 renamed to proxy
 
   // Widget public (affiché sur le site de la boutique, sans compte)
   if (request.nextUrl.pathname.startsWith('/widget')) return supabaseResponse
+  // Webhook WhatsApp (appelé par Meta)
+  if (request.nextUrl.pathname.startsWith('/api/whatsapp')) return supabaseResponse
 
   // Not logged in → redirect to login
   if (!user && !isAuthPage) {

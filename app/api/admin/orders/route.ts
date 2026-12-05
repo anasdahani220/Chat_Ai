@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { requireAdmin } from '@/lib/supabase/admin'
 import { ORDER_STATUS } from '@/lib/orders'
+import { sendOrderConfirmation } from '@/lib/whatsapp'
 
-const COLUMNS = 'id, number, customer_name, phone, city, address, items, subtotal, shipping, total, status, tracking_number, source, notes, created_at'
+const COLUMNS = 'id, number, customer_name, phone, city, address, items, subtotal, shipping, total, status, tracking_number, source, notes, created_at, whatsapp_sent_at, carrier_city_id'
 
 export async function GET(req: NextRequest) {
   const ctx = await requireAdmin()
@@ -29,5 +30,19 @@ export async function PUT(req: NextRequest) {
   if (typeof body.notes === 'string') update.notes = body.notes.trim().slice(0, 1000)
   const { error } = await ctx.admin.from('orders').update(update).eq('id', body.id)
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+  return NextResponse.json({ ok: true })
+}
+
+/** Envoie (ou renvoie) le message WhatsApp de confirmation avec les boutons Confirmer / Annuler */
+export async function POST(req: NextRequest) {
+  const ctx = await requireAdmin()
+  if (!ctx) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+  const { id } = await req.json()
+  const { data: o } = await ctx.admin.from('orders').select('number, customer_name, phone, city, address, total, shipping, items').eq('id', id).maybeSingle()
+  if (!o) return NextResponse.json({ error: 'Commande introuvable' }, { status: 404 })
+  const { data: s } = await ctx.admin.from('shop_settings').select('shop_name').eq('id', 1).maybeSingle()
+  const sent = await sendOrderConfirmation(o.phone, o, s?.shop_name ?? 'Nova Store')
+  if (!sent.ok) return NextResponse.json({ error: sent.error }, { status: 502 })
+  await ctx.admin.from('orders').update({ whatsapp_sent_at: new Date().toISOString() }).eq('id', id)
   return NextResponse.json({ ok: true })
 }
