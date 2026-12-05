@@ -279,3 +279,40 @@ a { text-underline-offset: 3px; }
   .nv-scrim { display: block; position: fixed; inset: 0; z-index: 30; background: rgba(0, 0, 0, 0.5); }
 }
 @media (max-width: 600px) { .nv-composer-hint { display: none; } }
+
+/* Chargement */
+@keyframes nv-shimmer { 0% { background-position: -200px 0 } 100% { background-position: calc(200px + 100%) 0 } }
+.nv-skeleton { background: linear-gradient(90deg, var(--nv-raise) 0, var(--nv-raise-2) 60px, var(--nv-raise) 120px) var(--nv-raise); background-size: 200px 100%; background-repeat: no-repeat; animation: nv-shimmer 1.3s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .nv-skeleton { animation: none; } }
+
+/* Onglets de l'administration */
+.nv-tab {
+  display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 12px; border-radius: 10px; font-size: 14px;
+  color: var(--nv-text-2); background: transparent; border: 1px solid transparent; cursor: pointer; white-space: nowrap;
+  transition: background-color .15s var(--nv-ease), color .15s var(--nv-ease);
+}
+.nv-tab:hover { color: var(--nv-text); background: var(--nv-raise); }
+.nv-tab[aria-selected="true"] { color: var(--nv-sand); background: var(--nv-sand-soft); border-color: rgba(216, 203, 179, 0.3); }
+.nv-tab svg { opacity: .85 }
+
+/* Zone de dépôt de fichier */
+.nv-drop {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 22px; border-radius: 12px;
+  border: 1.5px dashed var(--nv-line-strong); background: transparent; color: var(--nv-text-2); font-size: 13.5px; text-align: center; cursor: pointer;
+  transition: border-color .15s var(--nv-ease), background-color .15s var(--nv-ease);
+}
+.nv-drop:hover, .nv-drop[data-over="true"] { border-color: var(--nv-sand-line); background: var(--nv-sand-soft); }
+.nv-drop:focus-within { outline: 2px solid var(--nv-sand); outline-offset: 2px; }
+
+/* Tableaux */
+.nv-table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+.nv-table th { text-align: left; font-size: 12.5px; font-weight: 500; color: var(--nv-text-2); padding: 0 12px 10px 0; }
+.nv-table td { padding: 12px 12px 12px 0; border-top: 1px solid var(--nv-line); vertical-align: middle; }
+.nv-table tr:hover td { background: rgba(255, 255, 255, 0.015); }
+.nv-danger-btn:hover:not(:disabled) { color: var(--nv-danger); background: rgba(240, 138, 128, 0.12); }
+@media (max-width: 640px) { .nv-admin-email { display: none; } .nv-stat { border-left: none !important; border-top: 1px solid var(--nv-line); } }
+@media (max-width: 640px) {
+  .nv-hide-sm { display: none; }
+}
+.nv-show-sm { display: none; }
+@media (max-width: 640px) { .nv-show-sm { display: inline; } }

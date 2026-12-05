@@ -51,3 +51,15 @@ anneau de focus sable 2 px décalé de 2 px, `color-scheme: dark`.
 ## Mise en page
 Chat : colonne de 720 px max. Barre latérale 272 px ; en dessous de 860 px elle devient un tiroir
 avec voile, fermé par défaut. Administration : 1100 px (1400 px pour l'onglet Widget).
+
+## Administration
+- En-tête collant : logo, compte, « Retour au chat » ; onglets avec icônes (`.nv-tab`, `role="tablist"`),
+  l'onglet actif est gardé dans l'adresse (`/admin#commandes`). Les onglets défilent horizontalement sur mobile.
+- Chiffres clés dans **une seule bande** (`<dl>`), chiffres en couleur de texte : le sable reste réservé aux actions.
+- Graphique : barres sable atténué, aujourd'hui en sable plein, étiquettes de jours raccourcies sur mobile.
+- Tableaux `.nv-table` (chiffres tabulaires, actions en `.nv-icon-btn` avec `aria-label`), défilement horizontal si besoin.
+- Chargement : squelettes `Skeleton` ; erreur de chargement : `LoadError` avec « Réessayer ».
+- États vides qui expliquent quoi faire (ex. « Importez votre FAQ… »).
+- Statuts : point de couleur + libellé (succès vert, rupture/annulation rouge) ; jamais la couleur seule.
+- Import de documents : zone de dépôt `.nv-drop` (clic ou glisser-déposer), contrôle du format et de la taille avant l'envoi.
+- Confirmations destructives : toast `confirmToast` (bouton Annuler focalisé par défaut, action en rouge).

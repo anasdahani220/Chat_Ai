@@ -5,7 +5,7 @@ import { AlignCenter, AlignLeft, AlignRight, CircleAlert, CircleCheck, Copy, Plu
 import { notify } from '@/lib/toast'
 import { DEFAULT_WIDGET_LABEL, WIDGET_ICONS, WIDGET_POSITIONS, widgetIconHtml, type WidgetIconKey, type WidgetPosition } from '@/lib/widget-icons'
 import WidgetPreview from './WidgetPreview'
-import { BORDER, CHARCOAL, Card, Field, MUTED, SAND, ghostButton, inputStyle, primaryButton } from './ui'
+import { BORDER, CHARCOAL, Card, Field, MUTED, SAND, ghostButton, inputStyle, Skeleton } from './ui'
 
 const PLATFORMS = [
   { name: 'Shopify', steps: 'Boutique en ligne > Thèmes > Modifier le code > layout/theme.liquid : coller le code juste avant </body>.' },
@@ -55,7 +55,7 @@ function IconChoice({ active, title, html, onClick, onRemove }: { active: boolea
       {onRemove && (
         <button onClick={onRemove} title="Supprimer mon logo" aria-label="Supprimer mon logo" style={{
           position: 'absolute', top: '-4px', right: '-4px', width: '16px', height: '16px', borderRadius: '50%', border: 'none',
-          background: '#f87171', color: 'white', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0,
+          background: 'var(--nv-danger)', color: 'var(--nv-ink)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0,
         }}><X size={10} /></button>
       )}
     </div>
@@ -126,7 +126,7 @@ export default function WidgetTab() {
     try { await navigator.clipboard.writeText(snippet); notify.success('Code copié') } catch { notify.error('Copie impossible') }
   }
 
-  if (!loaded) return <p style={{ color: MUTED }}>Chargement…</p>
+  if (!loaded) return <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '24px' }} aria-busy="true"><Skeleton h={480} r={16} /><Skeleton h={480} r={16} /></div>
 
   return (
     <div style={{ display: 'grid', gridTemplateColumns: 'minmax(320px, 0.9fr) minmax(0, 1.3fr)', gap: '24px', height: 'calc(100vh - 130px)', minHeight: '520px' }}>
@@ -198,11 +198,11 @@ export default function WidgetTab() {
           </Field>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
-            <button onClick={save} disabled={saving} style={primaryButton(!saving)}>
+            <button type="button" onClick={save} disabled={saving} className="nv-btn nv-btn-primary">
               <Save size={15} /> {saving ? 'Enregistrement…' : 'Enregistrer'}
             </button>
             {msg && (
-              <span style={{ fontSize: '13px', color: msg.ok ? SAND : '#f87171', display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+              <span style={{ fontSize: '13px', color: msg.ok ? 'var(--nv-success)' : 'var(--nv-danger)', display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
                 {msg.ok ? <CircleCheck size={15} /> : <CircleAlert size={15} />} {msg.text}
               </span>
             )}

@@ -108,7 +108,7 @@ export default function WidgetPage() {
           Bonjour ! {cfg.welcome_message}
         </div>
         {!cfg.enabled && (
-          <div style={{ fontSize: '13px', color: '#f87171' }}>L’assistant est momentanément indisponible.</div>
+          <div role="alert" style={{ fontSize: '13px', color: 'var(--nv-danger)' }}>L’assistant est momentanément indisponible.</div>
         )}
         {turns.map((t, i) => (
           <div key={i} style={{
@@ -138,7 +138,19 @@ export default function WidgetPage() {
           </div>
         ))}
         {busy && turns[turns.length - 1]?.role === 'user' && (
-          <div style={{ alignSelf: 'flex-start', padding: '10px 14px', borderRadius: '14px', background: 'rgba(255,255,255,0.06)', color: SAND }}>…</div>
+          <div className="nv-typing" aria-label="L’assistant écrit" style={{ alignSelf: 'flex-start', display: 'flex', gap: '5px', padding: '14px', borderRadius: '14px 14px 14px 4px', background: 'rgba(255,255,255,0.06)' }}>
+            <span /><span /><span />
+          </div>
+        )}
+        {turns.length === 0 && cfg.enabled && (
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginTop: '4px' }}>
+            {['Frais de livraison ?', 'Suivre ma commande', 'Délais de retour ?'].map(q => (
+              <button key={q} type="button" onClick={() => send(q)} style={{
+                fontSize: '13px', padding: '7px 12px', borderRadius: '999px', cursor: 'pointer',
+                background: 'transparent', border: '1px solid rgba(216,203,179,0.35)', color: SAND,
+              }}>{q}</button>
+            ))}
+          </div>
         )}
         <div ref={endRef} />
       </div>
@@ -146,7 +158,7 @@ export default function WidgetPage() {
       <form onSubmit={e => { e.preventDefault(); send() }} style={{ display: 'flex', gap: '8px', padding: '12px', borderTop: '1px solid rgba(255,255,255,0.08)' }}>
         <input value={input} onChange={e => setInput(e.target.value)} maxLength={1000} disabled={!cfg.enabled}
           placeholder="Écrivez votre question…"
-          style={{ flex: 1, padding: '10px 14px', borderRadius: '12px', fontSize: '14px', color: 'white', background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.12)', outline: 'none' }} />
+          aria-label="Votre question" className="nv-field" style={{ flex: 1, height: '42px' }} />
         <button type="submit" aria-label="Envoyer" disabled={busy || !input.trim()} style={{
           width: '42px', borderRadius: '12px', border: 'none', background: SAND, color: CHARCOAL,
           display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: busy || !input.trim() ? 'not-allowed' : 'pointer', opacity: busy || !input.trim() ? 0.5 : 1,
@@ -154,7 +166,7 @@ export default function WidgetPage() {
           <ArrowUp size={18} />
         </button>
       </form>
-      <div style={{ textAlign: 'center', fontSize: '10.5px', color: 'rgba(255,255,255,0.35)', paddingBottom: '8px' }}>
+      <div style={{ textAlign: 'center', fontSize: '10.5px', color: 'rgba(255,255,255,0.5)', paddingBottom: '8px' }}>
         Réponses générées par IA à partir des informations de la boutique
       </div>
     </div>

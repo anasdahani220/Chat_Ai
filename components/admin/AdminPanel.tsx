@@ -7,13 +7,8 @@ import { confirmToast } from '@/lib/toast'
 import CatalogueTab from './CatalogueTab'
 import OrdersTab from './OrdersTab'
 import WidgetTab from './WidgetTab'
-import { ArrowLeft, ThumbsUp, ThumbsDown, FileText, CircleCheck, Trash2, CircleAlert, Sparkles } from 'lucide-react'
-
-const CHARCOAL = '#1E1E1C'
-const SAND = '#D8CBB3'
-const CARD = 'rgba(255,255,255,0.04)'
-const BORDER = '1px solid rgba(255,255,255,0.08)'
-const MUTED = 'rgba(255,255,255,0.55)'
+import { ArrowLeft, CircleAlert, Loader2, CircleCheck, FileText, LayoutDashboard, MessageCircle, Package, ShoppingBag, SlidersHorizontal, ThumbsDown, ThumbsUp, Trash2, Upload } from 'lucide-react'
+import { BORDER, Card, CardTitle, LoadError, MUTED, SAND, Skeleton } from './ui'
 
 type Stats = {
   totals: {
@@ -25,38 +20,51 @@ type Stats = {
   disliked: { question: string; answer: string; date: string }[]
 }
 type Doc = { source: string; type: string; chunks: number; pages: number }
+type Tab = 'dashboard' | 'orders' | 'documents' | 'catalogue' | 'settings' | 'widget'
 
 const fmtDate = (d: string) => new Date(d).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
 
+const TABS: { key: Tab; label: string; icon: typeof LayoutDashboard }[] = [
+  { key: 'dashboard', label: 'Tableau de bord', icon: LayoutDashboard },
+  { key: 'orders', label: 'Commandes', icon: Package },
+  { key: 'documents', label: 'Documents', icon: FileText },
+  { key: 'catalogue', label: 'Catalogue', icon: ShoppingBag },
+  { key: 'settings', label: 'Personnalisation', icon: SlidersHorizontal },
+  { key: 'widget', label: 'Widget', icon: MessageCircle },
+]
+
 export default function AdminPanel({ email }: { email: string }) {
-  const [tab, setTab] = useState<'dashboard' | 'orders' | 'documents' | 'catalogue' | 'settings' | 'widget'>('dashboard')
+  const [tab, setTab] = useState<Tab>('dashboard')
+  useEffect(() => {
+    const h = window.location.hash.slice(1) as Tab
+    if (TABS.some(t => t.key === h)) setTab(h) // eslint-disable-line react-hooks/set-state-in-effect
+  }, [])
+  // L'onglet est gardé dans l'adresse (#commandes…) : rechargement et lien direct
+  const choose = (t: Tab) => { setTab(t); history.replaceState(null, '', `#${t}`) }
 
   return (
-    <div style={{ minHeight: '100vh', background: `radial-gradient(125% 125% at 50% 101%, rgba(216,203,179,0.25) 0%, ${CHARCOAL} 55%)`, color: 'white' }}>
-      <header style={{ display: 'flex', alignItems: 'center', gap: '20px', padding: '16px 32px', borderBottom: BORDER, background: 'rgba(24,24,22,0.9)' }}>
-        <img src="/logo-full.png" alt="Nova Store" style={{ height: '30px', width: 'auto' }} />
-        <span style={{ fontSize: '13px', color: SAND, border: '1px solid rgba(216,203,179,0.4)', padding: '3px 10px', borderRadius: '999px' }}>
-          Administration
-        </span>
-        <nav style={{ display: 'flex', gap: '6px', marginLeft: '12px' }}>
-          {(['dashboard', 'orders', 'documents', 'catalogue', 'settings', 'widget'] as const).map(t => (
-            <button key={t} onClick={() => setTab(t)} style={{
-              padding: '8px 14px', borderRadius: '10px', fontSize: '14px', cursor: 'pointer',
-              background: tab === t ? 'rgba(216,203,179,0.15)' : 'transparent',
-              border: tab === t ? '1px solid rgba(216,203,179,0.35)' : '1px solid transparent',
-              color: tab === t ? SAND : MUTED,
-            }}>
-              {{ dashboard: 'Tableau de bord', orders: 'Commandes', documents: 'Documents', catalogue: 'Catalogue', settings: 'Personnalisation', widget: 'Widget' }[t]}
+    <div style={{ minHeight: '100dvh', background: 'radial-gradient(120% 90% at 50% 115%, rgba(216,203,179,0.16) 0%, transparent 60%), var(--nv-ink)', color: 'var(--nv-text)' }}>
+      <header style={{ position: 'sticky', top: 0, zIndex: 20, background: 'rgba(24,24,22,0.94)', borderBottom: BORDER }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '16px', padding: '12px 24px' }}>
+          <img src="/logo-full.png" alt="Nova Store" style={{ height: '26px', width: 'auto' }} />
+          <span className="nv-hide-sm" style={{ fontSize: '13px', fontWeight: 500, color: 'var(--nv-text-2)' }}>Administration</span>
+          <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: '16px', fontSize: '13px', color: MUTED, minWidth: 0 }}>
+            <span className="nv-admin-email" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{email}</span>
+            <Link href="/" className="nv-btn nv-btn-soft" style={{ height: '34px', fontSize: '13px', textDecoration: 'none' }}>
+              <ArrowLeft size={15} /> <span className="nv-hide-sm">Retour au chat</span><span className="sr-only">Retour au chat</span>
+            </Link>
+          </div>
+        </div>
+        <nav role="tablist" aria-label="Sections de l’administration" style={{ display: 'flex', gap: '4px', padding: '0 20px 10px', overflowX: 'auto' }}>
+          {TABS.map(({ key, label, icon: Icon }) => (
+            <button key={key} type="button" role="tab" aria-selected={tab === key} className="nv-tab" onClick={() => choose(key)}>
+              <Icon size={15} /> {label}
             </button>
           ))}
         </nav>
-        <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: '16px', fontSize: '13px', color: MUTED }}>
-          <span>{email}</span>
-          <Link href="/" style={{ color: SAND, textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '6px' }}><ArrowLeft size={15} /> Retour au chat</Link>
-        </div>
       </header>
-      <main style={{ maxWidth: tab === 'widget' ? '1400px' : '1100px', margin: '0 auto', padding: tab === 'widget' ? '24px 32px 16px' : '32px' }}>
-        {tab === 'dashboard' && <Dashboard />}
+      <main style={{ maxWidth: tab === 'widget' ? '1400px' : '1100px', margin: '0 auto', padding: tab === 'widget' ? '20px 24px 16px' : '28px 24px 48px' }}>
+        {tab === 'dashboard' && <Dashboard onOpen={choose} />}
         {tab === 'orders' && <OrdersTab />}
         {tab === 'documents' && <Documents />}
         {tab === 'catalogue' && <CatalogueTab />}
@@ -67,87 +75,105 @@ export default function AdminPanel({ email }: { email: string }) {
   )
 }
 
-function Card({ children, style }: { children: React.ReactNode; style?: React.CSSProperties }) {
-  return <div style={{ background: CARD, border: BORDER, borderRadius: '16px', padding: '20px', ...style }}>{children}</div>
-}
-
-function Dashboard() {
+function Dashboard({ onOpen }: { onOpen: (t: Tab) => void }) {
   const [stats, setStats] = useState<Stats | null>(null)
   const [error, setError] = useState('')
+  const [version, setVersion] = useState(0)
 
   useEffect(() => {
     fetch('/api/admin/stats').then(async r => {
       if (!r.ok) throw new Error((await r.json()).error || r.statusText)
-      setStats(await r.json())
+      setStats(await r.json()); setError('')
     }).catch(e => setError(String(e.message || e)))
-  }, [])
+  }, [version])
 
-  if (error) return <p style={{ color: '#f87171' }}>Erreur : {error}</p>
-  if (!stats) return <p style={{ color: MUTED }}>Chargement…</p>
+  if (error) return <LoadError message={`Statistiques indisponibles : ${error}`} onRetry={() => setVersion(v => v + 1)} />
+  if (!stats) return (
+    <div style={{ display: 'grid', gap: '20px' }} aria-busy="true" aria-label="Chargement des statistiques">
+      <Skeleton h={96} r={16} /><Skeleton h={240} r={16} />
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 320px), 1fr))', gap: '20px' }}><Skeleton h={180} r={16} /><Skeleton h={180} r={16} /></div>
+    </div>
+  )
 
   const t = stats.totals
-  const kpis = [
-    { label: 'Questions posées', value: t.questions + t.widgetQuestions, sub: `${t.questions} dans l’app · ${t.widgetQuestions} via le widget` },
-    { label: 'Conversations', value: t.conversations },
-    { label: 'Utilisateurs', value: t.users },
-    { label: 'Satisfaction', value: t.satisfaction === null ? '—' : `${t.satisfaction} %`, sub: <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>{t.likes} <ThumbsUp size={12} /> · {t.dislikes} <ThumbsDown size={12} /></span> },
+  const total = t.questions + t.widgetQuestions
+  const stats4 = [
+    { label: 'Questions posées', value: total.toLocaleString('fr-FR'), sub: `${t.questions} dans l’app · ${t.widgetQuestions} widget` },
+    { label: 'Conversations', value: t.conversations.toLocaleString('fr-FR') },
+    { label: 'Utilisateurs', value: t.users.toLocaleString('fr-FR') },
+    { label: 'Satisfaction', value: t.satisfaction === null ? 'Pas encore d’avis' : `${t.satisfaction} %`, sub: t.likes + t.dislikes ? `${t.likes} utiles · ${t.dislikes} pas utiles` : undefined },
   ]
   const max = Math.max(1, ...stats.perDay.map(d => d.count))
+  const today = new Date().toISOString().slice(0, 10)
+  const sum14 = stats.perDay.reduce((a, d) => a + d.count, 0)
 
   return (
-    <div style={{ display: 'grid', gap: '20px' }}>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '16px' }}>
-        {kpis.map(k => (
-          <Card key={k.label}>
-            <div style={{ fontSize: '13px', color: MUTED }}>{k.label}</div>
-            <div style={{ fontSize: '32px', fontWeight: 700, color: SAND, marginTop: '6px' }}>{k.value}</div>
-            {k.sub && <div style={{ fontSize: '12px', color: MUTED, marginTop: '4px' }}>{k.sub}</div>}
-          </Card>
-        ))}
-      </div>
-
-      <Card>
-        <div style={{ fontSize: '15px', fontWeight: 600, marginBottom: '16px' }}>Questions par jour (14 derniers jours)</div>
-        <div style={{ display: 'flex', alignItems: 'flex-end', gap: '8px', height: '160px' }}>
-          {stats.perDay.map(d => (
-            <div key={d.day} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '6px', height: '100%', justifyContent: 'flex-end' }}
-              title={`${d.day} : ${d.count} question(s)`}>
-              <span style={{ fontSize: '11px', color: MUTED }}>{d.count || ''}</span>
-              <div style={{ width: '100%', maxWidth: '36px', height: `${(d.count / max) * 120}px`, minHeight: d.count ? '4px' : '2px',
-                background: d.count ? SAND : 'rgba(255,255,255,0.08)', borderRadius: '6px 6px 2px 2px' }} />
-              <span style={{ fontSize: '10px', color: MUTED }}>{d.day.slice(8, 10)}/{d.day.slice(5, 7)}</span>
+    <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: '20px' }}>
+      {/* Chiffres clés : une seule bande, chiffres en couleur de texte, l'accent reste pour les actions */}
+      <Card style={{ padding: 0 }}>
+        <dl style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 160px), 1fr))', margin: 0 }}>
+          {stats4.map((k, i) => (
+            <div key={k.label} style={{ padding: '18px 20px', borderLeft: i ? BORDER : 'none' }} className="nv-stat">
+              <dt style={{ fontSize: '13px', color: MUTED }}>{k.label}</dt>
+              <dd className="nv-num" style={{ margin: '6px 0 0', fontSize: typeof k.value === 'string' && k.value.length > 8 ? '16px' : '26px', fontWeight: 650, letterSpacing: '-0.02em' }}>{k.value}</dd>
+              {k.sub && <dd className="nv-num" style={{ margin: '4px 0 0', fontSize: '12.5px', color: MUTED }}>{k.sub}</dd>}
             </div>
           ))}
-        </div>
+        </dl>
       </Card>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '20px' }}>
-        <Card>
-          <div style={{ fontSize: '15px', fontWeight: 600 }}>Questions sans réponse</div>
-          <div style={{ fontSize: '12px', color: MUTED, margin: '4px 0 12px' }}>
-            Informations à ajouter dans la base de connaissances
-          </div>
-          {stats.unanswered.length === 0
-            ? <p style={{ fontSize: '13px', color: MUTED, display: 'flex', alignItems: 'center', gap: '6px' }}><Sparkles size={14} color={SAND} /> Aucune question sans réponse</p>
-            : stats.unanswered.map((u, i) => (
-              <div key={i} style={{ padding: '10px 0', borderTop: i ? BORDER : 'none', fontSize: '13.5px' }}>
-                <div>{u.question}</div>
-                <div style={{ fontSize: '11px', color: MUTED, marginTop: '2px' }}>{fmtDate(u.date)}</div>
+      <Card>
+        <CardTitle title="Questions par jour" hint={`${sum14} question${sum14 > 1 ? 's' : ''} sur les 14 derniers jours (app et widget).`} />
+        {sum14 === 0 ? (
+          <p style={{ fontSize: '13.5px', color: MUTED, margin: 0 }}>Aucune question pour l’instant. Partagez le chat ou installez le widget (onglet Widget) pour recevoir les premières.</p>
+        ) : (
+          <div role="img" aria-label={`Questions par jour : ${stats.perDay.map(d => `${d.day.slice(8, 10)}/${d.day.slice(5, 7)} ${d.count}`).join(', ')}`}
+            style={{ display: 'flex', alignItems: 'flex-end', gap: '6px', height: '170px', borderBottom: BORDER }}>
+            {stats.perDay.map(d => (
+              <div key={d.day} title={`${d.day.slice(8, 10)}/${d.day.slice(5, 7)} : ${d.count} question(s)`}
+                style={{ flex: 1, minWidth: 0, height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-end', gap: '6px' }}>
+                <span className="nv-num" style={{ fontSize: '11.5px', color: MUTED }}>{d.count || ''}</span>
+                <div style={{ width: '100%', maxWidth: '32px', height: `${(d.count / max) * 120}px`, minHeight: d.count ? '4px' : '0',
+                  background: d.day === today ? SAND : 'rgba(216,203,179,0.45)', borderRadius: '6px 6px 0 0' }} />
               </div>
             ))}
+          </div>
+        )}
+        {sum14 > 0 && (
+          <div style={{ display: 'flex', gap: '6px', marginTop: '6px' }} aria-hidden>
+            {stats.perDay.map(d => (
+              <span key={d.day} className="nv-num nv-axis" style={{ flex: 1, minWidth: 0, overflow: 'hidden', textAlign: 'center', fontSize: '11px', color: d.day === today ? SAND : MUTED }}>
+                {d.day === today ? 'Auj.' : <><span className="nv-hide-sm">{d.day.slice(8, 10)}/{d.day.slice(5, 7)}</span><span className="nv-show-sm">{d.day.slice(8, 10)}</span></>}
+              </span>
+            ))}
+          </div>
+        )}
+      </Card>
+
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 320px), 1fr))', gap: '20px' }}>
+        <Card>
+          <CardTitle title="Questions sans réponse" hint="L’assistant n’a pas trouvé l’information : ajoutez-la dans un document."
+            action={stats.unanswered.length > 0 ? <button type="button" className="nv-btn nv-btn-soft" style={{ height: '32px', fontSize: '13px' }} onClick={() => onOpen('documents')}><Upload size={14} /> Ajouter</button> : undefined} />
+          {stats.unanswered.length === 0
+            ? <p style={{ fontSize: '13.5px', color: MUTED, display: 'flex', alignItems: 'center', gap: '8px', margin: 0 }}><CircleCheck size={15} color="var(--nv-success)" /> Toutes les questions récentes ont reçu une réponse.</p>
+            : <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>{stats.unanswered.map((u, i) => (
+              <li key={i} style={{ padding: '10px 0', borderTop: i ? BORDER : 'none', fontSize: '13.5px' }}>
+                <div>{u.question}</div>
+                <div className="nv-num" style={{ fontSize: '12px', color: MUTED, marginTop: '2px' }}>{fmtDate(u.date)}</div>
+              </li>
+            ))}</ul>}
         </Card>
         <Card>
-          <div style={{ fontSize: '15px', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '8px' }}>Réponses jugées pas utiles <ThumbsDown size={15} color={SAND} /></div>
-          <div style={{ fontSize: '12px', color: MUTED, margin: '4px 0 12px' }}>À vérifier et corriger</div>
+          <CardTitle title="Réponses jugées pas utiles" hint="Vérifiez la réponse, puis corrigez le document ou le catalogue." />
           {stats.disliked.length === 0
-            ? <p style={{ fontSize: '13px', color: MUTED }}>Aucun avis négatif</p>
-            : stats.disliked.map((d, i) => (
-              <div key={i} style={{ padding: '10px 0', borderTop: i ? BORDER : 'none', fontSize: '13.5px' }}>
+            ? <p style={{ fontSize: '13.5px', color: MUTED, display: 'flex', alignItems: 'center', gap: '8px', margin: 0 }}><ThumbsUp size={15} color="var(--nv-success)" /> Aucun avis négatif.</p>
+            : <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>{stats.disliked.map((d, i) => (
+              <li key={i} style={{ padding: '10px 0', borderTop: i ? BORDER : 'none', fontSize: '13.5px' }}>
                 <div style={{ fontWeight: 600 }}>{d.question}</div>
-                <div style={{ color: MUTED, marginTop: '4px', fontSize: '12.5px' }}>{d.answer.replace(/[*_#`>]/g, '')}</div>
-                <div style={{ fontSize: '11px', color: MUTED, marginTop: '2px' }}>{fmtDate(d.date)}</div>
-              </div>
-            ))}
+                <div style={{ color: MUTED, marginTop: '4px', fontSize: '13px', display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{d.answer.replace(/[*_#`>]/g, '')}</div>
+                <div className="nv-num" style={{ fontSize: '12px', color: MUTED, marginTop: '4px', display: 'flex', alignItems: 'center', gap: '6px' }}><ThumbsDown size={12} /> {fmtDate(d.date)}</div>
+              </li>
+            ))}</ul>}
         </Card>
       </div>
     </div>
@@ -202,77 +228,79 @@ function Documents() {
     else { setNotice({ kind: 'deleted', text: `« ${s} » supprimé (${data.deleted} fragments).` }); load() }
   }
 
-  const input: React.CSSProperties = {
-    width: '100%', padding: '10px 12px', borderRadius: '10px', fontSize: '14px', color: 'white',
-    background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.12)', outline: 'none',
+  const [over, setOver] = useState(false)
+  const pick = (f: File | null) => {
+    if (f && !/\.(pdf|txt|md)$/i.test(f.name)) { setError('Format non pris en charge : PDF, TXT ou MD uniquement.'); return }
+    if (f && f.size > 10 * 1024 * 1024) { setError('Fichier trop lourd : 10 Mo maximum.'); return }
+    setError(''); setFile(f)
+    if (f && !source) setSource(f.name.replace(/\.[^.]+$/, ''))
   }
 
   return (
-    <div style={{ display: 'grid', gap: '20px' }}>
+    <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: '20px' }}>
       <Card>
-        <div style={{ fontSize: '15px', fontWeight: 600, marginBottom: '4px' }}>Ajouter un document</div>
-        <div style={{ fontSize: '12px', color: MUTED, marginBottom: '16px' }}>
-          PDF, TXT ou MD (10 Mo max.). Le texte est découpé, vectorisé puis utilisé immédiatement par l’assistant.
-        </div>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
-          <input ref={inputRef} type="file" accept=".pdf,.txt,.md"
-            onChange={e => { const f = e.target.files?.[0] || null; setFile(f); if (f && !source) setSource(f.name.replace(/\.[^.]+$/, '')) }}
-            style={{ ...input, padding: '8px' }} />
-          <input value={source} onChange={e => setSource(e.target.value)} placeholder="Nom de la source (ex. FAQ Nova Store)" style={input} />
-        </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '16px', marginTop: '14px' }}>
-          <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px', color: MUTED, cursor: 'pointer' }}>
-            <input type="checkbox" checked={replace} onChange={e => setReplace(e.target.checked)} />
-            Remplacer la source si elle existe déjà
+        <CardTitle title="Ajouter un document" hint="PDF, TXT ou MD (10 Mo max.). Le texte est découpé puis utilisé immédiatement par l’assistant." />
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))', gap: '12px' }}>
+          <label className="nv-drop" data-over={over}
+            onDragOver={e => { e.preventDefault(); setOver(true) }} onDragLeave={() => setOver(false)}
+            onDrop={e => { e.preventDefault(); setOver(false); pick(e.dataTransfer.files?.[0] || null) }}>
+            <input ref={inputRef} type="file" accept=".pdf,.txt,.md" className="sr-only" onChange={e => pick(e.target.files?.[0] || null)} />
+            <Upload size={20} color={SAND} />
+            {file
+              ? <span style={{ color: 'var(--nv-text)' }}>{file.name} <span className="nv-num" style={{ color: MUTED }}>· {(file.size / 1024).toFixed(0)} Ko</span></span>
+              : <span><strong style={{ color: 'var(--nv-text)', fontWeight: 500 }}>Choisir un fichier</strong> ou le déposer ici</span>}
           </label>
-          <button onClick={upload} disabled={!file || busy} style={{
-            marginLeft: 'auto', padding: '10px 18px', borderRadius: '10px', fontSize: '14px', fontWeight: 600,
-            background: SAND, color: CHARCOAL, border: 'none', cursor: file && !busy ? 'pointer' : 'not-allowed', opacity: file && !busy ? 1 : 0.5,
-          }}>
-            {busy ? 'Import en cours…' : 'Importer'}
+          <div style={{ display: 'grid', gap: '10px', alignContent: 'start' }}>
+            <label htmlFor="doc-source" className="nv-label" style={{ margin: 0 }}>Nom de la source</label>
+            <input id="doc-source" className="nv-field" value={source} onChange={e => setSource(e.target.value)} placeholder="ex. FAQ Nova Store" />
+            <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px', color: MUTED, cursor: 'pointer' }}>
+              <input type="checkbox" checked={replace} onChange={e => setReplace(e.target.checked)} />
+              Remplacer la source si elle existe déjà
+            </label>
+          </div>
+        </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginTop: '16px', flexWrap: 'wrap' }}>
+          <div aria-live="polite" style={{ flex: 1, minWidth: 0 }}>
+            {notice && (
+              <p style={{ margin: 0, fontSize: '13px', color: 'var(--nv-success)', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                {notice.kind === 'ok' ? <CircleCheck size={15} /> : <Trash2 size={15} />} {notice.text}
+              </p>
+            )}
+            {error && <p role="alert" style={{ margin: 0, fontSize: '13px', color: 'var(--nv-danger)', display: 'flex', alignItems: 'center', gap: '6px' }}><CircleAlert size={15} /> {error}</p>}
+          </div>
+          <button type="button" onClick={upload} disabled={!file || busy} className="nv-btn nv-btn-primary">
+            {busy ? <><Loader2 size={15} className="animate-spin" /> Import en cours…</> : <><Upload size={15} /> Importer</>}
           </button>
         </div>
-        {notice && (
-          <p style={{ marginTop: '12px', fontSize: '13px', color: SAND, display: 'flex', alignItems: 'center', gap: '6px' }}>
-            {notice.kind === 'ok' ? <CircleCheck size={15} /> : <Trash2 size={15} />} {notice.text}
-          </p>
-        )}
-        {error && <p style={{ marginTop: '12px', fontSize: '13px', color: '#f87171', display: 'flex', alignItems: 'center', gap: '6px' }}><CircleAlert size={15} /> {error}</p>}
       </Card>
 
       <Card>
-        <div style={{ fontSize: '15px', fontWeight: 600, marginBottom: '12px' }}>Base de connaissances</div>
-        {!docs ? <p style={{ color: MUTED, fontSize: '13px' }}>Chargement…</p>
-          : docs.length === 0 ? <p style={{ color: MUTED, fontSize: '13px' }}>Aucun document indexé.</p>
-            : (
-              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '14px' }}>
-                <thead>
-                  <tr style={{ color: MUTED, fontSize: '12px', textAlign: 'left' }}>
-                    <th style={{ padding: '8px 0', fontWeight: 500 }}>Source</th>
-                    <th style={{ fontWeight: 500 }}>Type</th>
-                    <th style={{ fontWeight: 500 }}>Pages</th>
-                    <th style={{ fontWeight: 500 }}>Fragments</th>
-                    <th />
-                  </tr>
-                </thead>
+        <CardTitle title="Base de connaissances" hint={docs ? `${docs.length} document${docs.length > 1 ? 's' : ''} utilisé${docs.length > 1 ? 's' : ''} par l’assistant.` : undefined} />
+        {!docs ? <div style={{ display: 'grid', gap: '10px' }}><Skeleton h={40} /><Skeleton h={40} /></div>
+          : docs.length === 0 ? (
+            <p style={{ color: MUTED, fontSize: '13.5px', margin: 0 }}>Aucun document. Importez votre FAQ ou vos conditions de vente pour que l’assistant puisse répondre.</p>
+          ) : (
+            <div style={{ overflowX: 'auto' }}>
+              <table className="nv-table">
+                <thead><tr><th>Source</th><th>Type</th><th>Pages</th><th>Fragments</th><th><span className="sr-only">Actions</span></th></tr></thead>
                 <tbody>
                   {docs.map(d => (
-                    <tr key={d.source} style={{ borderTop: BORDER }}>
-                      <td style={{ padding: '12px 0' }}><span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}><FileText size={15} color={SAND} /> {d.source}</span></td>
-                      <td style={{ color: MUTED }}>{d.type}</td>
+                    <tr key={d.source}>
+                      <td><span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}><FileText size={15} color={SAND} /> {d.source}</span></td>
+                      <td style={{ color: MUTED, textTransform: 'uppercase', fontSize: '12.5px' }}>{d.type}</td>
                       <td>{d.pages || '—'}</td>
                       <td>{d.chunks}</td>
-                      <td style={{ textAlign: 'right' }}>
-                        <button onClick={() => remove(d.source)} style={{
-                          padding: '6px 12px', borderRadius: '8px', fontSize: '12px', cursor: 'pointer',
-                          background: 'rgba(248,113,113,0.1)', border: '1px solid rgba(248,113,113,0.3)', color: '#f87171',
-                        }}>Supprimer</button>
+                      <td style={{ textAlign: 'right', paddingRight: 0 }}>
+                        <button type="button" className="nv-icon-btn nv-danger-btn" onClick={() => remove(d.source)} aria-label={`Supprimer « ${d.source} »`} title="Supprimer">
+                          <Trash2 size={15} />
+                        </button>
                       </td>
                     </tr>
                   ))}
                 </tbody>
               </table>
-            )}
+            </div>
+          )}
       </Card>
     </div>
   )

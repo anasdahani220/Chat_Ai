@@ -5,7 +5,7 @@ import { CheckCheck, ExternalLink, FileText, Printer, Truck, MapPin, MessageCirc
 import { notify } from '@/lib/toast'
 import { ORDER_STATUS } from '@/lib/orders'
 import { OZON_CITIES, guessOzonCity, ozonCityName } from '@/lib/ozon-cities'
-import { BORDER, CHARCOAL, Card, MUTED, SAND, ghostButton, inputStyle } from './ui'
+import { BORDER, CHARCOAL, Card, MUTED, SAND, ghostButton, inputStyle, LoadError, Skeleton } from './ui'
 
 type Item = { ref: string; name: string; qty: number; price: number; color?: string; size?: string }
 type Order = {
@@ -14,7 +14,7 @@ type Order = {
 }
 
 const STATUS_COLORS: Record<string, string> = {
-  en_attente: '#fbbf24', confirmee: '#60a5fa', expediee: SAND, livree: '#4ade80', annulee: '#f87171', retournee: '#f87171',
+  en_attente: '#E8C26A', confirmee: '#8FB8E8', expediee: SAND, livree: 'var(--nv-success)', annulee: 'var(--nv-danger)', retournee: 'var(--nv-danger)',
 }
 
 const fmtDate = (d: string) => new Date(d).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
@@ -140,8 +140,8 @@ export default function OrdersTab() {
         {OZON_CITIES.map(([id, name]) => <option key={id} value={`${name} (${id})`} />)}
       </datalist>
 
-      {error && <p style={{ color: '#f87171', fontSize: '14px' }}>{error.includes('orders') ? 'Exécutez supabase/step4_orders.sql dans Supabase.' : error}</p>}
-      {!orders && <p style={{ color: MUTED }}>Chargement…</p>}
+      {error && <LoadError message={error.includes('orders') ? 'Table des commandes absente : exécutez supabase/step4_orders.sql dans Supabase.' : error} onRetry={() => { setOrders(null); setVersion(v => v + 1) }} />}
+      {!orders && <div style={{ display: 'grid', gap: '12px' }} aria-busy="true"><Skeleton h={120} r={16} /><Skeleton h={120} r={16} /></div>}
       {orders && !orders.length && !error && (
         <Card style={{ textAlign: 'center', color: MUTED, padding: '40px' }}>
           <Package size={28} style={{ marginBottom: '8px' }} /><div>Aucune commande pour le moment.</div>
@@ -186,7 +186,7 @@ export default function OrdersTab() {
                   onChange={e => setCityIds(m => ({ ...m, [o.id]: e.target.value }))}
                   placeholder="Ville Ozon…" title="Ville de livraison chez Ozon Express (tapez pour chercher)"
                   style={{ ...inputStyle, padding: '8px 10px', fontSize: '13px', flex: 1, minWidth: 0,
-                    borderColor: cityLabel(o) && !parseCity(cityLabel(o)) ? '#f87171' : undefined }} />
+                    borderColor: cityLabel(o) && !parseCity(cityLabel(o)) ? 'var(--nv-danger)' : undefined }} />
                 <button onClick={() => ship(o)} disabled={sending === o.id} style={{ ...ghostButton, flexShrink: 0, justifyContent: 'center', padding: '8px 10px' }}>
                   <Truck size={14} /> {sending === o.id ? 'Envoi…' : 'Expédier (Ozon)'}
                 </button>
