@@ -32,18 +32,23 @@ async function post(endpoint: string, fields: Record<string, string>): Promise<R
 
 /** Cherche un numéro de suivi dans la réponse (la clé exacte varie) */
 export function findTracking(data: unknown): string | null {
-  if (!data || typeof data !== 'object') return null
+  return findKey(data, /tracking[-_ ]?number/i) || null
+}
+
+/** Première valeur texte/nombre dont la clé correspond, à n'importe quelle profondeur */
+function findKey(data: unknown, key: RegExp): string {
+  if (!data || typeof data !== 'object') return ''
   const stack: unknown[] = [data]
   while (stack.length) {
-    const cur = stack.pop()
+    const cur = stack.shift()
     if (cur && typeof cur === 'object') {
       for (const [k, v] of Object.entries(cur as Record<string, unknown>)) {
-        if (/tracking[-_ ]?number/i.test(k) && (typeof v === 'string' || typeof v === 'number') && String(v).trim()) return String(v).trim()
+        if (key.test(k) && (typeof v === 'string' || typeof v === 'number') && String(v).trim()) return String(v).trim()
         if (v && typeof v === 'object') stack.push(v)
       }
     }
   }
-  return null
+  return ''
 }
 
 export function addParcel(p: {
@@ -74,4 +79,34 @@ export const trackParcel = (trackingNumber: string) => post('tracking', { 'track
 export function compactTracking(data: unknown): unknown {
   const json = JSON.stringify(data)
   return json.length > 3000 ? json.slice(0, 3000) + '…' : data
+}
+
+/** Liens des documents d'un bon de livraison (ouverts dans le navigateur connecté à Ozon) */
+export function deliveryNoteLinks(ref: string) {
+  const q = `dn-ref=${encodeURIComponent(ref)}`
+  return {
+    bon: `https://client.ozoneexpress.ma/pdf-delivery-note?${q}`,
+    a4: `https://client.ozoneexpress.ma/pdf-delivery-note-tickets?${q}`,
+    ticket10: `https://client.ozoneexpress.ma/pdf-delivery-note-tickets-4-4?${q}`,
+  }
+}
+
+/** Crée un bon de livraison, y ajoute les colis et l'enregistre (3 appels, sans nouvel essai automatique) */
+export async function createDeliveryNote(trackingNumbers: string[]): Promise<{ ok: true; ref: string } | { ok: false; error: string; ref?: string }> {
+  const codes = [...new Set(trackingNumbers.map(t => t.trim()).filter(Boolean))]
+  if (!codes.length) return { ok: false, error: 'Aucun numéro de suivi' }
+  const created = await post('add-delivery-note', {})
+  if (!created.ok) return { ok: false, error: created.error }
+  const ref = findKey(created.data, /^ref$/i)
+  if (!ref) {
+    console.error('Ozon add-delivery-note sans ref :', JSON.stringify(created.data).slice(0, 300))
+    return { ok: false, error: 'Ozon n’a pas renvoyé de référence de bon' }
+  }
+  const fields: Record<string, string> = { Ref: ref }
+  codes.forEach((c, i) => { fields[`Codes[${i}]`] = c })
+  const added = await post('add-parcel-to-delivery-note', fields)
+  if (!added.ok) return { ok: false, error: `Ajout des colis : ${added.error}`, ref }
+  const saved = await post('save-delivery-note', { Ref: ref })
+  if (!saved.ok) return { ok: false, error: `Enregistrement du bon : ${saved.error}`, ref }
+  return { ok: true, ref }
 }

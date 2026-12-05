@@ -3,7 +3,7 @@ import { requireAdmin } from '@/lib/supabase/admin'
 import { ORDER_STATUS } from '@/lib/orders'
 import { sendOrderConfirmation } from '@/lib/whatsapp'
 
-const COLUMNS = 'id, number, customer_name, phone, city, address, items, subtotal, shipping, total, status, tracking_number, source, notes, created_at, whatsapp_sent_at, carrier_city_id'
+const COLUMNS = 'id, number, customer_name, phone, city, address, items, subtotal, shipping, total, status, tracking_number, source, notes, created_at, whatsapp_sent_at, carrier_city_id, delivery_note_ref'
 
 export async function GET(req: NextRequest) {
   const ctx = await requireAdmin()
