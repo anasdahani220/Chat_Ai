@@ -3,7 +3,10 @@
 import { useEffect, useState } from 'react'
 import { Check, GraduationCap, Loader2, MessageSquareReply, Pencil, Trash2, X } from 'lucide-react'
 import { confirmToast, notify } from '@/lib/toast'
+import { languageInstruction } from '@/lib/prompt'
 import { BORDER, Card, CardTitle, LoadError, MUTED, SAND, Skeleton } from './ui'
+
+const isDarija = (text: string) => /darija|arabe/.test(languageInstruction(text).slice(0, 60))
 
 const fmtDate = (d: string) => new Date(d).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
 
@@ -78,7 +81,9 @@ export function AnswerItem({ item, mode, onDone }: {
               placeholder={mode === 'unanswered' ? 'Ex. Oui, nous livrons à Laâyoune du lundi au samedi, en 3 à 5 jours ouvrables.' : ''}
               style={{ height: 'auto', padding: '10px 14px', lineHeight: 1.5, resize: 'vertical' }} />
             <p style={{ margin: '6px 0 0', fontSize: '12.5px', color: MUTED }}>
-              L’assistant reprendra cette réponse pour cette question et les questions proches, dans la langue du client.
+              {isDarija(question)
+                ? 'Le client a écrit en darija : écrivez la réponse en français ou en darija, l’assistant répondra toujours en darija à ce client.'
+                : 'Écrivez dans la langue de votre choix : l’assistant répond toujours dans la langue du client, pour cette question et les questions proches.'}
             </p>
           </div>
           {error && <p role="alert" style={{ margin: 0, fontSize: '13px', color: 'var(--nv-danger)' }}>{error}</p>}
