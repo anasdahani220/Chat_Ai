@@ -2,7 +2,7 @@
 // Fichier sans import pour pouvoir être chargé directement par Node (scripts/eval.mjs).
 
 // Détection simple de la langue du client pour imposer la langue de la réponse
-const DARIJA_WORDS = /\b(ch7al|chhal|bch7al|wach|wech|bghit|bghina|kayn|kayna|makaynch|dyal|dial|fen|kifach|kifash|3lach|3la|ana|nta|nti|ntoma|bzaf|bezzaf|chi|shi|daba|wakha|iyeh|la2|mzyan|zwin|taman|tamane|flous|ghadi|ghad|imta|fo9ach|ila|ghir|hada|hadi|lli|rah|raha|t9dr|n9dr|khass|khassni|safi|salam|labas)\b/i
+const DARIJA_WORDS = /\b(ch7al|chhal|bch7al|wach|wech|bghit|bghina|kayn|kayna|makaynch|dyal|dial|fen|kifach|kifash|3lach|3la|ana|nta|nti|ntoma|bzaf|bezzaf|chi|shi|daba|wakha|iyeh|la2|mzyan|zwin|taman|tamane|flous|ghadi|ghad|imta|fo9ach|ila|ghir|hada|hadi|lli|rah|raha|t9dr|n9dr|khass|khassni|safi|salam|labas|fin|fine|fayn|wslat|wsl|wselt|dyali|dyalek|dyalk|dialna|dyalna|bghit|bghiti|nchri|nchrih|nkhlss|nkhles|chno|chnou|ach|achno|kifeh|mnin|emta|wesh|sift|siftli|3afak|afak|baraka|walo|bzzaf|wa9t|lyoum|lyouma|ghda|dakchi|hit|mabghitch|ma3ndich|3ndkom|3andkom|kaynin|tbdl|nbdl|nrj3|rja3)\b/i
 export function languageInstruction(message: string): string {
   const hasArabicScript = /[\u0600-\u06FF]/.test(message)
   const latinDarija = /[a-z][3790][a-z]|[3790][a-z]{2}/i.test(message) || DARIJA_WORDS.test(message)

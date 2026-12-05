@@ -21,6 +21,7 @@ export async function GET() {
 
   const map = new Map<string, { source: string; type: string; chunks: number; pages: Set<number> }>()
   for (const r of rows) {
+    if ((r.metadata as { type?: string } | null)?.type === 'qa') continue // affichées dans « Réponses de la boutique »
     const source = r.metadata?.source || 'Sans nom'
     const entry = map.get(source) || { source, type: r.metadata?.type || '-', chunks: 0, pages: new Set<number>() }
     entry.chunks++
