@@ -18,7 +18,11 @@ export default function LoginPage() {
 
   // Erreur renvoyée par /auth/callback (lien expiré, Google refusé…)
   useEffect(() => {
-    const e = new URLSearchParams(window.location.search).get('erreur')
+    const params = new URLSearchParams(window.location.search)
+    const google = params.get('error_description')
+    const e = params.get('erreur') || (google && (/exchange external code/i.test(google)
+      ? 'Google a refusé la connexion : vérifiez le Client ID et le Client secret dans Supabase › Providers › Google.'
+      : google))
     if (e) setError(e) // eslint-disable-line react-hooks/set-state-in-effect
   }, [])
 
