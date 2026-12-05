@@ -8,6 +8,9 @@ import {
   PanelLeftClose, PanelLeftOpen, Radio, ShoppingBag, SlidersHorizontal, UserRound, X,
 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
+import { t } from '@/lib/i18n'
+import Topbar from './Topbar'
+import { useLogoFilter } from '@/lib/theme'
 
 export const NAV = [
   { href: '/', label: 'Tableau de bord', icon: LayoutDashboard },
@@ -25,6 +28,7 @@ const isActive = (path: string, href: string) => href === '/' ? path === '/' : p
 /** Cadre de l'application : barre latérale (pages en haut, compte en bas) et zone de contenu */
 export default function AppShell({ name, email, children }: { name: string; email: string; children: React.ReactNode }) {
   const pathname = usePathname()
+  const logoFilter = useLogoFilter()
   const router = useRouter()
   const [menuOpen, setMenuOpen] = useState(false)
   const [drawer, setDrawer] = useState(false)
@@ -62,8 +66,8 @@ export default function AppShell({ name, email, children }: { name: string; emai
       setPill(el ? { top: el.offsetTop, height: el.offsetHeight } : null)
     }
     place()
-    const t = setTimeout(place, 300) // après l'animation de largeur
-    return () => clearTimeout(t)
+    const timer = setTimeout(place, 300) // après l'animation de largeur
+    return () => clearTimeout(timer)
   }, [pathname, collapsed])
 
   useEffect(() => {
@@ -80,18 +84,19 @@ export default function AppShell({ name, email, children }: { name: string; emai
   }
 
   const initial = (name || email || '?').charAt(0).toUpperCase()
+  const navT = NAV.map(n => ({ ...n, label: t(n.label) }))
 
   return (
     <div className="nv-app">
-      <aside className="nv-sidebar" data-open={drawer} data-collapsed={collapsed} data-ready={ready} aria-label="Navigation principale" style={{ display: 'flex', flexDirection: 'column' }}>
+      <aside className="nv-sidebar" data-open={drawer} data-collapsed={collapsed} data-ready={ready} aria-label={t("Navigation principale")} style={{ display: 'flex', flexDirection: 'column' }}>
         <div className="nv-side-head" style={{ display: 'flex', alignItems: 'center' }}>
-          <Link href="/" aria-label="Nova Store, tableau de bord" className="nv-brand" style={{ position: 'relative', display: 'block', flex: '1 1 0%', minWidth: 0, height: 44, overflow: 'hidden' }}>
-            <img src="/logo-full.png" alt="" className="nv-brand-full" width={160} height={27} style={{ position: 'absolute', left: 0, top: '50%', transform: 'translateY(-50%)', width: 160, height: 'auto' }} />
-            <img src="/logo.png" alt="" className="nv-brand-mark" width={36} height={36} style={{ position: 'absolute', left: 0, top: '50%', transform: 'translateY(-50%)', width: 36, height: 36, opacity: 0, borderRadius: 10 }} />
+          <Link href="/" aria-label={t("Nova Store, tableau de bord")} className="nv-brand" style={{ position: 'relative', display: 'block', flex: '1 1 0%', minWidth: 0, height: 44, overflow: 'hidden' }}>
+            <img src="/logo-full.png" alt="" className="nv-brand-full" width={160} height={27} style={{ position: 'absolute', left: 0, top: '50%', transform: 'translateY(-50%)', width: 160, height: 'auto', filter: logoFilter }} />
+            <img src="/logo.png" alt="" className="nv-brand-mark" width={36} height={36} style={{ position: 'absolute', left: 0, top: '50%', transform: 'translateY(-50%)', width: 36, height: 36, opacity: 0, borderRadius: 10, filter: logoFilter }} />
           </Link>
-          <button type="button" className="nv-icon-btn nv-only-mobile" style={{ marginLeft: 'auto' }} onClick={() => setDrawer(false)} aria-label="Fermer le menu"><X size={18} /></button>
+          <button type="button" className="nv-icon-btn nv-only-mobile" style={{ marginLeft: 'auto' }} onClick={() => setDrawer(false)} aria-label={t("Fermer le menu")}><X size={18} /></button>
           <button type="button" className="nv-icon-btn nv-collapse-btn" onClick={toggle} aria-expanded={!collapsed} aria-controls="nv-nav"
-            aria-label={collapsed ? 'Déplier la barre latérale' : 'Replier la barre latérale'} data-tip={collapsed ? 'Déplier (Ctrl+B)' : undefined} title={collapsed ? undefined : 'Replier (Ctrl+B)'}>
+            aria-label={collapsed ? t('Déplier la barre latérale') : t('Replier la barre latérale')} data-tip={collapsed ? t('Déplier (Ctrl+B)') : undefined} title={collapsed ? undefined : t('Replier (Ctrl+B)')}>
             {collapsed ? <PanelLeftOpen size={20} /> : <PanelLeftClose size={18} />}
           </button>
         </div>
@@ -99,7 +104,7 @@ export default function AppShell({ name, email, children }: { name: string; emai
         <nav id="nv-nav" className="nv-navwrap" style={{ flex: 1, minHeight: 0 }}>
           <ul ref={navRef} style={{ position: 'relative', listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: '4px' }}>
             {pill && <li aria-hidden className="nv-nav-pill" style={{ transform: `translateY(${pill.top}px)`, height: pill.height }} />}
-            {NAV.map(({ href, label, icon: Icon }) => {
+            {navT.map(({ href, label, icon: Icon }) => {
               const active = isActive(pathname, href)
               return (
                 <li key={href} style={{ position: 'relative' }}>
@@ -115,15 +120,15 @@ export default function AppShell({ name, email, children }: { name: string; emai
         <div ref={menuRef} style={{ position: 'relative', padding: '10px 12px', borderTop: '1px solid var(--nv-line)' }}>
           {menuOpen && (
             <div className="nv-menu nv-account-menu" role="menu">
-              <Link href="/profil" role="menuitem" className="nv-menu-item"><UserRound size={15} style={{ color: 'var(--nv-sand)' }} /> Profil</Link>
-              <button type="button" role="menuitem" className="nv-menu-item" data-tone="danger" onClick={logout}><LogOut size={15} /> Se déconnecter</button>
+              <Link href="/profil" role="menuitem" className="nv-menu-item"><UserRound size={15} style={{ color: 'var(--nv-sand)' }} /> {t("Profil")}</Link>
+              <button type="button" role="menuitem" className="nv-menu-item" data-tone="danger" onClick={logout}><LogOut size={15} /> {t("Se déconnecter")}</button>
             </div>
           )}
           <button type="button" className="nv-account" onClick={() => setMenuOpen(o => !o)} aria-haspopup="menu" aria-expanded={menuOpen} data-open={menuOpen}
             aria-label={collapsed ? `Compte : ${name || email}` : undefined} data-tip={collapsed && !menuOpen ? (name || email) : undefined}>
             <span aria-hidden className="nv-avatar">{initial}</span>
             <span className="nv-nav-label" style={{ flex: 1, minWidth: 0, display: 'grid', textAlign: 'left' }}>
-              <span style={{ fontSize: '13px', fontWeight: 500, color: 'var(--nv-text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{name || 'Mon compte'}</span>
+              <span style={{ fontSize: '13px', fontWeight: 500, color: 'var(--nv-text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{name || t('Mon compte')}</span>
               <span style={{ fontSize: '12px', color: 'var(--nv-text-3)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{email}</span>
             </span>
             <ChevronsUpDown size={15} className="nv-nav-label" style={{ color: 'var(--nv-text-3)', flexShrink: 0 }} />
@@ -133,10 +138,7 @@ export default function AppShell({ name, email, children }: { name: string; emai
       {drawer && <div className="nv-scrim" onClick={() => setDrawer(false)} aria-hidden />}
 
       <div className="nv-main">
-        <div className="nv-mobilebar">
-          <button type="button" className="nv-icon-btn" onClick={() => setDrawer(true)} aria-label="Ouvrir le menu" aria-expanded={drawer}><Menu size={18} /></button>
-          <img src="/logo-full.png" alt="Nova Store" style={{ height: '22px', width: 'auto' }} />
-        </div>
+        <Topbar title={navT.find(n => isActive(pathname, n.href))?.label ?? (pathname.startsWith('/profil') ? t('Profil') : '')} nav={navT} onMenu={() => setDrawer(true)} />
         <div key={pathname.split('/').slice(0, 2).join('/')} className="nv-route">{children}</div>
       </div>
     </div>

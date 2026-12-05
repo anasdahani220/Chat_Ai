@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { Message } from '@/lib/types'
 import { Check, Copy, FileText, ThumbsUp, ThumbsDown } from 'lucide-react'
+import { t } from '@/lib/i18n'
 
 const SAND = '#D8CBB3'
 
@@ -41,7 +42,7 @@ export default function MessageFooter({ message, onFeedback }: MessageFooterProp
         display: 'flex', alignItems: 'center', justifyContent: 'center',
         width: '28px', height: '28px', borderRadius: '8px', cursor: 'pointer',
         background: active ? 'rgba(216,203,179,0.2)' : 'transparent',
-        border: `1px solid ${active ? 'rgba(216,203,179,0.5)' : 'rgba(255,255,255,0.08)'}`,
+        border: `1px solid ${active ? 'var(--nv-sand-line)' : 'var(--nv-raise-2)'}`,
         color: active ? SAND : 'var(--nv-text-3)',
     })
 
@@ -50,14 +51,14 @@ export default function MessageFooter({ message, onFeedback }: MessageFooterProp
             {sources.length > 0 && (
                 <div style={{ marginBottom: '8px' }}>
                     <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '6px' }}>
-                        <span style={{ fontSize: '12px', color: 'var(--nv-text-3)', marginRight: '2px' }}>Sources :</span>
+                        <span style={{ fontSize: '12px', color: 'var(--nv-text-3)', marginRight: '2px' }}>{t("Sources :")}</span>
                         {sources.map((s, i) => (
                             <button
                                 key={i}
                                 type="button"
                                 aria-expanded={open === i}
                                 onClick={() => setOpen(open === i ? null : i)}
-                                title="Voir le passage utilisé"
+                                title={t("Voir le passage utilisé")}
                                 style={{
                                     display: 'inline-flex', alignItems: 'center', gap: '5px', fontSize: '12px', padding: '4px 10px', borderRadius: '999px', cursor: 'pointer',
                                     background: open === i ? 'rgba(216,203,179,0.2)' : 'rgba(216,203,179,0.08)',
@@ -79,13 +80,13 @@ export default function MessageFooter({ message, onFeedback }: MessageFooterProp
                 </div>
             )}
             <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <button type="button" aria-label="Copier la réponse" title="Copier" onClick={copy} style={btn(copied)}>
+                <button type="button" aria-label={t("Copier la réponse")} title={t("Copier")} onClick={copy} style={btn(copied)}>
                     {copied ? <Check size={14} /> : <Copy size={14} />}
                 </button>
-                <button type="button" aria-pressed={message.feedback === 1} aria-label="Réponse utile" onClick={() => sendFeedback(1)} style={btn(message.feedback === 1)}>
+                <button type="button" aria-pressed={message.feedback === 1} aria-label={t("Réponse utile")} onClick={() => sendFeedback(1)} style={btn(message.feedback === 1)}>
                     <ThumbsUp size={14} />
                 </button>
-                <button type="button" aria-pressed={message.feedback === -1} aria-label="Réponse pas utile" onClick={() => sendFeedback(-1)} style={btn(message.feedback === -1)}>
+                <button type="button" aria-pressed={message.feedback === -1} aria-label={t("Réponse pas utile")} onClick={() => sendFeedback(-1)} style={btn(message.feedback === -1)}>
                     <ThumbsDown size={14} />
                 </button>
                 {message.feedback === -1 && (

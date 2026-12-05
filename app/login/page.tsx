@@ -7,6 +7,7 @@ import { Loader2 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import AuthShell, { authError } from '@/components/AuthShell'
 import GoogleButton, { OrDivider } from '@/components/GoogleButton'
+import { t } from '@/lib/i18n'
 
 export default function LoginPage() {
   const [email, setEmail] = useState('')
@@ -21,7 +22,7 @@ export default function LoginPage() {
     const params = new URLSearchParams(window.location.search)
     const google = params.get('error_description')
     const e = params.get('erreur') || (google && (/exchange external code/i.test(google)
-      ? 'Google a refusé la connexion : vérifiez le Client ID et le Client secret dans Supabase › Providers › Google.'
+      ? t('Google a refusé la connexion : vérifiez le Client ID et le Client secret dans Supabase › Providers › Google.')
       : google))
     if (e) setError(e) // eslint-disable-line react-hooks/set-state-in-effect
   }, [])
@@ -29,7 +30,7 @@ export default function LoginPage() {
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault()
     setError('')
-    if (!email || !password) return setError('Renseignez votre e-mail et votre mot de passe.')
+    if (!email || !password) return setError(t('Renseignez votre e-mail et votre mot de passe.'))
     setLoading(true)
     const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password })
     if (error) { setError(authError(error.message)); setLoading(false); return }
@@ -39,23 +40,23 @@ export default function LoginPage() {
 
   return (
     <AuthShell
-      title="Connexion"
-      subtitle="Espace de gestion de l’assistant de la boutique."
-      footer={<>Pas encore de compte ? <Link href="/register" style={{ color: 'var(--nv-sand)', fontWeight: 500 }}>Créer un compte</Link></>}
+      title={t("Connexion")}
+      subtitle={t("Espace de gestion de l’assistant de la boutique.")}
+      footer={<>{t("Pas encore de compte ?")} <Link href="/register" style={{ color: 'var(--nv-sand)', fontWeight: 500 }}>{t("Créer un compte")}</Link></>}
     >
       <GoogleButton onError={setError} />
       <OrDivider />
       <form onSubmit={handleLogin} noValidate style={{ display: 'grid', gap: '16px' }}>
         <div>
-          <label htmlFor="email" className="nv-label">E-mail</label>
+          <label htmlFor="email" className="nv-label">{t("E-mail")}</label>
           <input id="email" type="email" autoComplete="email" className="nv-field" value={email}
-            onChange={e => setEmail(e.target.value)} placeholder="vous@exemple.ma" aria-invalid={!!error} />
+            onChange={e => setEmail(e.target.value)} placeholder={t("vous@exemple.ma")} aria-invalid={!!error} />
         </div>
         <div>
           <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: '8px' }}>
-            <label htmlFor="password" className="nv-label">Mot de passe</label>
+            <label htmlFor="password" className="nv-label">{t("Mot de passe")}</label>
             <Link href={`/mot-de-passe-oublie${email ? `?email=${encodeURIComponent(email)}` : ''}`} style={{ fontSize: '12.5px', color: 'var(--nv-sand)', marginBottom: '6px' }}>
-              Mot de passe oublié ?
+              {t('Mot de passe oublié ?')}
             </Link>
           </div>
           <input id="password" type="password" autoComplete="current-password" className="nv-field" value={password}
@@ -67,7 +68,7 @@ export default function LoginPage() {
           </p>
         )}
         <button type="submit" disabled={loading} className="nv-btn nv-btn-primary" style={{ height: '44px', marginTop: '4px' }}>
-          {loading ? <><Loader2 size={16} className="animate-spin" /> Connexion…</> : 'Se connecter'}
+          {loading ? <><Loader2 size={16} className="animate-spin" /> {t("Connexion…")}</> : t('Se connecter')}
         </button>
       </form>
     </AuthShell>

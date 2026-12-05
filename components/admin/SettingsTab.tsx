@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { CircleAlert, CircleCheck, Loader2, RotateCcw, Save } from 'lucide-react'
 import { DEFAULT_REFUSAL, refusalMessage } from '@/lib/prompt'
 import { BORDER, Card, CardTitle, Field, MUTED, Skeleton, inputStyle } from './ui'
+import { t } from '@/lib/i18n'
 
 /** Rejoue une courte mise en évidence quand `value` change (l'aperçu « réagit » à la saisie) */
 function useFlash(value: string) {
@@ -11,7 +12,7 @@ function useFlash(value: string) {
   const first = useRef(true)
   useEffect(() => {
     if (first.current) { first.current = false; return }
-    setTick(t => t + 1) // eslint-disable-line react-hooks/set-state-in-effect
+    setTick(n => n + 1) // eslint-disable-line react-hooks/set-state-in-effect
   }, [value])
   return tick
 }
@@ -57,14 +58,14 @@ export default function SettingsTab() {
     const data = await r.json()
     setSaving(false)
     if (r.ok) setSaved(s)
-    setMsg(r.ok ? { ok: true, text: 'Enregistré. L’assistant utilise ces réglages dès la prochaine question.' } : { ok: false, text: /refusal_message/.test(data.error || '') ? 'Exécutez supabase/step5b_refusal.sql dans Supabase.' : data.error })
+    setMsg(r.ok ? { ok: true, text: t('Enregistré. L’assistant utilise ces réglages dès la prochaine question.') } : { ok: false, text: /refusal_message/.test(data.error || '') ? 'Exécutez supabase/step5b_refusal.sql dans Supabase.' : data.error })
   }
 
   if (!s) return <div style={{ display: 'grid', gap: '12px' }} aria-busy="true"><Skeleton h={320} r={16} /></div>
   const set = (k: keyof Settings) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => { setMsg(null); setS({ ...s, [k]: e.target.value }) }
   const refusal = refusalMessage(s)
   const dirty = !!saved && (Object.keys(EMPTY) as (keyof Settings)[]).some(k => s[k] !== saved[k])
-  const welcome = s.welcome_message.trim() || 'Comment puis-je vous aider ?'
+  const welcome = s.welcome_message.trim() || t('Comment puis-je vous aider ?')
   const insert = (token: string) => {
     const el = refusalRef.current
     const base = s.refusal_message || DEFAULT_REFUSAL
@@ -76,51 +77,51 @@ export default function SettingsTab() {
   return (
     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 380px), 1fr))', gap: '20px', alignItems: 'start' }}>
       <Card style={{ display: 'grid', gap: '18px' }}>
-        <CardTitle title="Informations de la boutique" hint="Utilisées par l’assistant dans ses réponses." />
-        <Field label="Nom de la boutique">
+        <CardTitle title={t("Informations de la boutique")} hint={t("Utilisées par l’assistant dans ses réponses.")} />
+        <Field label={t("Nom de la boutique")}>
           <input value={s.shop_name} onChange={set('shop_name')} style={inputStyle} />
         </Field>
-        <Field label="Message d’accueil" hint="Affiché après « Bonjour [prénom], » sur l’écran d’accueil du chat.">
+        <Field label={t("Message d’accueil")} hint={t("Affiché après « Bonjour [prénom], » sur l’écran d’accueil du chat.")}>
           <input value={s.welcome_message} onChange={set('welcome_message')} style={inputStyle} />
         </Field>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '14px' }}>
-          <Field label="Numéro WhatsApp" hint="Ex. +212 6 00 00 00 00">
+          <Field label={t("Numéro WhatsApp")} hint={t("Ex. +212 6 00 00 00 00")}>
             <input value={s.whatsapp} onChange={set('whatsapp')} style={inputStyle} />
           </Field>
-          <Field label="Horaires du service client" hint="Ex. du lundi au samedi, de 9h à 19h">
+          <Field label={t("Horaires du service client")} hint={t("Ex. du lundi au samedi, de 9h à 19h")}>
             <input value={s.opening_hours} onChange={set('opening_hours')} style={inputStyle} />
           </Field>
         </div>
         <div>
           <div style={{ display: 'flex', alignItems: 'baseline', gap: '8px', flexWrap: 'wrap' }}>
-            <label htmlFor="refusal" style={{ fontSize: '13px', fontWeight: 500 }}>Réponse quand l’information est absente</label>
+            <label htmlFor="refusal" style={{ fontSize: '13px', fontWeight: 500 }}>{t("Réponse quand l’information est absente")}</label>
             {s.refusal_message && (
               <button type="button" onClick={() => setS({ ...s, refusal_message: '' })} style={{ marginLeft: 'auto', background: 'none', border: 'none', padding: 0, cursor: 'pointer', color: 'var(--nv-sand)', fontSize: '12.5px', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-                <RotateCcw size={12} /> Message par défaut
+                <RotateCcw size={12} /> {t('Message par défaut')}
               </button>
             )}
           </div>
           <textarea id="refusal" ref={refusalRef} value={s.refusal_message} onChange={set('refusal_message')} rows={3} maxLength={500}
             placeholder={DEFAULT_REFUSAL} style={{ ...inputStyle, resize: 'vertical', marginTop: '6px', lineHeight: 1.5 }} aria-describedby="refusal-hint" />
           <div id="refusal-hint" style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap', marginTop: '6px', fontSize: '12.5px', color: MUTED }}>
-            Insérer :
+            {t('Insérer :')}
             {PLACEHOLDERS.map(p => (
               <button key={p.key} type="button" onClick={() => insert(p.key)} className="nv-chip"
                 style={{ cursor: 'pointer', color: 'var(--nv-sand)', background: 'var(--nv-sand-soft)', border: '1px solid var(--nv-sand-line)' }}>
-                {p.label}
+                {t(p.label)}
               </button>
             ))}
-            <span>· Vide = message par défaut.</span>
+            <span>{t("· Vide = message par défaut.")}</span>
           </div>
         </div>
-        <Field label="Consignes supplémentaires" hint="Ex. « Mets en avant l’offre de bienvenue BIENVENUE10 » ou « Tutoie le client ».">
+        <Field label={t("Consignes supplémentaires")} hint={t("Ex. « Mets en avant l’offre de bienvenue BIENVENUE10 » ou « Tutoie le client ».")}>
           <textarea value={s.extra_instructions} onChange={set('extra_instructions')} rows={4} style={{ ...inputStyle, resize: 'vertical' }} />
         </Field>
         <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
           <button type="button" onClick={save} disabled={saving || !dirty} className="nv-btn nv-btn-primary">
-            {saving ? <Loader2 size={15} className="animate-spin" /> : <Save size={15} />} {saving ? 'Enregistrement…' : 'Enregistrer'}
+            {saving ? <Loader2 size={15} className="animate-spin" /> : <Save size={15} />} {saving ? t('Enregistrement…') : t('Enregistrer')}
           </button>
-          {dirty && !msg && <span role="status" style={{ fontSize: '13px', color: '#E8C26A', display: 'inline-flex', alignItems: 'center', gap: '6px' }}><span aria-hidden style={{ width: '7px', height: '7px', borderRadius: '50%', background: '#E8C26A' }} /> Modifications non enregistrées</span>}
+          {dirty && !msg && <span role="status" style={{ fontSize: '13px', color: 'var(--nv-warning)', display: 'inline-flex', alignItems: 'center', gap: '6px' }}><span aria-hidden style={{ width: '7px', height: '7px', borderRadius: '50%', background: 'var(--nv-warning)' }} /> {t("Modifications non enregistrées")}</span>}
           {msg && (
             <span role={msg.ok ? 'status' : 'alert'} style={{ fontSize: '13px', color: msg.ok ? 'var(--nv-success)' : 'var(--nv-danger)', display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
               {msg.ok ? <CircleCheck size={15} /> : <CircleAlert size={15} />} {msg.text}
@@ -130,18 +131,18 @@ export default function SettingsTab() {
       </Card>
 
       <Card style={{ display: 'grid', gap: '12px', position: 'sticky', top: '120px' }}>
-        <CardTitle title="Aperçu" hint="Mis à jour pendant la saisie." />
-        <h3 style={{ fontSize: '13px', fontWeight: 500, color: MUTED, margin: 0 }}>Écran d’accueil du chat</h3>
+        <CardTitle title={t("Aperçu")} hint={t("Mis à jour pendant la saisie.")} />
+        <h3 style={{ fontSize: '13px', fontWeight: 500, color: MUTED, margin: 0 }}>{t("Écran d’accueil du chat")}</h3>
         <div key={`w${welcomeFlash}`} className={welcomeFlash ? 'nv-flash' : undefined}
           style={{ padding: '26px 18px 22px', borderRadius: '14px', background: 'var(--nv-ink)', border: BORDER, textAlign: 'center', display: 'grid', justifyItems: 'center', gap: '8px' }}>
           <img src="/logo.png" alt="" aria-hidden style={{ width: '40px', height: '40px', borderRadius: '12px' }} />
           <div aria-live="polite" style={{ fontSize: '18px', fontWeight: 650, letterSpacing: '-0.01em', textWrap: 'balance' }}>
             Bonjour Anas, {(welcome.charAt(0).toLowerCase() + welcome.slice(1)).replace(/ ([?!:;])/g, '\u00a0$1')}
           </div>
-          <div style={{ fontSize: '12.5px', color: MUTED }}>{s.shop_name || 'Votre boutique'} · Assistant en ligne</div>
+          <div style={{ fontSize: '12.5px', color: MUTED }}>{s.shop_name || t('Votre boutique')} · Assistant en ligne</div>
         </div>
 
-        <h3 style={{ fontSize: '13px', fontWeight: 500, color: MUTED, margin: '8px 0 0' }}>Réponse quand l’information est absente</h3>
+        <h3 style={{ fontSize: '13px', fontWeight: 500, color: MUTED, margin: '8px 0 0' }}>{t("Réponse quand l’information est absente")}</h3>
         <div style={{ padding: '16px', borderRadius: '14px', background: 'var(--nv-ink)', border: BORDER, display: 'grid', gap: '12px' }}>
           <div style={{ alignSelf: 'end', justifySelf: 'end', maxWidth: '85%', padding: '8px 12px', borderRadius: '14px 14px 4px 14px', background: 'var(--nv-sand-soft)', border: '1px solid rgba(216,203,179,0.2)', fontSize: '13.5px' }}>
             Vous livrez le dimanche ?
@@ -153,7 +154,7 @@ export default function SettingsTab() {
               {refusal}
             </div>
           </div>
-          <p style={{ margin: 0, fontSize: '12px', color: MUTED }}>L’assistant traduit ce message si le client écrit en darija ou en arabe.</p>
+          <p style={{ margin: 0, fontSize: '12px', color: MUTED }}>{t("L’assistant traduit ce message si le client écrit en darija ou en arabe.")}</p>
         </div>
       </Card>
     </div>

@@ -6,6 +6,7 @@ import { notify } from '@/lib/toast'
 import { ORDER_STATUS } from '@/lib/orders'
 import { OZON_CITIES, guessOzonCity, ozonCityName } from '@/lib/ozon-cities'
 import { BORDER, CHARCOAL, Card, MUTED, SAND, ghostButton, inputStyle, LoadError, Skeleton } from './ui'
+import { locale, t } from '@/lib/i18n'
 
 type Item = { ref: string; name: string; qty: number; price: number; color?: string; size?: string }
 type Order = {
@@ -14,22 +15,22 @@ type Order = {
 }
 
 const STATUS_COLORS: Record<string, string> = {
-  en_attente: '#E8C26A', confirmee: '#8FB8E8', expediee: SAND, livree: 'var(--nv-success)', annulee: 'var(--nv-danger)', retournee: 'var(--nv-danger)',
+  en_attente: 'var(--nv-warning)', confirmee: 'var(--nv-info)', expediee: SAND, livree: 'var(--nv-success)', annulee: 'var(--nv-danger)', retournee: 'var(--nv-danger)',
 }
 
-const fmtDate = (d: string) => new Date(d).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
+const fmtDate = (d: string) => new Date(d).toLocaleString(locale(), { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
 /** « ZAGORA (1033) » ou « ZAGORA » → 1033 */
 function parseCity(text: string): number | null {
   const m = text.match(/\((\d+)\)\s*$/)
   if (m) return Number(m[1])
-  const t = text.trim().toLowerCase()
-  return OZON_CITIES.find(([, n]) => n.toLowerCase() === t)?.[0] ?? null
+  const needle = text.trim().toLowerCase()
+  return OZON_CITIES.find(([, n]) => n.toLowerCase() === needle)?.[0] ?? null
 }
 
 const localPhone = (p: string) => '0' + p.replace(/^212/, '')
 
 /** Lien WhatsApp avec un message de confirmation déjà rédigé (confirmation COD) */
-function whatsappLink(o: Order, shop = 'Nova Store') {
+function whatsappLink(o: Order, shop = 'Nova Store') { // message au client : reste en français
   const lines = o.items.map(i => `- ${i.qty} × ${i.name}${i.color ? ` (${i.color}${i.size ? `, ${i.size}` : ''})` : i.size ? ` (${i.size})` : ''}`)
   const text = `Bonjour ${o.customer_name}, ici ${shop}.\nNous confirmons votre commande ${o.number} :\n${lines.join('\n')}\nTotal à payer à la livraison : ${Number(o.total)} DH${Number(o.shipping) ? ` (livraison ${Number(o.shipping)} DH incluse)` : ' (livraison gratuite)'}.\nAdresse : ${o.address}, ${o.city}.\nRépondez OUI pour confirmer. Merci !`
   return `https://wa.me/${o.phone}?text=${encodeURIComponent(text)}`
@@ -51,9 +52,9 @@ export default function OrdersTab() {
 
   const update = async (o: Order, patch: Partial<Pick<Order, 'status' | 'tracking_number'>>) => {
     const r = await fetch('/api/admin/orders', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: o.id, ...patch }) })
-    if (!r.ok) return notify.error((await r.json()).error || 'Mise à jour impossible')
+    if (!r.ok) return notify.error((await r.json()).error || t('Mise à jour impossible'))
     setOrders(list => list?.map(x => x.id === o.id ? { ...x, ...patch } : x) ?? null)
-    notify.success(patch.status ? `${o.number} : ${ORDER_STATUS[patch.status]}` : 'Numéro de suivi enregistré')
+    notify.success(patch.status ? `${o.number} : ${t(ORDER_STATUS[patch.status])}` : t('Numéro de suivi enregistré'))
   }
 
   const [sending, setSending] = useState('')
@@ -61,9 +62,9 @@ export default function OrdersTab() {
     setSending(o.id)
     const r = await fetch('/api/admin/orders', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: o.id }) })
     setSending('')
-    if (!r.ok) return notify.error((await r.json()).error || 'Envoi impossible')
+    if (!r.ok) return notify.error((await r.json()).error || t('Envoi impossible'))
     setOrders(list => list?.map(x => x.id === o.id ? { ...x, whatsapp_sent_at: new Date().toISOString() } : x) ?? null)
-    notify.success(`Confirmation envoyée sur WhatsApp à ${o.customer_name}`)
+    notify.success(t('Confirmation envoyée sur WhatsApp à {name}', { name: o.customer_name }))
   }
 
   const [cityIds, setCityIds] = useState<Record<string, string>>({})
@@ -75,14 +76,14 @@ export default function OrdersTab() {
   }
   const ship = async (o: Order) => {
     const cityId = parseCity(cityLabel(o))
-    if (!cityId) return notify.error('Choisissez la ville dans la liste Ozon Express')
+    if (!cityId) return notify.error(t('Choisissez la ville dans la liste Ozon Express'))
     setSending(o.id)
     const r = await fetch('/api/admin/orders/ship', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: o.id, cityId }) })
     const data = await r.json()
     setSending('')
-    if (!r.ok) return notify.error(data.error || 'Expédition impossible')
+    if (!r.ok) return notify.error(data.error || t('Expédition impossible'))
     setOrders(list => list?.map(x => x.id === o.id ? { ...x, status: 'expediee', tracking_number: data.tracking_number } : x) ?? null)
-    notify.success(`${o.number} expédiée : suivi ${data.tracking_number}`)
+    notify.success(t('{n} expédiée : suivi {s}', { n: o.number, s: data.tracking_number }))
   }
 
   type Links = { bon: string; a4: string; ticket10: string }
@@ -93,13 +94,13 @@ export default function OrdersTab() {
     const r = await fetch('/api/admin/orders/ticket', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ids: list.map(o => o.id) }) })
     const raw = await r.text()
     let data: { error?: string; ref?: string; links?: Links; reused?: boolean; count?: number } = {}
-    try { data = JSON.parse(raw) } catch { data = { error: `Réponse inattendue du serveur (${r.status})` } }
+    try { data = JSON.parse(raw) } catch { data = { error: t('Réponse inattendue du serveur ({s})', { s: r.status }) } }
     setSending('')
-    if (!r.ok || !data.links) { tab?.close(); return notify.error(data.error || 'Ticket impossible') }
+    if (!r.ok || !data.links) { tab?.close(); return notify.error(data.error || t('Ticket impossible')) }
     setOrders(all => all?.map(x => list.some(o => o.id === x.id) && x.tracking_number && !x.delivery_note_ref ? { ...x, delivery_note_ref: data.ref } : x) ?? null)
     const url = data.links[format]
     if (tab) tab.location.href = url; else window.open(url, '_blank')
-    if (!data.reused) notify.success(`Bon de livraison ${data.ref} créé${(data.count ?? 0) > 1 ? ` (${data.count} colis)` : ''}`)
+    if (!data.reused) notify.success((data.count ?? 0) > 1 ? t('Bon de livraison {r} créé ({n} colis)', { r: data.ref ?? '', n: data.count ?? 0 }) : t('Bon de livraison {r} créé', { r: data.ref ?? '' }))
   }
   const noteLinks = (ref: string): Links => {
     const q = `dn-ref=${encodeURIComponent(ref)}`
@@ -119,20 +120,20 @@ export default function OrdersTab() {
         {[['', 'Toutes'], ...Object.entries(ORDER_STATUS)].map(([key, label]) => (
           <button key={key} onClick={() => { setOrders(null); setFilter(key) }} style={{
             padding: '7px 12px', borderRadius: '999px', fontSize: '13px', cursor: 'pointer',
-            background: filter === key ? SAND : 'rgba(255,255,255,0.04)', color: filter === key ? CHARCOAL : MUTED,
+            background: filter === key ? SAND : 'var(--nv-raise)', color: filter === key ? 'var(--nv-ink)' : MUTED,
             border: filter === key ? 'none' : BORDER, fontWeight: filter === key ? 600 : 400,
           }}>
-            {key ? label.split(',')[0] : label}{!filter && key && counts[key] ? ` · ${counts[key]}` : ''}
+            {key ? t(label).split(',')[0] : t(label)}{!filter && key && counts[key] ? ` · ${counts[key]}` : ''}
           </button>
         ))}
         {toPrint.length > 0 && (
           <button onClick={() => printTickets(toPrint)} disabled={sending === 'batch'} style={{ ...ghostButton, marginLeft: 'auto' }}
-            title="Un seul bon de livraison pour tous les colis expédiés qui n'en ont pas encore">
-            <Printer size={13} /> {sending === 'batch' ? 'Création…' : `Tickets des colis expédiés (${toPrint.length})`}
+            title={t("Un seul bon de livraison pour tous les colis expédiés qui n'en ont pas encore")}>
+            <Printer size={13} /> {sending === 'batch' ? t('Création…') : t('Tickets des colis expédiés ({n})', { n: toPrint.length })}
           </button>
         )}
         <button onClick={() => { setOrders(null); setVersion(v => v + 1) }} style={{ ...ghostButton, marginLeft: toPrint.length ? 0 : 'auto' }}>
-          <RefreshCw size={13} /> Actualiser
+          <RefreshCw size={13} /> {t('Actualiser')}
         </button>
       </div>
 
@@ -140,11 +141,11 @@ export default function OrdersTab() {
         {OZON_CITIES.map(([id, name]) => <option key={id} value={`${name} (${id})`} />)}
       </datalist>
 
-      {error && <LoadError message={error.includes('orders') ? 'Table des commandes absente : exécutez supabase/step4_orders.sql dans Supabase.' : error} onRetry={() => { setOrders(null); setVersion(v => v + 1) }} />}
+      {error && <LoadError message={error.includes('orders') ? t('Table des commandes absente : exécutez supabase/step4_orders.sql dans Supabase.') : error} onRetry={() => { setOrders(null); setVersion(v => v + 1) }} />}
       {!orders && <div style={{ display: 'grid', gap: '12px' }} aria-busy="true"><Skeleton h={120} r={16} /><Skeleton h={120} r={16} /></div>}
       {orders && !orders.length && !error && (
         <Card style={{ textAlign: 'center', color: MUTED, padding: '40px' }}>
-          <Package size={28} style={{ marginBottom: '8px' }} /><div>Aucune commande pour le moment.</div>
+          <Package size={28} style={{ marginBottom: '8px' }} /><div>{t("Aucune commande pour le moment.")}</div>
         </Card>
       )}
 
@@ -162,7 +163,7 @@ export default function OrdersTab() {
             ))}
             <div style={{ fontSize: '13px', color: MUTED }}>
               Sous-total {Number(o.subtotal)} DH · Livraison {Number(o.shipping) ? `${Number(o.shipping)} DH` : 'gratuite'} ·{' '}
-              <strong style={{ color: 'white' }}>Total {Number(o.total)} DH</strong>
+              <strong style={{ color: 'var(--nv-text)' }}>{t("Total")} {Number(o.total)} DH</strong>
             </div>
           </div>
 
@@ -174,21 +175,21 @@ export default function OrdersTab() {
 
           <div style={{ display: 'grid', gap: '8px' }}>
             <select value={o.status} onChange={e => update(o, { status: e.target.value })} style={{
-              ...inputStyle, padding: '8px 10px', cursor: 'pointer', color: STATUS_COLORS[o.status] ?? 'white', background: CHARCOAL,
+              ...inputStyle, padding: '8px 10px', cursor: 'pointer', color: STATUS_COLORS[o.status] ?? 'var(--nv-text)', background: 'var(--nv-menu-bg)',
             }}>
-              {Object.entries(ORDER_STATUS).map(([k, label]) => <option key={k} value={k} style={{ color: 'white' }}>{label}</option>)}
+              {Object.entries(ORDER_STATUS).map(([k, label]) => <option key={k} value={k} style={{ color: 'var(--nv-text)' }}>{t(label)}</option>)}
             </select>
-            <input defaultValue={o.tracking_number} placeholder="N° de suivi" style={{ ...inputStyle, padding: '8px 10px', fontSize: '13px' }}
+            <input defaultValue={o.tracking_number} placeholder={t("N° de suivi")} style={{ ...inputStyle, padding: '8px 10px', fontSize: '13px' }}
               onBlur={e => { if (e.target.value.trim() !== o.tracking_number) update(o, { tracking_number: e.target.value.trim() }) }} />
             {o.status === 'confirmee' && !o.tracking_number && (
               <div style={{ display: 'flex', gap: '6px' }}>
                 <input value={cityLabel(o)} list="ozon-cities"
                   onChange={e => setCityIds(m => ({ ...m, [o.id]: e.target.value }))}
-                  placeholder="Ville Ozon…" title="Ville de livraison chez Ozon Express (tapez pour chercher)"
+                  placeholder={t("Ville Ozon…")} title={t("Ville de livraison chez Ozon Express (tapez pour chercher)")}
                   style={{ ...inputStyle, padding: '8px 10px', fontSize: '13px', flex: 1, minWidth: 0,
                     borderColor: cityLabel(o) && !parseCity(cityLabel(o)) ? 'var(--nv-danger)' : undefined }} />
                 <button onClick={() => ship(o)} disabled={sending === o.id} style={{ ...ghostButton, flexShrink: 0, justifyContent: 'center', padding: '8px 10px' }}>
-                  <Truck size={14} /> {sending === o.id ? 'Envoi…' : 'Expédier (Ozon)'}
+                  <Truck size={14} /> {sending === o.id ? t('Envoi…') : t('Expédier (Ozon)')}
                 </button>
               </div>
             )}
@@ -197,20 +198,20 @@ export default function OrdersTab() {
                 {o.delivery_note_ref ? (
                   <a href={noteLinks(o.delivery_note_ref).ticket10} target="_blank" rel="noreferrer"
                     style={{ ...ghostButton, justifyContent: 'center', textDecoration: 'none', padding: '8px 10px' }}>
-                    <Printer size={14} /> Imprimer le ticket
+                    <Printer size={14} /> {t('Imprimer le ticket')}
                   </a>
                 ) : (
                   <button onClick={() => printTickets([o])} disabled={sending === o.id} style={{ ...ghostButton, justifyContent: 'center', padding: '8px 10px' }}>
-                    <Printer size={14} /> {sending === o.id ? 'Création du bon…' : 'Imprimer le ticket'}
+                    <Printer size={14} /> {sending === o.id ? t('Création du bon…') : t('Imprimer le ticket')}
                   </button>
                 )}
                 {o.delivery_note_ref && (
                   <div style={{ display: 'flex', gap: '12px', fontSize: '11.5px' }}>
                     <a href={noteLinks(o.delivery_note_ref).a4} target="_blank" rel="noreferrer" style={{ color: MUTED, display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-                      <FileText size={12} /> Tickets A4
+                      <FileText size={12} /> {t('Tickets A4')}
                     </a>
                     <a href={noteLinks(o.delivery_note_ref).bon} target="_blank" rel="noreferrer" style={{ color: MUTED, display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-                      <FileText size={12} /> Bon {o.delivery_note_ref}
+                      <FileText size={12} /> {t("Bon")} {o.delivery_note_ref}
                     </a>
                   </div>
                 )}
@@ -219,15 +220,15 @@ export default function OrdersTab() {
             {o.status === 'en_attente' && (
               <>
                 <button onClick={() => sendWhatsapp(o)} disabled={sending === o.id} style={{ ...ghostButton, justifyContent: 'center', padding: '8px 10px' }}>
-                  <MessageCircle size={14} /> {sending === o.id ? 'Envoi…' : o.whatsapp_sent_at ? 'Renvoyer la confirmation' : 'Envoyer la confirmation'}
+                  <MessageCircle size={14} /> {sending === o.id ? t('Envoi…') : o.whatsapp_sent_at ? t('Renvoyer la confirmation') : t('Envoyer la confirmation')}
                 </button>
                 {o.whatsapp_sent_at && (
                   <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', fontSize: '11.5px', color: MUTED }}>
-                    <CheckCheck size={13} /> Envoyée le {fmtDate(o.whatsapp_sent_at)}, en attente de réponse
+                    <CheckCheck size={13} /> {t("Envoyée le")} {fmtDate(o.whatsapp_sent_at)}, en attente de réponse
                   </span>
                 )}
                 <a href={whatsappLink(o)} target="_blank" rel="noreferrer" style={{ fontSize: '11.5px', color: MUTED, display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
-                  <ExternalLink size={12} /> Ouvrir dans WhatsApp
+                  <ExternalLink size={12} /> {t('Ouvrir dans WhatsApp')}
                 </a>
               </>
             )}

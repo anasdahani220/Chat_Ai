@@ -5,10 +5,11 @@ import { Check, GraduationCap, Loader2, MessageSquareReply, Pencil, Trash2, X } 
 import { confirmToast, notify } from '@/lib/toast'
 import { languageInstruction } from '@/lib/prompt'
 import { BORDER, Card, CardTitle, LoadError, MUTED, SAND, Skeleton } from './ui'
+import { locale, t } from '@/lib/i18n'
 
 const isDarija = (text: string) => /darija|arabe/.test(languageInstruction(text).slice(0, 60))
 
-const fmtDate = (d: string) => new Date(d).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
+const fmtDate = (d: string) => new Date(d).toLocaleString(locale(), { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
 
 async function postAnswer(body: Record<string, unknown>) {
   const r = await fetch('/api/admin/answers', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
@@ -35,20 +36,20 @@ export function AnswerItem({ item, mode, onDone }: {
 
   const save = async () => {
     setError('')
-    if (question.trim().length < 3) return setError('Écrivez la question.')
-    if (answer.trim().length < 2) return setError('Écrivez la réponse.')
+    if (question.trim().length < 3) return setError(t('Écrivez la question.'))
+    if (answer.trim().length < 2) return setError(t('Écrivez la réponse.'))
     setBusy('save')
     try {
       await postAnswer({ messageId: item.id, question, answer, origin: mode })
-      notify.success(mode === 'unanswered' ? 'Réponse ajoutée : l’assistant l’utilisera désormais.' : 'Correction enregistrée : l’assistant répondra ainsi désormais.')
+      notify.success(mode === 'unanswered' ? t('Réponse ajoutée : l’assistant l’utilisera désormais.') : t('Correction enregistrée : l’assistant répondra ainsi désormais.'))
       onDone(item.id)
-    } catch (e) { setError(e instanceof Error ? e.message : 'Erreur'); setBusy('') }
+    } catch (e) { setError(e instanceof Error ? e.message : t('Erreur')); setBusy('') }
   }
 
   const dismiss = async () => {
     setBusy('dismiss')
     try { await postAnswer({ messageId: item.id, dismiss: true }); onDone(item.id) }
-    catch (e) { notify.error(e instanceof Error ? e.message : 'Erreur'); setBusy('') }
+    catch (e) { notify.error(e instanceof Error ? e.message : t('Erreur')); setBusy('') }
   }
 
   return (
@@ -65,37 +66,37 @@ export function AnswerItem({ item, mode, onDone }: {
             <div className="nv-num" style={{ fontSize: '12px', color: MUTED, marginTop: '3px' }}>{fmtDate(item.date)}</div>
           </div>
           <button type="button" className="nv-btn nv-btn-soft" style={{ height: '32px', fontSize: '13px', flexShrink: 0 }} onClick={() => setOpen(true)}>
-            {mode === 'unanswered' ? <><MessageSquareReply size={14} /> Répondre</> : <><Pencil size={14} /> Corriger</>}
+            {mode === 'unanswered' ? <><MessageSquareReply size={14} /> {t("Répondre")}</> : <><Pencil size={14} /> {t("Corriger")}</>}
           </button>
         </div>
       ) : (
         <form onSubmit={e => { e.preventDefault(); save() }} style={{ display: 'grid', gap: '10px' }}
           onKeyDown={e => { if (e.key === 'Escape') setOpen(false) }}>
           <div>
-            <label htmlFor={qId} className="nv-label">Question du client</label>
+            <label htmlFor={qId} className="nv-label">{t("Question du client")}</label>
             <input id={qId} className="nv-field" style={{ height: '40px' }} value={question} onChange={e => setQuestion(e.target.value)} maxLength={500} />
           </div>
           <div>
-            <label htmlFor={aId} className="nv-label">{mode === 'unanswered' ? 'Votre réponse' : 'Réponse corrigée'}</label>
+            <label htmlFor={aId} className="nv-label">{mode === 'unanswered' ? t('Votre réponse') : t('Réponse corrigée')}</label>
             <textarea id={aId} className="nv-field" autoFocus rows={4} value={answer} onChange={e => setAnswer(e.target.value)} maxLength={4000}
-              placeholder={mode === 'unanswered' ? 'Ex. Oui, nous livrons à Laâyoune du lundi au samedi, en 3 à 5 jours ouvrables.' : ''}
+              placeholder={mode === 'unanswered' ? t('Ex. Oui, nous livrons à Laâyoune du lundi au samedi, en 3 à 5 jours ouvrables.') : ''}
               style={{ height: 'auto', padding: '10px 14px', lineHeight: 1.5, resize: 'vertical' }} />
             <p style={{ margin: '6px 0 0', fontSize: '12.5px', color: MUTED }}>
               {isDarija(question)
-                ? 'Le client a écrit en darija : écrivez la réponse en français ou en darija, l’assistant répondra toujours en darija à ce client.'
-                : 'Écrivez dans la langue de votre choix : l’assistant répond toujours dans la langue du client, pour cette question et les questions proches.'}
+                ? t('Le client a écrit en darija : écrivez la réponse en français ou en darija, l’assistant répondra toujours en darija à ce client.')
+                : t('Écrivez dans la langue de votre choix : l’assistant répond toujours dans la langue du client, pour cette question et les questions proches.')}
             </p>
           </div>
           {error && <p role="alert" style={{ margin: 0, fontSize: '13px', color: 'var(--nv-danger)' }}>{error}</p>}
           <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
             <button type="submit" className="nv-btn nv-btn-primary" style={{ height: '36px', fontSize: '13.5px' }} disabled={!!busy}>
-              {busy === 'save' ? <Loader2 size={15} className="animate-spin" /> : <Check size={15} />} {mode === 'unanswered' ? 'Ajouter la réponse' : 'Enregistrer la correction'}
+              {busy === 'save' ? <Loader2 size={15} className="animate-spin" /> : <Check size={15} />} {mode === 'unanswered' ? t('Ajouter la réponse') : t('Enregistrer la correction')}
             </button>
             <button type="button" className="nv-btn" style={{ height: '36px', fontSize: '13.5px', background: 'transparent', color: 'var(--nv-text)', borderColor: 'var(--nv-line-strong)' }}
-              onClick={() => setOpen(false)} disabled={!!busy}>Annuler</button>
+              onClick={() => setOpen(false)} disabled={!!busy}>{t("Annuler")}</button>
             <button type="button" className="nv-btn" style={{ height: '36px', fontSize: '13px', background: 'transparent', color: MUTED, marginLeft: 'auto' }}
-              onClick={dismiss} disabled={!!busy} title="Retirer de la liste sans enregistrer de réponse">
-              {busy === 'dismiss' ? <Loader2 size={14} className="animate-spin" /> : <X size={14} />} Ignorer
+              onClick={dismiss} disabled={!!busy} title={t("Retirer de la liste sans enregistrer de réponse")}>
+              {busy === 'dismiss' ? <Loader2 size={14} className="animate-spin" /> : <X size={14} />} {t('Ignorer')}
             </button>
           </div>
         </form>
@@ -128,28 +129,28 @@ export function LearnedAnswers() {
     const r = await fetch('/api/admin/answers', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(editing) })
     const data = await r.json().catch(() => ({}))
     setBusy(false)
-    if (!r.ok) return notify.error(data.error || 'Enregistrement impossible')
+    if (!r.ok) return notify.error(data.error || t('Enregistrement impossible'))
     setItems(list => list?.map(x => x.id === editing.id ? { ...editing, updated_at: new Date().toISOString() } : x) ?? null)
     setEditing(null)
-    notify.success('Réponse mise à jour')
+    notify.success(t('Réponse mise à jour'))
   }
 
   const remove = async (qa: Qa) => {
-    if (!await confirmToast('Supprimer cette réponse ?', { description: 'L’assistant ne l’utilisera plus.', confirmLabel: 'Supprimer' })) return
+    if (!await confirmToast(t('Supprimer cette réponse ?'), { description: t('L’assistant ne l’utilisera plus.'), confirmLabel: t('Supprimer') })) return
     const r = await fetch(`/api/admin/answers?id=${qa.id}`, { method: 'DELETE' })
-    if (!r.ok) return notify.error('Suppression impossible')
+    if (!r.ok) return notify.error(t('Suppression impossible'))
     setItems(list => list?.filter(x => x.id !== qa.id) ?? null)
   }
 
   return (
     <Card>
-      <CardTitle title="Réponses de la boutique"
-        hint="Réponses ajoutées ou corrigées depuis le tableau de bord. L’assistant les utilise en priorité." />
+      <CardTitle title={t("Réponses de la boutique")}
+        hint={t("Réponses ajoutées ou corrigées depuis le tableau de bord. L’assistant les utilise en priorité.")} />
       {error ? <LoadError message={error} onRetry={() => { setItems(null); setVersion(v => v + 1) }} />
         : !items ? <div style={{ display: 'grid', gap: '10px' }}><Skeleton h={48} /><Skeleton h={48} /></div>
           : items.length === 0 ? (
             <p style={{ margin: 0, fontSize: '13.5px', color: MUTED, display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <GraduationCap size={16} color={SAND} /> Aucune pour l’instant. Répondez aux « Questions sans réponse » du tableau de bord pour enrichir l’assistant.
+              <GraduationCap size={16} color={SAND} /> {t('Aucune pour l’instant. Répondez aux « Questions sans réponse » du tableau de bord pour enrichir l’assistant.')}
             </p>
           ) : (
             <ul style={{ margin: 0, padding: 0, listStyle: 'none' }}>
@@ -157,14 +158,14 @@ export function LearnedAnswers() {
                 <li key={qa.id} style={{ padding: '12px 0', borderTop: i ? BORDER : 'none', fontSize: '13.5px' }}>
                   {editing?.id === qa.id ? (
                     <form onSubmit={e => { e.preventDefault(); save() }} style={{ display: 'grid', gap: '8px' }} onKeyDown={e => { if (e.key === 'Escape') setEditing(null) }}>
-                      <input className="nv-field" style={{ height: '40px' }} aria-label="Question" value={editing.question} onChange={e => setEditing({ ...editing, question: e.target.value })} />
-                      <textarea className="nv-field" aria-label="Réponse" rows={3} value={editing.answer} onChange={e => setEditing({ ...editing, answer: e.target.value })}
+                      <input className="nv-field" style={{ height: '40px' }} aria-label={t("Question")} value={editing.question} onChange={e => setEditing({ ...editing, question: e.target.value })} />
+                      <textarea className="nv-field" aria-label={t("Réponse")} rows={3} value={editing.answer} onChange={e => setEditing({ ...editing, answer: e.target.value })}
                         style={{ height: 'auto', padding: '10px 14px', lineHeight: 1.5, resize: 'vertical' }} autoFocus />
                       <div style={{ display: 'flex', gap: '8px' }}>
                         <button type="submit" className="nv-btn nv-btn-primary" style={{ height: '34px', fontSize: '13px' }} disabled={busy}>
-                          {busy ? <Loader2 size={14} className="animate-spin" /> : <Check size={14} />} Enregistrer
+                          {busy ? <Loader2 size={14} className="animate-spin" /> : <Check size={14} />} {t('Enregistrer')}
                         </button>
-                        <button type="button" className="nv-btn" onClick={() => setEditing(null)} style={{ height: '34px', fontSize: '13px', background: 'transparent', color: 'var(--nv-text)', borderColor: 'var(--nv-line-strong)' }}>Annuler</button>
+                        <button type="button" className="nv-btn" onClick={() => setEditing(null)} style={{ height: '34px', fontSize: '13px', background: 'transparent', color: 'var(--nv-text)', borderColor: 'var(--nv-line-strong)' }}>{t("Annuler")}</button>
                       </div>
                     </form>
                   ) : (
@@ -173,11 +174,11 @@ export function LearnedAnswers() {
                         <div style={{ fontWeight: 600 }}>{qa.question}</div>
                         <div style={{ color: 'var(--nv-text-2)', marginTop: '4px', whiteSpace: 'pre-wrap' }}>{qa.answer}</div>
                         <div className="nv-num" style={{ fontSize: '12px', color: MUTED, marginTop: '4px' }}>
-                          {qa.origin === 'corrected' ? 'Correction' : 'Ajout'} · {fmtDate(qa.updated_at)}
+                          {qa.origin === 'corrected' ? t('Correction') : t('Ajout')} · {fmtDate(qa.updated_at)}
                         </div>
                       </div>
-                      <button type="button" className="nv-icon-btn" onClick={() => setEditing(qa)} aria-label="Modifier la réponse" title="Modifier"><Pencil size={15} /></button>
-                      <button type="button" className="nv-icon-btn nv-danger-btn" onClick={() => remove(qa)} aria-label="Supprimer la réponse" title="Supprimer"><Trash2 size={15} /></button>
+                      <button type="button" className="nv-icon-btn" onClick={() => setEditing(qa)} aria-label={t("Modifier la réponse")} title={t("Modifier")}><Pencil size={15} /></button>
+                      <button type="button" className="nv-icon-btn nv-danger-btn" onClick={() => remove(qa)} aria-label={t("Supprimer la réponse")} title={t("Supprimer")}><Trash2 size={15} /></button>
                     </div>
                   )}
                 </li>
