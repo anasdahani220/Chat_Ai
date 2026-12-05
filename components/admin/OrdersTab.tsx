@@ -1,15 +1,16 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { CheckCheck, ExternalLink, Truck, MapPin, MessageCircle, Package, Phone, RefreshCw } from 'lucide-react'
+import { CheckCheck, ExternalLink, FileText, Printer, Truck, MapPin, MessageCircle, Package, Phone, RefreshCw } from 'lucide-react'
 import { notify } from '@/lib/toast'
 import { ORDER_STATUS } from '@/lib/orders'
+import { OZON_CITIES, guessOzonCity, ozonCityName } from '@/lib/ozon-cities'
 import { BORDER, CHARCOAL, Card, MUTED, SAND, ghostButton, inputStyle } from './ui'
 
 type Item = { ref: string; name: string; qty: number; price: number; color?: string; size?: string }
 type Order = {
   id: string; number: string; customer_name: string; phone: string; city: string; address: string; items: Item[]
-  subtotal: number; shipping: number; total: number; status: string; tracking_number: string; source: string; created_at: string; whatsapp_sent_at?: string | null; carrier_city_id?: number | null
+  subtotal: number; shipping: number; total: number; status: string; tracking_number: string; source: string; created_at: string; whatsapp_sent_at?: string | null; carrier_city_id?: number | null; delivery_note_ref?: string
 }
 
 const STATUS_COLORS: Record<string, string> = {
@@ -17,6 +18,14 @@ const STATUS_COLORS: Record<string, string> = {
 }
 
 const fmtDate = (d: string) => new Date(d).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
+/** « ZAGORA (1033) » ou « ZAGORA » → 1033 */
+function parseCity(text: string): number | null {
+  const m = text.match(/\((\d+)\)\s*$/)
+  if (m) return Number(m[1])
+  const t = text.trim().toLowerCase()
+  return OZON_CITIES.find(([, n]) => n.toLowerCase() === t)?.[0] ?? null
+}
+
 const localPhone = (p: string) => '0' + p.replace(/^212/, '')
 
 /** Lien WhatsApp avec un message de confirmation déjà rédigé (confirmation COD) */
@@ -58,9 +67,15 @@ export default function OrdersTab() {
   }
 
   const [cityIds, setCityIds] = useState<Record<string, string>>({})
+  /** Texte du champ ville : saisie de l'admin, sinon ville devinée depuis l'adresse du client */
+  const cityLabel = (o: Order) => {
+    if (cityIds[o.id] !== undefined) return cityIds[o.id]
+    const id = o.carrier_city_id ?? guessOzonCity(o.city)
+    return id ? `${ozonCityName(id)} (${id})` : ''
+  }
   const ship = async (o: Order) => {
-    const cityId = cityIds[o.id] ?? (o.carrier_city_id ? String(o.carrier_city_id) : '')
-    if (!cityId) return notify.error('Indiquez l’ID de la ville Ozon Express')
+    const cityId = parseCity(cityLabel(o))
+    if (!cityId) return notify.error('Choisissez la ville dans la liste Ozon Express')
     setSending(o.id)
     const r = await fetch('/api/admin/orders/ship', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: o.id, cityId }) })
     const data = await r.json()
@@ -69,6 +84,32 @@ export default function OrdersTab() {
     setOrders(list => list?.map(x => x.id === o.id ? { ...x, status: 'expediee', tracking_number: data.tracking_number } : x) ?? null)
     notify.success(`${o.number} expédiée : suivi ${data.tracking_number}`)
   }
+
+  type Links = { bon: string; a4: string; ticket10: string }
+  /** Crée (ou réutilise) le bon de livraison Ozon puis ouvre le PDF demandé dans un nouvel onglet */
+  const printTickets = async (list: Order[], format: keyof Links = 'ticket10') => {
+    const tab = window.open('', '_blank') // ouvert tout de suite pour éviter le blocage des pop-ups
+    setSending(list.length === 1 ? list[0].id : 'batch')
+    const r = await fetch('/api/admin/orders/ticket', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ids: list.map(o => o.id) }) })
+    const raw = await r.text()
+    let data: { error?: string; ref?: string; links?: Links; reused?: boolean; count?: number } = {}
+    try { data = JSON.parse(raw) } catch { data = { error: `Réponse inattendue du serveur (${r.status})` } }
+    setSending('')
+    if (!r.ok || !data.links) { tab?.close(); return notify.error(data.error || 'Ticket impossible') }
+    setOrders(all => all?.map(x => list.some(o => o.id === x.id) && x.tracking_number && !x.delivery_note_ref ? { ...x, delivery_note_ref: data.ref } : x) ?? null)
+    const url = data.links[format]
+    if (tab) tab.location.href = url; else window.open(url, '_blank')
+    if (!data.reused) notify.success(`Bon de livraison ${data.ref} créé${(data.count ?? 0) > 1 ? ` (${data.count} colis)` : ''}`)
+  }
+  const noteLinks = (ref: string): Links => {
+    const q = `dn-ref=${encodeURIComponent(ref)}`
+    return {
+      bon: `https://client.ozoneexpress.ma/pdf-delivery-note?${q}`,
+      a4: `https://client.ozoneexpress.ma/pdf-delivery-note-tickets?${q}`,
+      ticket10: `https://client.ozoneexpress.ma/pdf-delivery-note-tickets-4-4?${q}`,
+    }
+  }
+  const toPrint = (orders ?? []).filter(o => o.tracking_number && !o.delivery_note_ref && o.status === 'expediee')
 
   const counts = (orders ?? []).reduce<Record<string, number>>((acc, o) => ({ ...acc, [o.status]: (acc[o.status] ?? 0) + 1 }), {})
 
@@ -84,10 +125,20 @@ export default function OrdersTab() {
             {key ? label.split(',')[0] : label}{!filter && key && counts[key] ? ` · ${counts[key]}` : ''}
           </button>
         ))}
-        <button onClick={() => { setOrders(null); setVersion(v => v + 1) }} style={{ ...ghostButton, marginLeft: 'auto' }}>
+        {toPrint.length > 0 && (
+          <button onClick={() => printTickets(toPrint)} disabled={sending === 'batch'} style={{ ...ghostButton, marginLeft: 'auto' }}
+            title="Un seul bon de livraison pour tous les colis expédiés qui n'en ont pas encore">
+            <Printer size={13} /> {sending === 'batch' ? 'Création…' : `Tickets des colis expédiés (${toPrint.length})`}
+          </button>
+        )}
+        <button onClick={() => { setOrders(null); setVersion(v => v + 1) }} style={{ ...ghostButton, marginLeft: toPrint.length ? 0 : 'auto' }}>
           <RefreshCw size={13} /> Actualiser
         </button>
       </div>
+
+      <datalist id="ozon-cities">
+        {OZON_CITIES.map(([id, name]) => <option key={id} value={`${name} (${id})`} />)}
+      </datalist>
 
       {error && <p style={{ color: '#f87171', fontSize: '14px' }}>{error.includes('orders') ? 'Exécutez supabase/step4_orders.sql dans Supabase.' : error}</p>}
       {!orders && <p style={{ color: MUTED }}>Chargement…</p>}
@@ -98,7 +149,7 @@ export default function OrdersTab() {
       )}
 
       {orders?.map(o => (
-        <Card key={o.id} style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1.4fr) minmax(0, 1fr) 220px', gap: '20px', alignItems: 'start' }}>
+        <Card key={o.id} style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1.4fr) minmax(0, 1fr) 270px', gap: '20px', alignItems: 'start' }}>
           <div style={{ display: 'grid', gap: '6px', minWidth: 0 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
               <span style={{ fontWeight: 700, color: SAND }}>{o.number}</span>
@@ -131,13 +182,38 @@ export default function OrdersTab() {
               onBlur={e => { if (e.target.value.trim() !== o.tracking_number) update(o, { tracking_number: e.target.value.trim() }) }} />
             {o.status === 'confirmee' && !o.tracking_number && (
               <div style={{ display: 'flex', gap: '6px' }}>
-                <input value={cityIds[o.id] ?? (o.carrier_city_id ? String(o.carrier_city_id) : '')} inputMode="numeric"
-                  onChange={e => setCityIds(m => ({ ...m, [o.id]: e.target.value.replace(/\D/g, '') }))}
-                  placeholder="ID ville" title="ID de la ville dans votre espace Ozon Express"
-                  style={{ ...inputStyle, padding: '8px 10px', fontSize: '13px', width: '82px' }} />
-                <button onClick={() => ship(o)} disabled={sending === o.id} style={{ ...ghostButton, flex: 1, justifyContent: 'center', padding: '8px 10px' }}>
+                <input value={cityLabel(o)} list="ozon-cities"
+                  onChange={e => setCityIds(m => ({ ...m, [o.id]: e.target.value }))}
+                  placeholder="Ville Ozon…" title="Ville de livraison chez Ozon Express (tapez pour chercher)"
+                  style={{ ...inputStyle, padding: '8px 10px', fontSize: '13px', flex: 1, minWidth: 0,
+                    borderColor: cityLabel(o) && !parseCity(cityLabel(o)) ? '#f87171' : undefined }} />
+                <button onClick={() => ship(o)} disabled={sending === o.id} style={{ ...ghostButton, flexShrink: 0, justifyContent: 'center', padding: '8px 10px' }}>
                   <Truck size={14} /> {sending === o.id ? 'Envoi…' : 'Expédier (Ozon)'}
                 </button>
+              </div>
+            )}
+            {o.tracking_number && ['expediee', 'livree', 'retournee'].includes(o.status) && (
+              <div style={{ display: 'grid', gap: '5px' }}>
+                {o.delivery_note_ref ? (
+                  <a href={noteLinks(o.delivery_note_ref).ticket10} target="_blank" rel="noreferrer"
+                    style={{ ...ghostButton, justifyContent: 'center', textDecoration: 'none', padding: '8px 10px' }}>
+                    <Printer size={14} /> Imprimer le ticket
+                  </a>
+                ) : (
+                  <button onClick={() => printTickets([o])} disabled={sending === o.id} style={{ ...ghostButton, justifyContent: 'center', padding: '8px 10px' }}>
+                    <Printer size={14} /> {sending === o.id ? 'Création du bon…' : 'Imprimer le ticket'}
+                  </button>
+                )}
+                {o.delivery_note_ref && (
+                  <div style={{ display: 'flex', gap: '12px', fontSize: '11.5px' }}>
+                    <a href={noteLinks(o.delivery_note_ref).a4} target="_blank" rel="noreferrer" style={{ color: MUTED, display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                      <FileText size={12} /> Tickets A4
+                    </a>
+                    <a href={noteLinks(o.delivery_note_ref).bon} target="_blank" rel="noreferrer" style={{ color: MUTED, display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                      <FileText size={12} /> Bon {o.delivery_note_ref}
+                    </a>
+                  </div>
+                )}
               </div>
             )}
             {o.status === 'en_attente' && (
