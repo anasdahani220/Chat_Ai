@@ -38,8 +38,12 @@ export async function retrieveContext(supabase: SupabaseClient, message: string)
     keywordDocs = kw || []
   }
 
+  // 2c. Réponses validées par la boutique (apprentissage) : cherchées à part pour ne pas être noyées
+  const { data: qaDocs } = await supabase.rpc('match_documents', { query_embedding: embedding, match_count: 2, filter: { type: 'qa' } })
+  const learned = ((qaDocs as RetrievedDoc[]) || []).filter(d => (d.similarity ?? 1) >= 0.6)
+
   const seen = new Set<string>()
-  const allDocs: RetrievedDoc[] = [...keywordDocs, ...((semanticDocs as RetrievedDoc[]) || [])].filter(d => {
+  const allDocs: RetrievedDoc[] = [...learned, ...keywordDocs, ...((semanticDocs as RetrievedDoc[]) || [])].filter(d => {
     if (seen.has(d.content)) return false
     seen.add(d.content)
     return true
@@ -47,7 +51,13 @@ export async function retrieveContext(supabase: SupabaseClient, message: string)
 
   // 3. Catalogue à jour et paramètres de la boutique
   const [products, settings] = await Promise.all([findProducts(supabase, message), loadSettings(supabase)])
-  const context = [formatCatalogue(products), ...allDocs.map(d => d.content)].filter(Boolean).join('\n\n---\n\n')
+  const isQa = (d: RetrievedDoc) => (d.metadata as { type?: string } | null)?.type === 'qa'
+  const qaBlock = allDocs.filter(isQa).map(d => d.content).join('\n\n')
+  const context = [
+    qaBlock && `RÉPONSES VALIDÉES PAR LA BOUTIQUE (prioritaires : si la question du client correspond, réponds avec ce contenu, reformulé dans sa langue) :\n${qaBlock}`,
+    formatCatalogue(products),
+    ...allDocs.filter(d => !isQa(d)).map(d => d.content),
+  ].filter(Boolean).join('\n\n---\n\n')
 
   // 4. Sources affichées sous la réponse, une par page
   const keys = new Set<string>()

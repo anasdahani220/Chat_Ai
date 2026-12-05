@@ -3,7 +3,7 @@ import { requireAdmin } from '@/lib/supabase/admin'
 
 const REFUSAL = /je n'ai pas cette information/i
 
-type Msg = { id: string; session_id: string; role: string; content: string; created_at: string; feedback: number | null }
+type Msg = { id: string; session_id: string; role: string; content: string; created_at: string; feedback: number | null; resolved_at?: string | null }
 
 export async function GET() {
   const ctx = await requireAdmin()
@@ -28,10 +28,16 @@ export async function GET() {
     count('messages', q => q.eq('feedback', 1)),
     count('messages', q => q.eq('feedback', -1)),
     count('widget_messages', q => q.eq('role', 'user')),
-    db.from('messages').select('id, session_id, role, content, created_at, feedback')
+    db.from('messages').select('id, session_id, role, content, created_at, feedback, resolved_at')
       .gte('created_at', since.toISOString()).order('created_at', { ascending: true }).limit(5000),
   ])
-  const recent = (recentRes.data || []) as Msg[]
+  let recent = (recentRes.data || []) as Msg[]
+  // Avant step5_learning.sql la colonne resolved_at n'existe pas : on relit sans elle
+  if (recentRes.error) {
+    const { data } = await db.from('messages').select('id, session_id, role, content, created_at, feedback')
+      .gte('created_at', since.toISOString()).order('created_at', { ascending: true }).limit(5000)
+    recent = (data || []) as Msg[]
+  }
 
   // Questions par jour (14 derniers jours)
   const perDay: { day: string; count: number }[] = []
@@ -55,10 +61,11 @@ export async function GET() {
     return q?.content ?? '(question introuvable)'
   }
   const assistants = recent.filter(m => m.role === 'assistant').reverse()
-  const unanswered = assistants.filter(m => REFUSAL.test(m.content)).slice(0, 20)
-    .map(m => ({ question: questionBefore(m), date: m.created_at }))
-  const disliked = assistants.filter(m => m.feedback === -1).slice(0, 20)
-    .map(m => ({ question: questionBefore(m), answer: m.content.slice(0, 300), date: m.created_at }))
+  const open = (m: Msg) => !m.resolved_at
+  const unanswered = assistants.filter(m => REFUSAL.test(m.content) && open(m)).slice(0, 20)
+    .map(m => ({ id: m.id, question: questionBefore(m), date: m.created_at }))
+  const disliked = assistants.filter(m => m.feedback === -1 && open(m)).slice(0, 20)
+    .map(m => ({ id: m.id, question: questionBefore(m), answer: m.content.slice(0, 4000), date: m.created_at }))
 
   const rated = likes + dislikes
   return NextResponse.json({

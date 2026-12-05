@@ -7,8 +7,9 @@ import { confirmToast } from '@/lib/toast'
 import CatalogueTab from './CatalogueTab'
 import OrdersTab from './OrdersTab'
 import WidgetTab from './WidgetTab'
-import { ArrowLeft, CircleAlert, Loader2, CircleCheck, FileText, LayoutDashboard, MessageCircle, Package, ShoppingBag, SlidersHorizontal, ThumbsDown, ThumbsUp, Trash2, Upload } from 'lucide-react'
+import { ArrowLeft, CircleAlert, Loader2, CircleCheck, FileText, LayoutDashboard, MessageCircle, Package, ShoppingBag, SlidersHorizontal, ThumbsUp, Trash2, Upload } from 'lucide-react'
 import { BORDER, Card, CardTitle, LoadError, MUTED, SAND, Skeleton } from './ui'
+import { AnswerItem, LearnedAnswers } from './Learning'
 
 type Stats = {
   totals: {
@@ -16,13 +17,12 @@ type Stats = {
     likes: number; dislikes: number; widgetQuestions: number; satisfaction: number | null; unansweredRecent: number
   }
   perDay: { day: string; count: number }[]
-  unanswered: { question: string; date: string }[]
-  disliked: { question: string; answer: string; date: string }[]
+  unanswered: { id: string; question: string; date: string }[]
+  disliked: { id: string; question: string; answer: string; date: string }[]
 }
 type Doc = { source: string; type: string; chunks: number; pages: number }
 type Tab = 'dashboard' | 'orders' | 'documents' | 'catalogue' | 'settings' | 'widget'
 
-const fmtDate = (d: string) => new Date(d).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
 
 const TABS: { key: Tab; label: string; icon: typeof LayoutDashboard }[] = [
   { key: 'dashboard', label: 'Tableau de bord', icon: LayoutDashboard },
@@ -64,7 +64,7 @@ export default function AdminPanel({ email }: { email: string }) {
         </nav>
       </header>
       <main style={{ maxWidth: tab === 'widget' ? '1400px' : '1100px', margin: '0 auto', padding: tab === 'widget' ? '20px 24px 16px' : '28px 24px 48px' }}>
-        {tab === 'dashboard' && <Dashboard onOpen={choose} />}
+        {tab === 'dashboard' && <Dashboard />}
         {tab === 'orders' && <OrdersTab />}
         {tab === 'documents' && <Documents />}
         {tab === 'catalogue' && <CatalogueTab />}
@@ -75,7 +75,7 @@ export default function AdminPanel({ email }: { email: string }) {
   )
 }
 
-function Dashboard({ onOpen }: { onOpen: (t: Tab) => void }) {
+function Dashboard() {
   const [stats, setStats] = useState<Stats | null>(null)
   const [error, setError] = useState('')
   const [version, setVersion] = useState(0)
@@ -152,27 +152,19 @@ function Dashboard({ onOpen }: { onOpen: (t: Tab) => void }) {
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 320px), 1fr))', gap: '20px' }}>
         <Card>
-          <CardTitle title="Questions sans réponse" hint="L’assistant n’a pas trouvé l’information : ajoutez-la dans un document."
-            action={stats.unanswered.length > 0 ? <button type="button" className="nv-btn nv-btn-soft" style={{ height: '32px', fontSize: '13px' }} onClick={() => onOpen('documents')}><Upload size={14} /> Ajouter</button> : undefined} />
+          <CardTitle title="Questions sans réponse" hint="Écrivez la réponse : l’assistant l’apprend et l’utilisera la prochaine fois." />
           {stats.unanswered.length === 0
             ? <p style={{ fontSize: '13.5px', color: MUTED, display: 'flex', alignItems: 'center', gap: '8px', margin: 0 }}><CircleCheck size={15} color="var(--nv-success)" /> Toutes les questions récentes ont reçu une réponse.</p>
-            : <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>{stats.unanswered.map((u, i) => (
-              <li key={i} style={{ padding: '10px 0', borderTop: i ? BORDER : 'none', fontSize: '13.5px' }}>
-                <div>{u.question}</div>
-                <div className="nv-num" style={{ fontSize: '12px', color: MUTED, marginTop: '2px' }}>{fmtDate(u.date)}</div>
-              </li>
+            : <ul style={{ margin: '-12px 0 0', padding: 0 }}>{stats.unanswered.map(u => (
+              <AnswerItem key={u.id} item={u} mode="unanswered" onDone={id => setStats(s => s && { ...s, unanswered: s.unanswered.filter(x => x.id !== id) })} />
             ))}</ul>}
         </Card>
         <Card>
-          <CardTitle title="Réponses jugées pas utiles" hint="Vérifiez la réponse, puis corrigez le document ou le catalogue." />
+          <CardTitle title="Réponses jugées pas utiles" hint="Corrigez la réponse : l’assistant répondra ainsi aux prochaines questions." />
           {stats.disliked.length === 0
-            ? <p style={{ fontSize: '13.5px', color: MUTED, display: 'flex', alignItems: 'center', gap: '8px', margin: 0 }}><ThumbsUp size={15} color="var(--nv-success)" /> Aucun avis négatif.</p>
-            : <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>{stats.disliked.map((d, i) => (
-              <li key={i} style={{ padding: '10px 0', borderTop: i ? BORDER : 'none', fontSize: '13.5px' }}>
-                <div style={{ fontWeight: 600 }}>{d.question}</div>
-                <div style={{ color: MUTED, marginTop: '4px', fontSize: '13px', display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{d.answer.replace(/[*_#`>]/g, '')}</div>
-                <div className="nv-num" style={{ fontSize: '12px', color: MUTED, marginTop: '4px', display: 'flex', alignItems: 'center', gap: '6px' }}><ThumbsDown size={12} /> {fmtDate(d.date)}</div>
-              </li>
+            ? <p style={{ fontSize: '13.5px', color: MUTED, display: 'flex', alignItems: 'center', gap: '8px', margin: 0 }}><ThumbsUp size={15} color="var(--nv-success)" /> Aucun avis négatif à traiter.</p>
+            : <ul style={{ margin: '-12px 0 0', padding: 0 }}>{stats.disliked.map(d => (
+              <AnswerItem key={d.id} item={d} mode="corrected" onDone={id => setStats(s => s && { ...s, disliked: s.disliked.filter(x => x.id !== id) })} />
             ))}</ul>}
         </Card>
       </div>
@@ -302,6 +294,8 @@ function Documents() {
             </div>
           )}
       </Card>
+
+      <LearnedAnswers />
     </div>
   )
 }
