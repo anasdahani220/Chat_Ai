@@ -1,17 +1,45 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { PromptInputBox } from '@/components/ui/ai-prompt-box'
+import Composer from '@/components/Composer'
+import { PackageSearch, ShoppingBag, Truck, RotateCcw } from 'lucide-react'
 import { useChatContext } from '@/lib/ChatContext'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { Message, Source } from '@/lib/types'
 import MessageFooter from '@/components/MessageFooter'
-import ReactMarkdown from 'react-markdown'     // ← NEW
+import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 
 interface ChatViewProps {
     sessionId?: string
+}
+
+const ERROR_TEXT = 'Désolé, la réponse n’a pas pu être générée. Réessayez dans un instant.'
+
+// Exemples de l'écran d'accueil : ils montrent ce que l'assistant sait faire
+const SUGGESTIONS = [
+    { icon: Truck, text: 'Combien coûte la livraison à Agadir ?' },
+    { icon: ShoppingBag, text: 'Quels sacs avez-vous en noir ?' },
+    { icon: PackageSearch, text: 'Où en est ma commande ?' },
+    { icon: RotateCcw, text: 'Comment retourner un article ?' },
+]
+
+const md = {
+    h1: ({ children }: { children?: React.ReactNode }) => <h3 style={{ fontSize: '16px', fontWeight: 650, margin: '14px 0 6px' }}>{children}</h3>,
+    h2: ({ children }: { children?: React.ReactNode }) => <h3 style={{ fontSize: '15px', fontWeight: 650, margin: '12px 0 6px' }}>{children}</h3>,
+    h3: ({ children }: { children?: React.ReactNode }) => <h4 style={{ fontSize: '14.5px', fontWeight: 600, margin: '10px 0 4px' }}>{children}</h4>,
+    p: ({ children }: { children?: React.ReactNode }) => <p style={{ margin: '6px 0', lineHeight: 1.65 }}>{children}</p>,
+    ul: ({ children }: { children?: React.ReactNode }) => <ul style={{ paddingLeft: '20px', margin: '6px 0', listStyle: 'disc' }}>{children}</ul>,
+    ol: ({ children }: { children?: React.ReactNode }) => <ol style={{ paddingLeft: '20px', margin: '6px 0', listStyle: 'decimal' }}>{children}</ol>,
+    li: ({ children }: { children?: React.ReactNode }) => <li style={{ margin: '3px 0', lineHeight: 1.6 }}>{children}</li>,
+    strong: ({ children }: { children?: React.ReactNode }) => <strong style={{ fontWeight: 650, color: 'var(--nv-sand-hi)' }}>{children}</strong>,
+    a: ({ children, href }: { children?: React.ReactNode; href?: string }) => <a href={href} target="_blank" rel="noreferrer" style={{ color: 'var(--nv-sand)', textDecoration: 'underline' }}>{children}</a>,
+    code: ({ children }: { children?: React.ReactNode }) => <code style={{ background: 'rgba(0,0,0,0.35)', padding: '1px 6px', borderRadius: '6px', fontSize: '13px', fontFamily: 'var(--font-geist-mono), ui-monospace, monospace', color: 'var(--nv-sand)' }}>{children}</code>,
+    blockquote: ({ children }: { children?: React.ReactNode }) => <blockquote style={{ border: '1px solid var(--nv-line)', background: 'var(--nv-raise)', borderRadius: '10px', padding: '8px 12px', margin: '8px 0', color: 'var(--nv-text-2)' }}>{children}</blockquote>,
+    table: ({ children }: { children?: React.ReactNode }) => <div style={{ overflowX: 'auto', margin: '8px 0' }}><table className="nv-num" style={{ borderCollapse: 'collapse', fontSize: '13px', width: '100%' }}>{children}</table></div>,
+    th: ({ children }: { children?: React.ReactNode }) => <th style={{ textAlign: 'left', padding: '6px 10px', borderBottom: '1px solid var(--nv-line-strong)', color: 'var(--nv-text-2)', fontWeight: 600 }}>{children}</th>,
+    td: ({ children }: { children?: React.ReactNode }) => <td style={{ padding: '6px 10px', borderBottom: '1px solid var(--nv-line)' }}>{children}</td>,
 }
 
 export default function ChatView({ sessionId }: ChatViewProps) {
@@ -117,7 +145,7 @@ export default function ChatView({ sessionId }: ChatViewProps) {
             ))
         }
 
-        // Send to your n8n/AI backend
+        // Envoi à l'assistant (réponse en flux)
         try {
             const res = await fetch('/api/chat', {
                 method: 'POST',
@@ -132,19 +160,6 @@ export default function ChatView({ sessionId }: ChatViewProps) {
                 const errBody = await res.text().catch(() => '')
                 throw new Error(`Stream failed (${res.status}): ${errBody || 'no body'}`)
             }
-
-            /*const data = await res.json()
-            const assistantMessage: Message = { role: 'assistant', content: data.reply }
-            setMessages(prev => [...prev, assistantMessage])
-
-            // Save AI reply to DB
-            await supabase.from('messages').insert({
-                session_id: currentSessionId,
-                role: 'assistant',
-                content: data.reply,
-            })*/
-
-            // Bump updated_at so this session sorts to top
 
             const assistantId = res.headers.get('x-message-id') || undefined
             let sources: Source[] = []
@@ -184,172 +199,95 @@ export default function ChatView({ sessionId }: ChatViewProps) {
                 .eq('id', currentSessionId)
 
         } catch (error) {
-            /* console.error('Error:', error)
-             const errMsg: Message = { role: 'assistant', content: 'Sorry, Something Went Wrong..' }
-             setMessages(prev => [...prev, errMsg])
-             await supabase.from('messages').insert({
-                 session_id: currentSessionId,
-                 role: 'assistant',
-                 content: errMsg.content,
-             })*/
             console.error('Error:', error)
             setMessages(prev => {
                 const last = prev[prev.length - 1]
                 if (last?.role === 'assistant') {
                     const updated = [...prev]
-                    updated[updated.length - 1] = { role: 'assistant', content: 'Sorry, Something Went Wrong..' }
+                    updated[updated.length - 1] = { role: 'assistant', content: ERROR_TEXT }
                     return updated
                 }
-                return [...prev, { role: 'assistant', content: 'Sorry, Something Went Wrong..' }]
+                return [...prev, { role: 'assistant', content: ERROR_TEXT }]
             })
             } finally {
                 setIsLoading(false)
             }
         }
 
+        const lastIsStreamingAssistant = isLoading && messages[messages.length - 1]?.role === 'assistant'
+        const avatar = (
+            <img src="/logo.png" alt="" aria-hidden style={{ width: '30px', height: '30px', borderRadius: '50%', flexShrink: 0, marginTop: '2px' }} />
+        )
+
         return (
             <>
-                <div style={{ flex: 1, overflowY: 'auto', padding: '24px 16px', scrollbarWidth: 'none' }}>
-                    <div style={{ maxWidth: '680px', margin: '0 auto' }}>
-                        {!loadingMessages && messages.length === 0 && !isLoading && (
-                            <div style={{
-                                display: 'flex', flexDirection: 'column', alignItems: 'center',
-                                justifyContent: 'center', paddingTop: '80px', gap: '12px',
-                            }}>
-                                <img
-                                    src="/logo.png"
-                                    alt="AI"
-                                    style={{ width: '64px', height: '64px' }}
-                                />
-                                <p style={{ color: 'rgba(255,255,255,0.5)', fontSize: '14px', margin: 0 }}>
-                                    Bonjour {userName} ! {welcome}
-                                </p>
+                <div style={{ flex: 1, overflowY: 'auto', padding: '28px 16px 12px' }} aria-live="polite" aria-busy={isLoading}>
+                    <div style={{ maxWidth: '720px', margin: '0 auto' }}>
+                        {loadingMessages && (
+                            <div style={{ display: 'grid', gap: '18px' }} aria-label="Chargement de la conversation">
+                                {[70, 45, 60].map((w, i) => (
+                                    <div key={i} style={{ height: '44px', width: `${w}%`, borderRadius: '14px', background: 'var(--nv-raise)', justifySelf: i % 2 ? 'end' : 'start' }} />
+                                ))}
                             </div>
                         )}
 
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-                            {messages.map((msg, i) => (
-                                <div key={msg.id || i} style={{
-                                    display: 'flex',
-                                    justifyContent: msg.role === 'user' ? 'flex-end' : 'flex-start',
-                                    alignItems: 'flex-start', gap: '8px',
-                                }}>
-                                    {msg.role === 'assistant' && (
-                                        <div style={{ width: '28px', height: '28px', borderRadius: '50%', overflow: 'hidden', flexShrink: 0 }}>
-                                            <img src="/logo.png" alt="AI" style={{ width: '100%', height: '100%' }} />
-                                        </div>
-                                    )}
+                        {!loadingMessages && messages.length === 0 && !isLoading && (
+                            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', paddingTop: 'min(12vh, 96px)', gap: '6px', textAlign: 'center' }}>
+                                <img src="/logo.png" alt="" aria-hidden style={{ width: '56px', height: '56px', borderRadius: '16px', marginBottom: '14px' }} />
+                                <h2 style={{ fontSize: '24px', fontWeight: 650, letterSpacing: '-0.02em', margin: 0, color: 'var(--nv-text)', textWrap: 'balance' }}>
+                                    Bonjour{userName ? ` ${userName}` : ''}, {(welcome.charAt(0).toLowerCase() + welcome.slice(1)).replace(/ ([?!:;])/g, '\u00a0$1')}
+                                </h2>
+                                <p style={{ margin: '0 0 26px', fontSize: '14px', color: 'var(--nv-text-2)', maxWidth: '46ch' }}>
+                                    Livraison, produits, commandes, retours : je réponds à partir des informations de la boutique.
+                                </p>
+                                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))', gap: '10px', width: '100%', maxWidth: '600px' }}>
+                                    {SUGGESTIONS.map(({ icon: Icon, text }) => (
+                                        <button key={text} type="button" className="nv-suggestion" onClick={() => handleMessages(text)}>
+                                            <Icon size={16} /> {text}
+                                        </button>
+                                    ))}
+                                </div>
+                            </div>
+                        )}
+
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '22px' }}>
+                            {messages.map((msg, i) => msg.role === 'user' ? (
+                                <div key={msg.id || i} style={{ display: 'flex', justifyContent: 'flex-end' }}>
                                     <div style={{
-                                        maxWidth: '75%', padding: '12px 16px',
-                                        borderRadius: msg.role === 'user' ? '18px 18px 4px 18px' : '18px 18px 18px 4px',
-                                        fontSize: '14px', lineHeight: '1.6', color: 'white',
-                                        background: msg.role === 'user' ? 'rgba(255,255,255,0.15)' : 'rgba(0,0,0,0.35)',
-                                        border: msg.role === 'assistant' ? '1px solid rgba(255,255,255,0.07)' : 'none',
+                                        maxWidth: 'min(78%, 560px)', padding: '10px 16px', borderRadius: '18px 18px 6px 18px',
+                                        background: 'var(--nv-sand-soft)', border: '1px solid rgba(216,203,179,0.2)',
+                                        color: 'var(--nv-text)', fontSize: '14.5px', lineHeight: 1.55, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere',
                                     }}>
-                                        {msg.role === 'assistant' ? (
-                                            <ReactMarkdown
-                                                remarkPlugins={[remarkGfm]}
-                                                components={{
-                                                    h1: ({ children }) => (
-                                                        <h1 style={{ fontSize: '20px', fontWeight: 700, margin: '12px 0 8px', color: 'white' }}>
-                                                            {children}
-                                                        </h1>
-                                                    ),
-                                                    h2: ({ children }) => (
-                                                        <h2 style={{ fontSize: '17px', fontWeight: 600, margin: '10px 0 6px', color: 'white' }}>
-                                                            {children}
-                                                        </h2>
-                                                    ),
-                                                    h3: ({ children }) => (
-                                                        <h3 style={{ fontSize: '15px', fontWeight: 600, margin: '8px 0 4px', color: 'white' }}>
-                                                            {children}
-                                                        </h3>
-                                                    ),
-                                                    p: ({ children }) => (
-                                                        <p style={{ margin: '6px 0', lineHeight: 1.7 }}>{children}</p>
-                                                    ),
-                                                    ul: ({ children }) => (
-                                                        <ul style={{ paddingLeft: '20px', margin: '6px 0' }}>{children}</ul>
-                                                    ),
-                                                    ol: ({ children }) => (
-                                                        <ol style={{ paddingLeft: '20px', margin: '6px 0' }}>{children}</ol>
-                                                    ),
-                                                    li: ({ children }) => (
-                                                        <li style={{ margin: '4px 0', lineHeight: 1.6 }}>{children}</li>
-                                                    ),
-                                                    strong: ({ children }) => (
-                                                        <strong style={{ fontWeight: 700, color: '#EAE1CF' }}>{children}</strong>
-                                                    ),
-                                                    em: ({ children }) => (
-                                                        <em style={{ fontStyle: 'italic', color: 'rgba(255,255,255,0.85)' }}>{children}</em>
-                                                    ),
-                                                    code: ({ children }) => (
-                                                        <code style={{
-                                                            background: 'rgba(0,0,0,0.4)',
-                                                            padding: '2px 6px',
-                                                            borderRadius: '4px',
-                                                            fontSize: '13px',
-                                                            fontFamily: 'monospace',
-                                                            color: '#D8CBB3',
-                                                        }}>
-                                                            {children}
-                                                        </code>
-                                                    ),
-                                                    blockquote: ({ children }) => (
-                                                        <blockquote style={{
-                                                            borderLeft: '3px solid #D8CBB3',
-                                                            paddingLeft: '12px',
-                                                            margin: '8px 0',
-                                                            color: 'rgba(255,255,255,0.75)',
-                                                            fontStyle: 'italic',
-                                                        }}>
-                                                            {children}
-                                                        </blockquote>
-                                                    ),
-                                                }}
-                                            >
-                                                {msg.content}
-                                            </ReactMarkdown>
+                                        {msg.content}
+                                    </div>
+                                </div>
+                            ) : (
+                                <div key={msg.id || i} style={{ display: 'flex', gap: '12px', alignItems: 'flex-start' }}>
+                                    {avatar}
+                                    <div style={{ flex: 1, minWidth: 0, fontSize: '14.5px', color: 'var(--nv-text)', overflowWrap: 'anywhere' }}>
+                                        {msg.content === ERROR_TEXT ? (
+                                            <div role="alert" style={{
+                                                padding: '10px 14px', borderRadius: '12px', fontSize: '14px',
+                                                background: 'rgba(240,138,128,0.1)', border: '1px solid rgba(240,138,128,0.3)', color: 'var(--nv-danger)',
+                                            }}>{ERROR_TEXT}</div>
                                         ) : (
-                                            msg.content
+                                            <ReactMarkdown remarkPlugins={[remarkGfm]} components={md}>{msg.content}</ReactMarkdown>
                                         )}
-                                        {msg.role === 'assistant'
-                                            && msg.content !== 'Sorry, Something Went Wrong..'
-                                            && !(isLoading && i === messages.length - 1) && (
+                                        {msg.content !== ERROR_TEXT && !(lastIsStreamingAssistant && i === messages.length - 1) && (
                                             <MessageFooter
                                                 message={msg}
                                                 onFeedback={value => setMessages(prev => prev.map((m, j) => j === i ? { ...m, feedback: value } : m))}
                                             />
                                         )}
                                     </div>
-                                    {msg.role === 'user' && (
-                                        <div style={{
-                                            width: '28px', height: '28px', borderRadius: '50%',
-                                            background: 'linear-gradient(135deg, #D8CBB3, #B8A88A)',
-                                            display: 'flex', alignItems: 'center', justifyContent: 'center',
-                                            fontSize: '12px', fontWeight: 700, color: '#1E1E1C', flexShrink: 0,
-                                        }}>
-                                            {userName.charAt(0).toUpperCase()}
-                                        </div>
-                                    )}
                                 </div>
                             ))}
 
-                            {isLoading && (
-                                <div style={{ display: 'flex', gap: '8px' }}>
-                                    <div style={{ width: '28px', height: '28px', borderRadius: '50%', overflow: 'hidden' }}>
-                                        <img src="/logo.png" alt="AI" style={{ width: '100%', height: '100%' }} />
-                                    </div>
-                                    <div style={{ padding: '12px 16px', borderRadius: '18px 18px 18px 4px', background: 'rgba(0,0,0,0.35)' }}>
-                                        <div style={{ display: 'flex', gap: '4px' }}>
-                                            {[0, 150, 300].map(d => (
-                                                <div key={d} style={{
-                                                    width: '6px', height: '6px', borderRadius: '50%',
-                                                    background: '#D8CBB3', animation: 'bounce 1s infinite',
-                                                    animationDelay: `${d}ms`,
-                                                }} />
-                                            ))}
-                                        </div>
+                            {isLoading && !lastIsStreamingAssistant && (
+                                <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
+                                    {avatar}
+                                    <div className="nv-typing" style={{ display: 'flex', gap: '5px', padding: '8px 0' }} aria-label="L’assistant écrit">
+                                        <span /><span /><span />
                                     </div>
                                 </div>
                             )}
@@ -358,9 +296,12 @@ export default function ChatView({ sessionId }: ChatViewProps) {
                     </div>
                 </div>
 
-                <div style={{ flexShrink: 0, padding: '12px 16px 24px' }}>
-                    <div style={{ maxWidth: '680px', margin: '0 auto' }}>
-                        <PromptInputBox onSend={handleMessages} />
+                <div style={{ flexShrink: 0, padding: '8px 16px 20px' }}>
+                    <div style={{ maxWidth: '720px', margin: '0 auto' }}>
+                        <Composer onSend={handleMessages} busy={isLoading} />
+                        <p style={{ margin: '8px 0 0', textAlign: 'center', fontSize: '11.5px', color: 'var(--nv-text-3)' }}>
+                            Réponses générées par IA à partir des documents de la boutique. Vérifiez les informations importantes.
+                        </p>
                     </div>
                 </div>
             </>
