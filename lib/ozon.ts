@@ -92,22 +92,39 @@ export function deliveryNoteLinks(ref: string) {
   }
 }
 
-/** Crée un bon de livraison, y ajoute les colis et l'enregistre (3 appels, sans nouvel essai automatique) */
+/** Message d'erreur Ozon ({"RESULT":"ERROR","MESSAGE":"…"} à n'importe quel niveau), sinon null */
+export function ozonError(data: unknown): string | null {
+  if (!data || typeof data !== 'object') return null
+  const stack: unknown[] = [data]
+  while (stack.length) {
+    const cur = stack.shift() as Record<string, unknown>
+    if (cur && typeof cur === 'object') {
+      if (String(cur.RESULT ?? '').toUpperCase() === 'ERROR') return String(cur.MESSAGE ?? 'Erreur Ozon Express')
+      for (const v of Object.values(cur)) if (v && typeof v === 'object') stack.push(v)
+    }
+  }
+  return null
+}
+
+/**
+ * Crée le bon de livraison avec ses colis (Ozon exige les colis dès la création),
+ * puis l'enregistre. Pas de nouvel essai automatique.
+ */
 export async function createDeliveryNote(trackingNumbers: string[]): Promise<{ ok: true; ref: string } | { ok: false; error: string; ref?: string }> {
   const codes = [...new Set(trackingNumbers.map(t => t.trim()).filter(Boolean))]
   if (!codes.length) return { ok: false, error: 'Aucun numéro de suivi' }
-  const created = await post('add-delivery-note', {})
-  if (!created.ok) return { ok: false, error: created.error }
-  const ref = findKey(created.data, /^ref$/i)
-  if (!ref) {
-    console.error('Ozon add-delivery-note sans ref :', JSON.stringify(created.data).slice(0, 300))
-    return { ok: false, error: 'Ozon n’a pas renvoyé de référence de bon' }
-  }
-  const fields: Record<string, string> = { Ref: ref }
+  const fields: Record<string, string> = {}
   codes.forEach((c, i) => { fields[`Codes[${i}]`] = c })
-  const added = await post('add-parcel-to-delivery-note', fields)
-  if (!added.ok) return { ok: false, error: `Ajout des colis : ${added.error}`, ref }
+  const created = await post('add-delivery-note', fields)
+  if (!created.ok) return { ok: false, error: created.error }
+  const err = ozonError(created.data)
+  if (err) return { ok: false, error: `Ozon : ${err}` }
+  const ref = findKey(created.data, /^ref$/i)
+  if (!ref) return { ok: false, error: 'Ozon n’a pas renvoyé de référence de bon' }
+
   const saved = await post('save-delivery-note', { Ref: ref })
   if (!saved.ok) return { ok: false, error: `Enregistrement du bon : ${saved.error}`, ref }
+  const saveErr = ozonError(saved.data)
+  if (saveErr) return { ok: false, error: `Ozon : ${saveErr}`, ref }
   return { ok: true, ref }
 }

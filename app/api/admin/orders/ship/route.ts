@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { requireAdmin } from '@/lib/supabase/admin'
-import { addParcel, findTracking, ozonReady } from '@/lib/ozon'
+import { addParcel, findTracking, ozonError, ozonReady } from '@/lib/ozon'
 import { OZON_CITIES } from '@/lib/ozon-cities'
 
 /** Crée le colis chez Ozon Express pour une commande confirmée */
@@ -30,6 +30,8 @@ export async function POST(req: NextRequest) {
   })
   if (!result.ok) return NextResponse.json({ error: result.error }, { status: 502 })
 
+  const providerError = ozonError(result.data)
+  if (providerError) return NextResponse.json({ error: `Ozon : ${providerError}` }, { status: 502 })
   const tracking = findTracking(result.data)
   if (!tracking) {
     console.error('Ozon add-parcel sans numéro de suivi :', JSON.stringify(result.data).slice(0, 500))
