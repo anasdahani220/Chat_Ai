@@ -90,7 +90,7 @@ export default function CatalogueTab() {
 
   return (
     <Card>
-      <CardTitle title="Catalogue" hint="Prix et stock à jour : l’assistant les utilise en priorité sur les documents."
+      <CardTitle title="Produits" hint={products ? `${products.length} produit${products.length > 1 ? "s" : ""}` : undefined}
         action={
           <button type="button" onClick={() => { setEditing({ ...EMPTY }); setError('') }} disabled={!!editing} className="nv-btn nv-btn-primary">
             <Plus size={15} /> Ajouter un produit

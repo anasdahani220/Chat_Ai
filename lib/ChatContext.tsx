@@ -104,7 +104,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
     }
 
     setSessions(prev => [data, ...prev])
-    router.push(`/chat/${data.id}`)
+    router.push(`/tester/${data.id}`)
   }
 
   const handleDeleteSession = async (id: string, e: React.MouseEvent) => {
@@ -122,7 +122,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
     }
 
     setSessions(prev => prev.filter(s => s.id !== id))
-    router.push('/')
+    router.push('/tester')
   }
 
   return (

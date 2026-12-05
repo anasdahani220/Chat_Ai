@@ -1,13 +1,8 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import Link from 'next/link'
-import SettingsTab from './SettingsTab'
 import { confirmToast } from '@/lib/toast'
-import CatalogueTab from './CatalogueTab'
-import OrdersTab from './OrdersTab'
-import WidgetTab from './WidgetTab'
-import { ArrowLeft, CircleAlert, Loader2, CircleCheck, FileText, LayoutDashboard, MessageCircle, Package, ShoppingBag, SlidersHorizontal, ThumbsUp, Trash2, Upload } from 'lucide-react'
+import { CircleAlert, CircleCheck, FileText, Loader2, ThumbsUp, Trash2, Upload } from 'lucide-react'
 import { BORDER, Card, CardTitle, LoadError, MUTED, SAND, Skeleton } from './ui'
 import { AnswerItem, LearnedAnswers } from './Learning'
 
@@ -21,61 +16,7 @@ type Stats = {
   disliked: { id: string; question: string; answer: string; date: string }[]
 }
 type Doc = { source: string; type: string; chunks: number; pages: number }
-type Tab = 'dashboard' | 'orders' | 'documents' | 'catalogue' | 'settings' | 'widget'
-
-
-const TABS: { key: Tab; label: string; icon: typeof LayoutDashboard }[] = [
-  { key: 'dashboard', label: 'Tableau de bord', icon: LayoutDashboard },
-  { key: 'orders', label: 'Commandes', icon: Package },
-  { key: 'documents', label: 'Documents', icon: FileText },
-  { key: 'catalogue', label: 'Catalogue', icon: ShoppingBag },
-  { key: 'settings', label: 'Personnalisation', icon: SlidersHorizontal },
-  { key: 'widget', label: 'Widget', icon: MessageCircle },
-]
-
-export default function AdminPanel({ email }: { email: string }) {
-  const [tab, setTab] = useState<Tab>('dashboard')
-  useEffect(() => {
-    const h = window.location.hash.slice(1) as Tab
-    if (TABS.some(t => t.key === h)) setTab(h) // eslint-disable-line react-hooks/set-state-in-effect
-  }, [])
-  // L'onglet est gardé dans l'adresse (#commandes…) : rechargement et lien direct
-  const choose = (t: Tab) => { setTab(t); history.replaceState(null, '', `#${t}`) }
-
-  return (
-    <div style={{ minHeight: '100dvh', background: 'radial-gradient(120% 90% at 50% 115%, rgba(216,203,179,0.16) 0%, transparent 60%), var(--nv-ink)', color: 'var(--nv-text)' }}>
-      <header style={{ position: 'sticky', top: 0, zIndex: 20, background: 'rgba(24,24,22,0.94)', borderBottom: BORDER }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '16px', padding: '12px 24px' }}>
-          <img src="/logo-full.png" alt="Nova Store" style={{ height: '26px', width: 'auto' }} />
-          <span className="nv-hide-sm" style={{ fontSize: '13px', fontWeight: 500, color: 'var(--nv-text-2)' }}>Administration</span>
-          <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: '16px', fontSize: '13px', color: MUTED, minWidth: 0 }}>
-            <span className="nv-admin-email" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{email}</span>
-            <Link href="/" className="nv-btn nv-btn-soft" style={{ height: '34px', fontSize: '13px', textDecoration: 'none' }}>
-              <ArrowLeft size={15} /> <span className="nv-hide-sm">Retour au chat</span><span className="sr-only">Retour au chat</span>
-            </Link>
-          </div>
-        </div>
-        <nav role="tablist" aria-label="Sections de l’administration" style={{ display: 'flex', gap: '4px', padding: '0 20px 10px', overflowX: 'auto' }}>
-          {TABS.map(({ key, label, icon: Icon }) => (
-            <button key={key} type="button" role="tab" aria-selected={tab === key} className="nv-tab" onClick={() => choose(key)}>
-              <Icon size={15} /> {label}
-            </button>
-          ))}
-        </nav>
-      </header>
-      <main style={{ maxWidth: tab === 'widget' ? '1400px' : '1100px', margin: '0 auto', padding: tab === 'widget' ? '20px 24px 16px' : '28px 24px 48px' }}>
-        {tab === 'dashboard' && <Dashboard />}
-        {tab === 'orders' && <OrdersTab />}
-        {tab === 'documents' && <Documents />}
-        {tab === 'catalogue' && <CatalogueTab />}
-        {tab === 'settings' && <SettingsTab />}
-        {tab === 'widget' && <WidgetTab />}
-      </main>
-    </div>
-  )
-}
-
-function Dashboard() {
+export function Dashboard() {
   const [stats, setStats] = useState<Stats | null>(null)
   const [error, setError] = useState('')
   const [version, setVersion] = useState(0)
@@ -172,7 +113,7 @@ function Dashboard() {
   )
 }
 
-function Documents() {
+export function Documents() {
   const [docs, setDocs] = useState<Doc[] | null>(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)

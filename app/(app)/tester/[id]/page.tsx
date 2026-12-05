@@ -2,8 +2,7 @@
 import { useParams } from 'next/navigation'
 import ChatView from '@/components/ChatView'
 
-export default function ChatSessionPage() {
-  const params = useParams()
-  const id = params.id as string
+export default function TesterSessionPage() {
+  const { id } = useParams<{ id: string }>()
   return <ChatView sessionId={id} />
 }

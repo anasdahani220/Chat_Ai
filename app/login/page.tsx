@@ -1,7 +1,6 @@
 'use client'
 
 import { useState } from 'react'
-import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { Loader2 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
@@ -29,8 +28,8 @@ export default function LoginPage() {
   return (
     <AuthShell
       title="Connexion"
-      subtitle="Accédez à l’assistant de la boutique."
-      footer={<>Pas encore de compte ? <Link href="/register" style={{ color: 'var(--nv-sand)', fontWeight: 500 }}>Créer un compte</Link></>}
+      subtitle="Espace de gestion de l’assistant de la boutique."
+      footer={<>Accès réservé à l’équipe de la boutique.</>}
     >
       <form onSubmit={handleLogin} noValidate style={{ display: 'grid', gap: '16px' }}>
         <div>

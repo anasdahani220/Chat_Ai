@@ -109,7 +109,7 @@ export default function ChatView({ sessionId }: ChatViewProps) {
 
             currentSessionId = newSession.id
             setSessions(prev => [newSession, ...prev])
-            router.push(`/chat/${currentSessionId}`)
+            router.push(`/tester/${currentSessionId}`)
         }
 
         // Save user message to DB

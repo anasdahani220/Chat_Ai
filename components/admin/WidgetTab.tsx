@@ -129,7 +129,7 @@ export default function WidgetTab() {
   if (!loaded) return <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '24px' }} aria-busy="true"><Skeleton h={480} r={16} /><Skeleton h={480} r={16} /></div>
 
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: 'minmax(320px, 0.9fr) minmax(0, 1.3fr)', gap: '24px', height: 'calc(100vh - 130px)', minHeight: '520px' }}>
+    <div style={{ display: 'grid', gridTemplateColumns: 'minmax(320px, 0.9fr) minmax(0, 1.3fr)', gap: '24px', height: 'calc(100dvh - 200px)', minHeight: '560px' }}>
       {/* Section 1 : réglages du widget */}
       <div className="nova-scroll" style={{ display: 'grid', gap: '20px', alignContent: 'start', minWidth: 0, minHeight: 0, overflowY: 'auto', overscrollBehavior: 'contain', paddingRight: '6px' }}>
         <Card style={{ display: 'grid', gap: '22px' }}>

@@ -43,7 +43,7 @@ export default function SettingsTab() {
   return (
     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 380px), 1fr))', gap: '20px', alignItems: 'start' }}>
       <Card style={{ display: 'grid', gap: '18px' }}>
-        <CardTitle title="Personnalisation" hint="Ces informations sont utilisées par l’assistant dans ses réponses." />
+        <CardTitle title="Informations de la boutique" hint="Utilisées par l’assistant dans ses réponses." />
         <Field label="Nom de la boutique">
           <input value={s.shop_name} onChange={set('shop_name')} style={inputStyle} />
         </Field>
