@@ -63,3 +63,14 @@ avec voile, fermé par défaut. Administration : 1100 px (1400 px pour l'onglet 
 - Statuts : point de couleur + libellé (succès vert, rupture/annulation rouge) ; jamais la couleur seule.
 - Import de documents : zone de dépôt `.nv-drop` (clic ou glisser-déposer), contrôle du format et de la taille avant l'envoi.
 - Confirmations destructives : toast `confirmToast` (bouton Annuler focalisé par défaut, action en rouge).
+
+## Structure de l'application (refonte)
+L'utilisateur connecté est le gérant de la boutique ; ses clients parlent à l'assistant via le widget, WhatsApp
+ou l'application. Barre latérale fixe de 256 px (tiroir sous 900 px) :
+Tableau de bord · Conversations · Commandes · Catalogue · Base de connaissances · Canaux · Personnalisation ·
+Tester l'assistant ; en bas, la bulle du compte (Profil, Se déconnecter).
+- Chaque page : `PageHeader` (titre 22 px + phrase d'aide) dans `Page` (1120 px, 1400 px pour le widget).
+- Conversations : tous canaux réunis, puce de canal (icône + libellé), filtres en pastilles `.nv-filter`,
+  panneau de lecture à droite `.nv-panel` (560 px, plein écran sur mobile, Échap pour fermer), correction
+  d'une réponse directement dans le panneau.
+- Grilles : toujours `minmax(0, 1fr)` quand une ligne contient du texte sur une seule ligne (évite le débordement mobile).
