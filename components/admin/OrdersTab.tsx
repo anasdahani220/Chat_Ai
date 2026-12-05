@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { CheckCheck, ExternalLink, FileText, Printer, Truck, MapPin, MessageCircle, Package, Phone, RefreshCw } from 'lucide-react'
 import { notify } from '@/lib/toast'
 import { ORDER_STATUS } from '@/lib/orders'
+import { OZON_CITIES, guessOzonCity, ozonCityName } from '@/lib/ozon-cities'
 import { BORDER, CHARCOAL, Card, MUTED, SAND, ghostButton, inputStyle } from './ui'
 
 type Item = { ref: string; name: string; qty: number; price: number; color?: string; size?: string }
@@ -17,6 +18,14 @@ const STATUS_COLORS: Record<string, string> = {
 }
 
 const fmtDate = (d: string) => new Date(d).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
+/** « ZAGORA (1033) » ou « ZAGORA » → 1033 */
+function parseCity(text: string): number | null {
+  const m = text.match(/\((\d+)\)\s*$/)
+  if (m) return Number(m[1])
+  const t = text.trim().toLowerCase()
+  return OZON_CITIES.find(([, n]) => n.toLowerCase() === t)?.[0] ?? null
+}
+
 const localPhone = (p: string) => '0' + p.replace(/^212/, '')
 
 /** Lien WhatsApp avec un message de confirmation déjà rédigé (confirmation COD) */
@@ -58,9 +67,15 @@ export default function OrdersTab() {
   }
 
   const [cityIds, setCityIds] = useState<Record<string, string>>({})
+  /** Texte du champ ville : saisie de l'admin, sinon ville devinée depuis l'adresse du client */
+  const cityLabel = (o: Order) => {
+    if (cityIds[o.id] !== undefined) return cityIds[o.id]
+    const id = o.carrier_city_id ?? guessOzonCity(o.city)
+    return id ? `${ozonCityName(id)} (${id})` : ''
+  }
   const ship = async (o: Order) => {
-    const cityId = cityIds[o.id] ?? (o.carrier_city_id ? String(o.carrier_city_id) : '')
-    if (!cityId) return notify.error('Indiquez l’ID de la ville Ozon Express')
+    const cityId = parseCity(cityLabel(o))
+    if (!cityId) return notify.error('Choisissez la ville dans la liste Ozon Express')
     setSending(o.id)
     const r = await fetch('/api/admin/orders/ship', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: o.id, cityId }) })
     const data = await r.json()
@@ -119,6 +134,10 @@ export default function OrdersTab() {
         </button>
       </div>
 
+      <datalist id="ozon-cities">
+        {OZON_CITIES.map(([id, name]) => <option key={id} value={`${name} (${id})`} />)}
+      </datalist>
+
       {error && <p style={{ color: '#f87171', fontSize: '14px' }}>{error.includes('orders') ? 'Exécutez supabase/step4_orders.sql dans Supabase.' : error}</p>}
       {!orders && <p style={{ color: MUTED }}>Chargement…</p>}
       {orders && !orders.length && !error && (
@@ -128,7 +147,7 @@ export default function OrdersTab() {
       )}
 
       {orders?.map(o => (
-        <Card key={o.id} style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1.4fr) minmax(0, 1fr) 220px', gap: '20px', alignItems: 'start' }}>
+        <Card key={o.id} style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1.4fr) minmax(0, 1fr) 270px', gap: '20px', alignItems: 'start' }}>
           <div style={{ display: 'grid', gap: '6px', minWidth: 0 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
               <span style={{ fontWeight: 700, color: SAND }}>{o.number}</span>
@@ -161,11 +180,12 @@ export default function OrdersTab() {
               onBlur={e => { if (e.target.value.trim() !== o.tracking_number) update(o, { tracking_number: e.target.value.trim() }) }} />
             {o.status === 'confirmee' && !o.tracking_number && (
               <div style={{ display: 'flex', gap: '6px' }}>
-                <input value={cityIds[o.id] ?? (o.carrier_city_id ? String(o.carrier_city_id) : '')} inputMode="numeric"
-                  onChange={e => setCityIds(m => ({ ...m, [o.id]: e.target.value.replace(/\D/g, '') }))}
-                  placeholder="ID ville" title="ID de la ville dans votre espace Ozon Express"
-                  style={{ ...inputStyle, padding: '8px 10px', fontSize: '13px', width: '82px' }} />
-                <button onClick={() => ship(o)} disabled={sending === o.id} style={{ ...ghostButton, flex: 1, justifyContent: 'center', padding: '8px 10px' }}>
+                <input value={cityLabel(o)} list="ozon-cities"
+                  onChange={e => setCityIds(m => ({ ...m, [o.id]: e.target.value }))}
+                  placeholder="Ville Ozon…" title="Ville de livraison chez Ozon Express (tapez pour chercher)"
+                  style={{ ...inputStyle, padding: '8px 10px', fontSize: '13px', flex: 1, minWidth: 0,
+                    borderColor: cityLabel(o) && !parseCity(cityLabel(o)) ? '#f87171' : undefined }} />
+                <button onClick={() => ship(o)} disabled={sending === o.id} style={{ ...ghostButton, flexShrink: 0, justifyContent: 'center', padding: '8px 10px' }}>
                   <Truck size={14} /> {sending === o.id ? 'Envoi…' : 'Expédier (Ozon)'}
                 </button>
               </div>

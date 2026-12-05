@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { requireAdmin } from '@/lib/supabase/admin'
 import { addParcel, findTracking, ozonReady } from '@/lib/ozon'
+import { OZON_CITIES } from '@/lib/ozon-cities'
 
 /** Crée le colis chez Ozon Express pour une commande confirmée */
 export async function POST(req: NextRequest) {
@@ -9,7 +10,7 @@ export async function POST(req: NextRequest) {
   if (!ozonReady()) return NextResponse.json({ error: 'Ajoutez OZON_CUSTOMER_ID et OZON_API_KEY dans .env.local' }, { status: 400 })
   const { id, cityId } = await req.json()
   const city = Number(cityId)
-  if (!Number.isInteger(city) || city < 1) return NextResponse.json({ error: 'ID de ville Ozon invalide' }, { status: 400 })
+  if (!Number.isInteger(city) || !OZON_CITIES.some(([id]) => id === city)) return NextResponse.json({ error: 'Ville Ozon Express inconnue' }, { status: 400 })
 
   const { data: o } = await ctx.admin.from('orders')
     .select('number, customer_name, phone, city, address, total, items, status, tracking_number').eq('id', id).maybeSingle()
