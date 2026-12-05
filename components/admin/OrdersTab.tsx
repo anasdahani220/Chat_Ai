@@ -91,13 +91,15 @@ export default function OrdersTab() {
     const tab = window.open('', '_blank') // ouvert tout de suite pour éviter le blocage des pop-ups
     setSending(list.length === 1 ? list[0].id : 'batch')
     const r = await fetch('/api/admin/orders/ticket', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ids: list.map(o => o.id) }) })
-    const data = await r.json()
+    const raw = await r.text()
+    let data: { error?: string; ref?: string; links?: Links; reused?: boolean; count?: number } = {}
+    try { data = JSON.parse(raw) } catch { data = { error: `Réponse inattendue du serveur (${r.status})` } }
     setSending('')
-    if (!r.ok) { tab?.close(); return notify.error(data.error || 'Ticket impossible') }
+    if (!r.ok || !data.links) { tab?.close(); return notify.error(data.error || 'Ticket impossible') }
     setOrders(all => all?.map(x => list.some(o => o.id === x.id) && x.tracking_number && !x.delivery_note_ref ? { ...x, delivery_note_ref: data.ref } : x) ?? null)
-    const url = (data.links as Links)[format]
+    const url = data.links[format]
     if (tab) tab.location.href = url; else window.open(url, '_blank')
-    if (!data.reused) notify.success(`Bon de livraison ${data.ref} créé${data.count > 1 ? ` (${data.count} colis)` : ''}`)
+    if (!data.reused) notify.success(`Bon de livraison ${data.ref} créé${(data.count ?? 0) > 1 ? ` (${data.count} colis)` : ''}`)
   }
   const noteLinks = (ref: string): Links => {
     const q = `dn-ref=${encodeURIComponent(ref)}`

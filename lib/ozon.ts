@@ -23,6 +23,7 @@ async function post(endpoint: string, fields: Record<string, string>): Promise<R
     let data: unknown = text
     try { data = JSON.parse(text) } catch { /* réponse non JSON */ }
     // Ne jamais journaliser l'URL : elle contient la clé API
+    console.log(`Ozon ${endpoint} → ${res.status} ${text.slice(0, 300)}`)
     if (!res.ok) return { ok: false, error: `Ozon Express a répondu ${res.status}` }
     return { ok: true, data }
   } catch (e) {

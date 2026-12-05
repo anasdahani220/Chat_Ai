@@ -7,6 +7,15 @@ import { createDeliveryNote, deliveryNoteLinks, ozonReady } from '@/lib/ozon'
  * (ou réutilise celui déjà créé) et renvoie les liens PDF (ticket 10×10, A4, bon de livraison).
  */
 export async function POST(req: NextRequest) {
+  try {
+    return await handle(req)
+  } catch (e) {
+    console.error('Ticket Ozon :', e)
+    return NextResponse.json({ error: e instanceof Error ? e.message : 'Erreur serveur' }, { status: 500 })
+  }
+}
+
+async function handle(req: NextRequest) {
   const ctx = await requireAdmin()
   if (!ctx) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
   if (!ozonReady()) return NextResponse.json({ error: 'Ajoutez OZON_CUSTOMER_ID et OZON_API_KEY dans .env.local' }, { status: 400 })
