@@ -83,11 +83,11 @@ export default function AppShell({ name, email, children }: { name: string; emai
 
   return (
     <div className="nv-app">
-      <aside className="nv-sidebar" data-open={drawer} data-collapsed={collapsed} data-ready={ready} aria-label="Navigation principale">
-        <div className="nv-side-head">
-          <Link href="/" aria-label="Nova Store, tableau de bord" className="nv-brand">
-            <img src="/logo-full.png" alt="" className="nv-brand-full" />
-            <img src="/logo.png" alt="" className="nv-brand-mark" />
+      <aside className="nv-sidebar" data-open={drawer} data-collapsed={collapsed} data-ready={ready} aria-label="Navigation principale" style={{ display: 'flex', flexDirection: 'column' }}>
+        <div className="nv-side-head" style={{ display: 'flex', alignItems: 'center' }}>
+          <Link href="/" aria-label="Nova Store, tableau de bord" className="nv-brand" style={{ position: 'relative', display: 'block', flex: '1 1 0%', minWidth: 0, height: 44, overflow: 'hidden' }}>
+            <img src="/logo-full.png" alt="" className="nv-brand-full" width={160} height={27} style={{ position: 'absolute', left: 0, top: '50%', transform: 'translateY(-50%)', width: 160, height: 'auto' }} />
+            <img src="/logo.png" alt="" className="nv-brand-mark" width={36} height={36} style={{ position: 'absolute', left: 0, top: '50%', transform: 'translateY(-50%)', width: 36, height: 36, opacity: 0, borderRadius: 10 }} />
           </Link>
           <button type="button" className="nv-icon-btn nv-only-mobile" style={{ marginLeft: 'auto' }} onClick={() => setDrawer(false)} aria-label="Fermer le menu"><X size={18} /></button>
           <button type="button" className="nv-icon-btn nv-collapse-btn" onClick={toggle} aria-expanded={!collapsed} aria-controls="nv-nav"
@@ -96,7 +96,7 @@ export default function AppShell({ name, email, children }: { name: string; emai
           </button>
         </div>
 
-        <nav id="nv-nav" className="nv-navwrap">
+        <nav id="nv-nav" className="nv-navwrap" style={{ flex: 1, minHeight: 0 }}>
           <ul ref={navRef} style={{ position: 'relative', listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: '4px' }}>
             {pill && <li aria-hidden className="nv-nav-pill" style={{ transform: `translateY(${pill.top}px)`, height: pill.height }} />}
             {NAV.map(({ href, label, icon: Icon }) => {
@@ -104,7 +104,7 @@ export default function AppShell({ name, email, children }: { name: string; emai
               return (
                 <li key={href} style={{ position: 'relative' }}>
                   <Link href={href} className="nv-nav" aria-current={active ? 'page' : undefined} aria-label={collapsed ? label : undefined} data-tip={collapsed ? label : undefined}>
-                    <Icon className="nv-nav-icon" /> <span className="nv-nav-label">{label}</span>
+                    <Icon className="nv-nav-icon" width={18} height={18} /> <span className="nv-nav-label">{label}</span>
                   </Link>
                 </li>
               )
