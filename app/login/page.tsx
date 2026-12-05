@@ -1,9 +1,11 @@
 'use client'
 
 import { useState } from 'react'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
+import { Loader2 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
-import { LogIn } from 'lucide-react'
+import AuthShell, { authError } from '@/components/AuthShell'
 
 export default function LoginPage() {
   const [email, setEmail] = useState('')
@@ -13,118 +15,43 @@ export default function LoginPage() {
   const router = useRouter()
   const supabase = createClient()
 
-  const handleLogin = async () => {
+  const handleLogin = async (e: React.FormEvent) => {
+    e.preventDefault()
     setError('')
-
-    if (!email || !password) {
-      setError('Please fill in all fields')
-      return
-    }
-
+    if (!email || !password) return setError('Renseignez votre e-mail et votre mot de passe.')
     setLoading(true)
-
-    const { error } = await supabase.auth.signInWithPassword({
-      email,
-      password,
-    })
-
-    if (error) {
-      setError(error.message)
-      setLoading(false)
-      return
-    }
-
+    const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password })
+    if (error) { setError(authError(error.message)); setLoading(false); return }
     router.push('/')
     router.refresh()
   }
 
-  // Allow login with Enter key
-  const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === 'Enter') handleLogin()
-  }
-
   return (
-    <div
-      className="flex items-center justify-center min-h-screen"
-      style={{ background: "radial-gradient(125% 125% at 50% 101%, rgba(216,203,179,0.55) 0%, rgba(30,30,28,1) 60%)" }}
+    <AuthShell
+      title="Connexion"
+      subtitle="Accédez à l’assistant de la boutique."
+      footer={<>Pas encore de compte ? <Link href="/register" style={{ color: 'var(--nv-sand)', fontWeight: 500 }}>Créer un compte</Link></>}
     >
-      <div className="w-full max-w-md p-8 rounded-2xl bg-black/30 border border-white/10 backdrop-blur-sm">
-
-        {/* Title */}
-        <img src="/logo-full.png" alt="Nova Store Assistant" className="w-64 h-auto mx-auto mb-6" />
-        <h1 className="text-white text-2xl font-medium text-center mb-2 flex items-center justify-center gap-2">
-          <LogIn className="w-6 h-6 text-[#D8CBB3]" /> Welcome Back
-        </h1>
-        <p className="text-white/50 text-sm text-center mb-8">
-          Login to continue
-        </p>
-
-        <div className="space-y-4">
-
-          {/* Email */}
-          <div>
-            <label className="text-white/70 text-sm mb-1 block">
-              Email
-            </label>
-            <input
-              type="email"
-              value={email}
-              onChange={e => setEmail(e.target.value)}
-              onKeyDown={handleKeyDown}
-              placeholder="you@example.com"
-              className="w-full px-4 py-3 rounded-xl bg-white/10 border border-white/20 text-white placeholder:text-white/40 focus:outline-none focus:border-[#D8CBB3] transition-colors"
-            />
-          </div>
-
-          {/* Password */}
-          <div>
-            <label className="text-white/70 text-sm mb-1 block">
-              Password
-            </label>
-            <input
-              type="password"
-              value={password}
-              onChange={e => setPassword(e.target.value)}
-              onKeyDown={handleKeyDown}
-              placeholder="••••••••"
-              className="w-full px-4 py-3 rounded-xl bg-white/10 border border-white/20 text-white placeholder:text-white/40 focus:outline-none focus:border-[#D8CBB3] transition-colors"
-            />
-          </div>
-
-          {/* Error message */}
-          {error && (
-            <div className="px-4 py-3 rounded-xl bg-red-500/20 border border-red-500/30">
-              <p className="text-red-400 text-sm text-center">{error}</p>
-            </div>
-          )}
-
-          {/* Login button */}
-          <button
-            onClick={handleLogin}
-            disabled={loading}
-            className="w-full py-3 rounded-xl bg-[#D8CBB3] hover:bg-[#C9B99C] text-[#1E1E1C] font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            {loading ? 'Logging in...' : 'Login'}
-          </button>
-
-          {/* Divider */}
-          <div className="flex items-center gap-3">
-            <div className="flex-1 h-px bg-white/10" />
-            <span className="text-white/30 text-xs">or</span>
-            <div className="flex-1 h-px bg-white/10" />
-          </div>
-
-          {/* Register link */}
-          <p className="text-white/50 text-sm text-center">
-            Don't have an account?{' '}
-            <a href="/register" className="text-[#D8CBB3] hover:text-[#EAE1CF] transition-colors">
-              Register
-            </a>
-          </p>
-
+      <form onSubmit={handleLogin} noValidate style={{ display: 'grid', gap: '16px' }}>
+        <div>
+          <label htmlFor="email" className="nv-label">E-mail</label>
+          <input id="email" type="email" autoComplete="email" className="nv-field" value={email}
+            onChange={e => setEmail(e.target.value)} placeholder="vous@exemple.ma" aria-invalid={!!error} />
         </div>
-      </div>
-    </div>
+        <div>
+          <label htmlFor="password" className="nv-label">Mot de passe</label>
+          <input id="password" type="password" autoComplete="current-password" className="nv-field" value={password}
+            onChange={e => setPassword(e.target.value)} aria-invalid={!!error} />
+        </div>
+        {error && (
+          <p role="alert" style={{ margin: 0, padding: '10px 12px', borderRadius: '10px', fontSize: '13.5px', background: 'rgba(240,138,128,0.1)', border: '1px solid rgba(240,138,128,0.3)', color: 'var(--nv-danger)' }}>
+            {error}
+          </p>
+        )}
+        <button type="submit" disabled={loading} className="nv-btn nv-btn-primary" style={{ height: '44px', marginTop: '4px' }}>
+          {loading ? <><Loader2 size={16} className="animate-spin" /> Connexion…</> : 'Se connecter'}
+        </button>
+      </form>
+    </AuthShell>
   )
 }
-
