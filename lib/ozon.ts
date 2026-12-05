@@ -113,30 +113,15 @@ export function ozonError(data: unknown): string | null {
 export async function createDeliveryNote(trackingNumbers: string[]): Promise<{ ok: true; ref: string } | { ok: false; error: string; ref?: string }> {
   const codes = [...new Set(trackingNumbers.map(t => t.trim()).filter(Boolean))]
   if (!codes.length) return { ok: false, error: 'Aucun numéro de suivi' }
-  // Le nom du champ attendu par Ozon n'est pas documenté : on essaie les formats courants,
-  // un format refusé (« ajouter au moins 1 colis ») ne crée rien chez Ozon.
-  const formats: [string, string][][] = [
-    codes.map((c, i) => [`Codes[${i}]`, c]),
-    codes.map(c => ['Codes[]', c]),
-    codes.map((c, i) => [`codes[${i}]`, c]),
-    codes.map(c => ['tracking-number[]', c]),
-    codes.map((c, i) => [`tracking-number[${i}]`, c]),
-    codes.map(c => ['tracking-number', c]),
-    codes.map(c => ['parcels[]', c]),
-    [['Codes', codes.join(',')]],
-    [['Codes', JSON.stringify(codes)]],
-    [['parcels', JSON.stringify(codes)]],
-  ]
-  let created: Result | null = null
-  for (const fields of formats) {
-    created = await post('add-delivery-note', fields)
-    if (!created.ok) return { ok: false, error: created.error }
-    const err = ozonError(created.data)
-    if (!err) { console.log(`Ozon add-delivery-note : format accepté → ${fields[0][0]}`); break }
-    if (!/au moins 1 colis/i.test(err)) return { ok: false, error: `Ozon : ${err}` }
-    created = null
+  const created = await post('add-delivery-note', codes.map((c, i) => [`Codes[${i}]`, c] as [string, string]))
+  if (!created.ok) return { ok: false, error: created.error }
+  const err = ozonError(created.data)
+  if (err) {
+    // Diagnostic : état du colis chez Ozon (aide à comprendre le refus)
+    const info = await parcelInfo(codes[0])
+    if (info.ok) console.log('Ozon parcel-info :', JSON.stringify(info.data).slice(0, 800))
+    return { ok: false, error: `Ozon : ${err}` }
   }
-  if (!created || !created.ok) return { ok: false, error: 'Ozon n’accepte aucun des formats essayés pour la liste des colis' }
   const ref = findKey(created.data, /^ref$/i)
   if (!ref) return { ok: false, error: 'Ozon n’a pas renvoyé de référence de bon' }
 
