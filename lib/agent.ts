@@ -3,6 +3,7 @@ import { tool } from 'ai'
 import { z } from 'zod'
 import { ORDER_STATUS } from '@/lib/orders'
 import { sendOrderConfirmation } from '@/lib/whatsapp'
+import { compactTracking, ozonReady, trackParcel } from '@/lib/ozon'
 
 /**
  * Agent de la boutique : outils que le modèle peut appeler pendant la conversation
@@ -66,7 +67,16 @@ export function agentTools(admin: SupabaseClient, source: 'chat' | 'widget' | 'w
         const { data, error } = await q
         if (error) return { erreur: 'Service des commandes indisponible.' }
         if (!data?.length) return { erreur: 'Aucune commande trouvée pour ces informations.' }
-        return { commandes: (data as OrderRow[]).map(summary) }
+        const commandes = await Promise.all((data as OrderRow[]).map(async o => {
+          const base = summary(o)
+          // Suivi en direct chez Ozon Express quand le colis est expédié
+          if (o.tracking_number && ozonReady() && ['expediee'].includes(o.status)) {
+            const t = await trackParcel(o.tracking_number)
+            if (t.ok) return { ...base, suivi_transporteur: compactTracking(t.data) }
+          }
+          return base
+        }))
+        return { commandes }
       },
     }),
 
@@ -147,7 +157,7 @@ async function setStatus(admin: SupabaseClient, telephone: string, numero: strin
 export const AGENT_INSTRUCTIONS = `
 ## Commandes (outils)
 Tu peux agir sur les commandes avec des outils :
-- suivre_commande : pour « où est ma commande », demande le numéro de téléphone (et le numéro de commande s'il l'a), puis donne le statut, le numéro de suivi s'il existe et le délai de la zone.
+- suivre_commande : pour « où est ma commande », demande le numéro de téléphone (et le numéro de commande s'il l'a), puis donne le statut, le numéro de suivi s'il existe et le délai de la zone. Si le résultat contient suivi_transporteur (données Ozon Express), résume le dernier état du colis en une phrase.
 - creer_commande : quand le client veut commander. Collecte une par une les informations manquantes : produit(s) du catalogue (référence), quantité, couleur et taille si le produit en a, nom complet, téléphone, ville, adresse. Calcule le total (livraison gratuite dès 400 DH, sinon 20 DH Casablanca, 30 DH Rabat/Mohammedia/Marrakech/Tanger/Fès/Agadir, 35 DH ailleurs). Affiche un récapitulatif clair et demande « Je confirme ? ». N'appelle l'outil qu'après un oui explicite. Donne ensuite le numéro de commande.
 - confirmer_commande / annuler_commande : seulement à la demande du client, avec son téléphone et son numéro de commande.
 Règles :

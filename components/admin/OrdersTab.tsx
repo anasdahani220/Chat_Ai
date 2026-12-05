@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { CheckCheck, ExternalLink, MapPin, MessageCircle, Package, Phone, RefreshCw } from 'lucide-react'
+import { CheckCheck, ExternalLink, Truck, MapPin, MessageCircle, Package, Phone, RefreshCw } from 'lucide-react'
 import { notify } from '@/lib/toast'
 import { ORDER_STATUS } from '@/lib/orders'
 import { BORDER, CHARCOAL, Card, MUTED, SAND, ghostButton, inputStyle } from './ui'
@@ -9,7 +9,7 @@ import { BORDER, CHARCOAL, Card, MUTED, SAND, ghostButton, inputStyle } from './
 type Item = { ref: string; name: string; qty: number; price: number; color?: string; size?: string }
 type Order = {
   id: string; number: string; customer_name: string; phone: string; city: string; address: string; items: Item[]
-  subtotal: number; shipping: number; total: number; status: string; tracking_number: string; source: string; created_at: string; whatsapp_sent_at?: string | null
+  subtotal: number; shipping: number; total: number; status: string; tracking_number: string; source: string; created_at: string; whatsapp_sent_at?: string | null; carrier_city_id?: number | null
 }
 
 const STATUS_COLORS: Record<string, string> = {
@@ -55,6 +55,19 @@ export default function OrdersTab() {
     if (!r.ok) return notify.error((await r.json()).error || 'Envoi impossible')
     setOrders(list => list?.map(x => x.id === o.id ? { ...x, whatsapp_sent_at: new Date().toISOString() } : x) ?? null)
     notify.success(`Confirmation envoyée sur WhatsApp à ${o.customer_name}`)
+  }
+
+  const [cityIds, setCityIds] = useState<Record<string, string>>({})
+  const ship = async (o: Order) => {
+    const cityId = cityIds[o.id] ?? (o.carrier_city_id ? String(o.carrier_city_id) : '')
+    if (!cityId) return notify.error('Indiquez l’ID de la ville Ozon Express')
+    setSending(o.id)
+    const r = await fetch('/api/admin/orders/ship', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: o.id, cityId }) })
+    const data = await r.json()
+    setSending('')
+    if (!r.ok) return notify.error(data.error || 'Expédition impossible')
+    setOrders(list => list?.map(x => x.id === o.id ? { ...x, status: 'expediee', tracking_number: data.tracking_number } : x) ?? null)
+    notify.success(`${o.number} expédiée : suivi ${data.tracking_number}`)
   }
 
   const counts = (orders ?? []).reduce<Record<string, number>>((acc, o) => ({ ...acc, [o.status]: (acc[o.status] ?? 0) + 1 }), {})
@@ -116,6 +129,17 @@ export default function OrdersTab() {
             </select>
             <input defaultValue={o.tracking_number} placeholder="N° de suivi" style={{ ...inputStyle, padding: '8px 10px', fontSize: '13px' }}
               onBlur={e => { if (e.target.value.trim() !== o.tracking_number) update(o, { tracking_number: e.target.value.trim() }) }} />
+            {o.status === 'confirmee' && !o.tracking_number && (
+              <div style={{ display: 'flex', gap: '6px' }}>
+                <input value={cityIds[o.id] ?? (o.carrier_city_id ? String(o.carrier_city_id) : '')} inputMode="numeric"
+                  onChange={e => setCityIds(m => ({ ...m, [o.id]: e.target.value.replace(/\D/g, '') }))}
+                  placeholder="ID ville" title="ID de la ville dans votre espace Ozon Express"
+                  style={{ ...inputStyle, padding: '8px 10px', fontSize: '13px', width: '82px' }} />
+                <button onClick={() => ship(o)} disabled={sending === o.id} style={{ ...ghostButton, flex: 1, justifyContent: 'center', padding: '8px 10px' }}>
+                  <Truck size={14} /> {sending === o.id ? 'Envoi…' : 'Expédier (Ozon)'}
+                </button>
+              </div>
+            )}
             {o.status === 'en_attente' && (
               <>
                 <button onClick={() => sendWhatsapp(o)} disabled={sending === o.id} style={{ ...ghostButton, justifyContent: 'center', padding: '8px 10px' }}>
