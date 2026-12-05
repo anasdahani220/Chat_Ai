@@ -1,11 +1,11 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import {
   BookOpen, ChevronsUpDown, FlaskConical, LayoutDashboard, LogOut, Menu, MessagesSquare, Package,
-  Radio, ShoppingBag, SlidersHorizontal, UserRound, X,
+  PanelLeftClose, PanelLeftOpen, Radio, ShoppingBag, SlidersHorizontal, UserRound, X,
 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 
@@ -28,9 +28,43 @@ export default function AppShell({ name, email, children }: { name: string; emai
   const router = useRouter()
   const [menuOpen, setMenuOpen] = useState(false)
   const [drawer, setDrawer] = useState(false)
+  const [collapsed, setCollapsed] = useState(false)
+  const [ready, setReady] = useState(false)
   const menuRef = useRef<HTMLDivElement>(null)
+  const navRef = useRef<HTMLUListElement>(null)
+  const [pill, setPill] = useState<{ top: number; height: number } | null>(null)
+
+  // Préférence mémorisée (confort par navigateur) ; transitions activées après le premier rendu
+  useEffect(() => {
+    try { if (localStorage.getItem('nv-sidebar') === 'collapsed') setCollapsed(true) } catch { /* stockage indisponible */ } // eslint-disable-line react-hooks/set-state-in-effect
+    requestAnimationFrame(() => setReady(true))
+  }, [])
+  const toggle = () => setCollapsed(c => {
+    try { localStorage.setItem('nv-sidebar', c ? 'open' : 'collapsed') } catch { /* stockage indisponible */ }
+    return !c
+  })
+
+  // Raccourci Ctrl+B (⌘+B) pour replier / déplier
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'b' && !(e.target as HTMLElement)?.closest('input, textarea, [contenteditable]')) { e.preventDefault(); toggle() }
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [])
 
   useEffect(() => { setDrawer(false); setMenuOpen(false) }, [pathname]) // eslint-disable-line react-hooks/set-state-in-effect
+
+  // Repère de la page active : il glisse d'un lien à l'autre
+  useLayoutEffect(() => {
+    const place = () => {
+      const el = navRef.current?.querySelector<HTMLElement>('[aria-current="page"]')?.closest('li')
+      setPill(el ? { top: el.offsetTop, height: el.offsetHeight } : null)
+    }
+    place()
+    const t = setTimeout(place, 300) // après l'animation de largeur
+    return () => clearTimeout(t)
+  }, [pathname, collapsed])
 
   useEffect(() => {
     if (!menuOpen) return
@@ -49,20 +83,28 @@ export default function AppShell({ name, email, children }: { name: string; emai
 
   return (
     <div className="nv-app">
-      <aside className="nv-sidebar" data-open={drawer} aria-label="Navigation principale">
-        <div style={{ display: 'flex', alignItems: 'center', padding: '20px 20px 18px' }}>
-          <Link href="/" aria-label="Tableau de bord"><img src="/logo-full.png" alt="Nova Store" style={{ width: '168px', height: 'auto', display: 'block' }} /></Link>
+      <aside className="nv-sidebar" data-open={drawer} data-collapsed={collapsed} data-ready={ready} aria-label="Navigation principale" style={{ display: 'flex', flexDirection: 'column' }}>
+        <div className="nv-side-head" style={{ display: 'flex', alignItems: 'center' }}>
+          <Link href="/" aria-label="Nova Store, tableau de bord" className="nv-brand" style={{ position: 'relative', display: 'block', flex: '1 1 0%', minWidth: 0, height: 44, overflow: 'hidden' }}>
+            <img src="/logo-full.png" alt="" className="nv-brand-full" width={160} height={27} style={{ position: 'absolute', left: 0, top: '50%', transform: 'translateY(-50%)', width: 160, height: 'auto' }} />
+            <img src="/logo.png" alt="" className="nv-brand-mark" width={36} height={36} style={{ position: 'absolute', left: 0, top: '50%', transform: 'translateY(-50%)', width: 36, height: 36, opacity: 0, borderRadius: 10 }} />
+          </Link>
           <button type="button" className="nv-icon-btn nv-only-mobile" style={{ marginLeft: 'auto' }} onClick={() => setDrawer(false)} aria-label="Fermer le menu"><X size={18} /></button>
+          <button type="button" className="nv-icon-btn nv-collapse-btn" onClick={toggle} aria-expanded={!collapsed} aria-controls="nv-nav"
+            aria-label={collapsed ? 'Déplier la barre latérale' : 'Replier la barre latérale'} data-tip={collapsed ? 'Déplier (Ctrl+B)' : undefined} title={collapsed ? undefined : 'Replier (Ctrl+B)'}>
+            {collapsed ? <PanelLeftOpen size={20} /> : <PanelLeftClose size={18} />}
+          </button>
         </div>
 
-        <nav style={{ flex: 1, overflowY: 'auto', padding: '0 12px' }}>
-          <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: '2px' }}>
+        <nav id="nv-nav" className="nv-navwrap" style={{ flex: 1, minHeight: 0 }}>
+          <ul ref={navRef} style={{ position: 'relative', listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: '4px' }}>
+            {pill && <li aria-hidden className="nv-nav-pill" style={{ transform: `translateY(${pill.top}px)`, height: pill.height }} />}
             {NAV.map(({ href, label, icon: Icon }) => {
               const active = isActive(pathname, href)
               return (
-                <li key={href}>
-                  <Link href={href} className="nv-nav" aria-current={active ? 'page' : undefined}>
-                    <Icon size={17} /> {label}
+                <li key={href} style={{ position: 'relative' }}>
+                  <Link href={href} className="nv-nav" aria-current={active ? 'page' : undefined} aria-label={collapsed ? label : undefined} data-tip={collapsed ? label : undefined}>
+                    <Icon className="nv-nav-icon" width={18} height={18} /> <span className="nv-nav-label">{label}</span>
                   </Link>
                 </li>
               )
@@ -72,18 +114,19 @@ export default function AppShell({ name, email, children }: { name: string; emai
 
         <div ref={menuRef} style={{ position: 'relative', padding: '10px 12px', borderTop: '1px solid var(--nv-line)' }}>
           {menuOpen && (
-            <div className="nv-menu" role="menu" style={{ position: 'absolute', left: '12px', right: '12px', bottom: 'calc(100% - 4px)', zIndex: 50 }}>
+            <div className="nv-menu nv-account-menu" role="menu">
               <Link href="/profil" role="menuitem" className="nv-menu-item"><UserRound size={15} style={{ color: 'var(--nv-sand)' }} /> Profil</Link>
               <button type="button" role="menuitem" className="nv-menu-item" data-tone="danger" onClick={logout}><LogOut size={15} /> Se déconnecter</button>
             </div>
           )}
-          <button type="button" className="nv-account" onClick={() => setMenuOpen(o => !o)} aria-haspopup="menu" aria-expanded={menuOpen} data-open={menuOpen}>
+          <button type="button" className="nv-account" onClick={() => setMenuOpen(o => !o)} aria-haspopup="menu" aria-expanded={menuOpen} data-open={menuOpen}
+            aria-label={collapsed ? `Compte : ${name || email}` : undefined} data-tip={collapsed && !menuOpen ? (name || email) : undefined}>
             <span aria-hidden className="nv-avatar">{initial}</span>
-            <span style={{ flex: 1, minWidth: 0, display: 'grid', textAlign: 'left' }}>
+            <span className="nv-nav-label" style={{ flex: 1, minWidth: 0, display: 'grid', textAlign: 'left' }}>
               <span style={{ fontSize: '13px', fontWeight: 500, color: 'var(--nv-text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{name || 'Mon compte'}</span>
               <span style={{ fontSize: '12px', color: 'var(--nv-text-3)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{email}</span>
             </span>
-            <ChevronsUpDown size={15} style={{ color: 'var(--nv-text-3)', flexShrink: 0 }} />
+            <ChevronsUpDown size={15} className="nv-nav-label" style={{ color: 'var(--nv-text-3)', flexShrink: 0 }} />
           </button>
         </div>
       </aside>
@@ -94,7 +137,7 @@ export default function AppShell({ name, email, children }: { name: string; emai
           <button type="button" className="nv-icon-btn" onClick={() => setDrawer(true)} aria-label="Ouvrir le menu" aria-expanded={drawer}><Menu size={18} /></button>
           <img src="/logo-full.png" alt="Nova Store" style={{ height: '22px', width: 'auto' }} />
         </div>
-        {children}
+        <div key={pathname.split('/').slice(0, 2).join('/')} className="nv-route">{children}</div>
       </div>
     </div>
   )
