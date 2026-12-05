@@ -11,12 +11,12 @@ export const ozonReady = () => !!(process.env.OZON_CUSTOMER_ID && process.env.OZ
 
 type Result = { ok: true; data: unknown } | { ok: false; error: string }
 
-async function post(endpoint: string, fields: Record<string, string>): Promise<Result> {
+async function post(endpoint: string, fields: Record<string, string> | [string, string][]): Promise<Result> {
   if (!ozonReady()) return { ok: false, error: 'Ozon Express non configuré (.env.local)' }
   const id = encodeURIComponent(process.env.OZON_CUSTOMER_ID!.trim())
   const key = encodeURIComponent(process.env.OZON_API_KEY!.trim())
   const form = new FormData()
-  for (const [k, v] of Object.entries(fields)) form.append(k, v)
+  for (const [k, v] of Array.isArray(fields) ? fields : Object.entries(fields)) form.append(k, v)
   try {
     const res = await fetch(`${BASE}/customers/${id}/${key}/${endpoint}`, { method: 'POST', body: form, signal: AbortSignal.timeout(20000) })
     const text = await res.text()
@@ -113,12 +113,30 @@ export function ozonError(data: unknown): string | null {
 export async function createDeliveryNote(trackingNumbers: string[]): Promise<{ ok: true; ref: string } | { ok: false; error: string; ref?: string }> {
   const codes = [...new Set(trackingNumbers.map(t => t.trim()).filter(Boolean))]
   if (!codes.length) return { ok: false, error: 'Aucun numéro de suivi' }
-  const fields: Record<string, string> = {}
-  codes.forEach((c, i) => { fields[`Codes[${i}]`] = c })
-  const created = await post('add-delivery-note', fields)
-  if (!created.ok) return { ok: false, error: created.error }
-  const err = ozonError(created.data)
-  if (err) return { ok: false, error: `Ozon : ${err}` }
+  // Le nom du champ attendu par Ozon n'est pas documenté : on essaie les formats courants,
+  // un format refusé (« ajouter au moins 1 colis ») ne crée rien chez Ozon.
+  const formats: [string, string][][] = [
+    codes.map((c, i) => [`Codes[${i}]`, c]),
+    codes.map(c => ['Codes[]', c]),
+    codes.map((c, i) => [`codes[${i}]`, c]),
+    codes.map(c => ['tracking-number[]', c]),
+    codes.map((c, i) => [`tracking-number[${i}]`, c]),
+    codes.map(c => ['tracking-number', c]),
+    codes.map(c => ['parcels[]', c]),
+    [['Codes', codes.join(',')]],
+    [['Codes', JSON.stringify(codes)]],
+    [['parcels', JSON.stringify(codes)]],
+  ]
+  let created: Result | null = null
+  for (const fields of formats) {
+    created = await post('add-delivery-note', fields)
+    if (!created.ok) return { ok: false, error: created.error }
+    const err = ozonError(created.data)
+    if (!err) { console.log(`Ozon add-delivery-note : format accepté → ${fields[0][0]}`); break }
+    if (!/au moins 1 colis/i.test(err)) return { ok: false, error: `Ozon : ${err}` }
+    created = null
+  }
+  if (!created || !created.ok) return { ok: false, error: 'Ozon n’accepte aucun des formats essayés pour la liste des colis' }
   const ref = findKey(created.data, /^ref$/i)
   if (!ref) return { ok: false, error: 'Ozon n’a pas renvoyé de référence de bon' }
 
