@@ -8,7 +8,7 @@ const normalize = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-�
 
 /** Paramètres de la boutique (valeurs par défaut si la table n'existe pas encore) */
 export async function loadSettings(supabase: SupabaseClient): Promise<ShopSettings> {
-  const { data } = await supabase.from('shop_settings').select('shop_name, whatsapp, opening_hours, extra_instructions').eq('id', 1).maybeSingle()
+  const { data } = await supabase.from('shop_settings').select('*').eq('id', 1).maybeSingle()
   return { ...DEFAULT_SETTINGS, ...(data || {}) }
 }
 

@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { requireAdmin } from '@/lib/supabase/admin'
+import { isRefusal, type ShopSettings } from '@/lib/prompt'
 
-const REFUSAL = /je n'ai pas cette information/i
 
 type Msg = { id: string; session_id: string; role: string; content: string; created_at: string; feedback: number | null; resolved_at?: string | null }
 
@@ -9,6 +9,8 @@ export async function GET() {
   const ctx = await requireAdmin()
   if (!ctx) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
   const db = ctx.admin
+  const { data: shop } = await db.from('shop_settings').select('*').eq('id', 1).maybeSingle()
+  const refused = (content: string) => isRefusal(content, shop as ShopSettings | null)
 
   const count = async (table: string, filter?: (q: any) => any) => { // eslint-disable-line @typescript-eslint/no-explicit-any
     let q = db.from(table).select('*', { count: 'exact', head: true })
@@ -62,7 +64,7 @@ export async function GET() {
   }
   const assistants = recent.filter(m => m.role === 'assistant').reverse()
   const open = (m: Msg) => !m.resolved_at
-  const unanswered = assistants.filter(m => REFUSAL.test(m.content) && open(m)).slice(0, 20)
+  const unanswered = assistants.filter(m => refused(m.content) && open(m)).slice(0, 20)
     .map(m => ({ id: m.id, question: questionBefore(m), date: m.created_at }))
   const disliked = assistants.filter(m => m.feedback === -1 && open(m)).slice(0, 20)
     .map(m => ({ id: m.id, question: questionBefore(m), answer: m.content.slice(0, 4000), date: m.created_at }))
@@ -72,7 +74,7 @@ export async function GET() {
     totals: {
       users, conversations, questions, answers, likes, dislikes, widgetQuestions,
       satisfaction: rated ? Math.round((100 * likes) / rated) : null,
-      unansweredRecent: recent.filter(m => m.role === 'assistant' && REFUSAL.test(m.content)).length,
+      unansweredRecent: recent.filter(m => m.role === 'assistant' && refused(m.content)).length,
     },
     perDay, unanswered, disliked,
   })

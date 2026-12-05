@@ -20,6 +20,7 @@ export type ShopSettings = {
   whatsapp: string
   opening_hours: string
   extra_instructions: string
+  refusal_message?: string
 }
 
 export type Product = {
@@ -39,10 +40,24 @@ export const DEFAULT_SETTINGS: ShopSettings = {
   extra_instructions: '',
 }
 
-/** Message affiché quand l'information est absente */
+/** Modèle par défaut du message « information absente » ({whatsapp} et {horaires} sont remplacés) */
+export const DEFAULT_REFUSAL = "Je n'ai pas cette information. Contactez notre service client {whatsapp} {horaires}."
+
+/** Message affiché quand l'information est absente (personnalisable par la boutique) */
 export function refusalMessage(s: ShopSettings): string {
-  const contact = s.whatsapp ? `sur WhatsApp au ${s.whatsapp}` : 'sur WhatsApp'
-  return `Je n'ai pas cette information. Contactez notre service client ${contact} ${s.opening_hours}.`
+  const template = s.refusal_message?.trim() || DEFAULT_REFUSAL
+  const whatsapp = s.whatsapp ? `sur WhatsApp au ${s.whatsapp}` : 'sur WhatsApp'
+  return template.replaceAll('{whatsapp}', whatsapp).replaceAll('{horaires}', s.opening_hours || '').replace(/\s+([.,])/g, '$1').replace(/\s*([!?;:])(?=\s|$)/g, '\u00a0$1').replace(/\s{2,}/g, ' ').trim()
+}
+
+const norm = (t: string) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim()
+
+/** La réponse de l'assistant est-elle le message « information absente » ? (statistiques, conversations) */
+export function isRefusal(content: string, s?: ShopSettings | null): boolean {
+  if (/je n'ai pas cette information/i.test(content)) return true
+  if (!s?.refusal_message?.trim()) return false
+  const start = norm(refusalMessage(s)).slice(0, 32)
+  return start.length >= 12 && norm(content).startsWith(start)
 }
 
 /** Catalogue au format texte, à insérer dans le contexte */
