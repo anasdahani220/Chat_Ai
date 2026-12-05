@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
 import { Inter } from 'next/font/google'
+import { cookies } from 'next/headers'
 import "./globals.css";
-import { Toaster } from 'sonner'
+import Providers from '@/components/Providers'
+import { THEME_SCRIPT } from '@/lib/theme'
 
 const inter = Inter({
   subsets: ["latin"],
   variable: '--font-inter'
 });
-
 
 export const metadata: Metadata = {
   title: "Nova Store Assistant",
@@ -17,22 +18,16 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
+export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  const lang = (await cookies()).get('nv-lang')?.value === 'en' ? 'en' : 'fr'
   return (
-    <html
-      lang="en"
-      className={inter.variable}
-    >
-      <body style={{fontFamily: "var(--font-inter), system-ui, sans-serif "}}>{children}
-        <Toaster
-          position="bottom-right"
-          theme="dark"
-          toastOptions={{ style: { background: 'rgba(30,30,28,0.98)', color: 'white', border: '1px solid rgba(216,203,179,0.25)' } }}
-        />
+    <html lang={lang} className={inter.variable} data-theme="dark" suppressHydrationWarning>
+      <head>
+        {/* Thème appliqué avant le premier affichage */}
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
+      <body style={{ fontFamily: "var(--font-inter), system-ui, sans-serif" }}>
+        <Providers lang={lang}>{children}</Providers>
       </body>
     </html>
   );

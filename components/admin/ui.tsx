@@ -1,8 +1,10 @@
 'use client'
+import { t } from '@/lib/i18n'
 
 // Valeurs partagées par l'administration : elles pointent vers les jetons de DESIGN.md (app/globals.css)
 export const CHARCOAL = '#1E1E1C'
-export const SAND = '#D8CBB3'
+export const SAND = 'var(--nv-sand)' // accent (bronze en thème clair)
+export const SAND_HEX = '#D8CBB3' // couleur de marque fixe (bulle du widget)
 export const MUTED = 'var(--nv-text-2)'
 export const BORDER = '1px solid var(--nv-line)'
 
@@ -66,7 +68,7 @@ export function LoadError({ message, onRetry }: { message: string; onRetry?: () 
     <div role="alert" style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '12px 14px', borderRadius: '12px',
       background: 'rgba(240,138,128,0.1)', border: '1px solid rgba(240,138,128,0.3)', color: 'var(--nv-danger)', fontSize: '13.5px' }}>
       <span style={{ flex: 1 }}>{message}</span>
-      {onRetry && <button type="button" onClick={onRetry} className="nv-btn nv-btn-soft" style={{ height: '32px', fontSize: '13px' }}>Réessayer</button>}
+      {onRetry && <button type="button" onClick={onRetry} className="nv-btn nv-btn-soft" style={{ height: '32px', fontSize: '13px' }}>{t("Réessayer")}</button>}
     </div>
   )
 }

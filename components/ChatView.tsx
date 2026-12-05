@@ -10,6 +10,7 @@ import { Message, Source } from '@/lib/types'
 import MessageFooter from '@/components/MessageFooter'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
+import { t } from '@/lib/i18n'
 
 interface ChatViewProps {
     sessionId?: string
@@ -35,7 +36,7 @@ const md = {
     li: ({ children }: { children?: React.ReactNode }) => <li style={{ margin: '3px 0', lineHeight: 1.6 }}>{children}</li>,
     strong: ({ children }: { children?: React.ReactNode }) => <strong style={{ fontWeight: 650, color: 'var(--nv-sand-hi)' }}>{children}</strong>,
     a: ({ children, href }: { children?: React.ReactNode; href?: string }) => <a href={href} target="_blank" rel="noreferrer" style={{ color: 'var(--nv-sand)', textDecoration: 'underline' }}>{children}</a>,
-    code: ({ children }: { children?: React.ReactNode }) => <code style={{ background: 'rgba(0,0,0,0.35)', padding: '1px 6px', borderRadius: '6px', fontSize: '13px', fontFamily: 'var(--font-geist-mono), ui-monospace, monospace', color: 'var(--nv-sand)' }}>{children}</code>,
+    code: ({ children }: { children?: React.ReactNode }) => <code style={{ background: 'var(--nv-code-bg)', padding: '1px 6px', borderRadius: '6px', fontSize: '13px', fontFamily: 'var(--font-geist-mono), ui-monospace, monospace', color: 'var(--nv-sand)' }}>{children}</code>,
     blockquote: ({ children }: { children?: React.ReactNode }) => <blockquote style={{ border: '1px solid var(--nv-line)', background: 'var(--nv-raise)', borderRadius: '10px', padding: '8px 12px', margin: '8px 0', color: 'var(--nv-text-2)' }}>{children}</blockquote>,
     table: ({ children }: { children?: React.ReactNode }) => <div style={{ overflowX: 'auto', margin: '8px 0' }}><table className="nv-num" style={{ borderCollapse: 'collapse', fontSize: '13px', width: '100%' }}>{children}</table></div>,
     th: ({ children }: { children?: React.ReactNode }) => <th style={{ textAlign: 'left', padding: '6px 10px', borderBottom: '1px solid var(--nv-line-strong)', color: 'var(--nv-text-2)', fontWeight: 600 }}>{children}</th>,
@@ -47,7 +48,7 @@ export default function ChatView({ sessionId }: ChatViewProps) {
     const [messages, setMessages] = useState<Message[]>([])
     const [isLoading, setIsLoading] = useState(false)
     const [loadingMessages, setLoadingMessages] = useState(false)
-    const [welcome, setWelcome] = useState('Comment puis-je vous aider ?')
+    const [welcome, setWelcome] = useState(t('Comment puis-je vous aider ?'))
     const messagesEndRef = useRef<HTMLDivElement>(null)
     const router = useRouter()
     const supabase = createClient()
@@ -190,7 +191,7 @@ export default function ChatView({ sessionId }: ChatViewProps) {
 
             // Flux vide : le modèle n'a rien renvoyé (clé, quota ou modèle invalide côté serveur)
             if (!assistantStarted) {
-                throw new Error('Réponse vide du modèle : voir le terminal du serveur (npm run dev)')
+                throw new Error(t('Réponse vide du modèle : voir le terminal du serveur (npm run dev)'))
             }
 
             await supabase
@@ -222,9 +223,9 @@ export default function ChatView({ sessionId }: ChatViewProps) {
         return (
             <>
                 <div style={{ flex: 1, overflowY: 'auto', padding: '28px 16px 12px' }} aria-live="polite" aria-busy={isLoading}>
-                    <div style={{ maxWidth: '720px', margin: '0 auto' }}>
+                    <div style={{ maxWidth: '720px', margin: t('0 auto') }}>
                         {loadingMessages && (
-                            <div style={{ display: 'grid', gap: '18px' }} aria-label="Chargement de la conversation">
+                            <div style={{ display: 'grid', gap: '18px' }} aria-label={t("Chargement de la conversation")}>
                                 {[70, 45, 60].map((w, i) => (
                                     <div key={i} style={{ height: '44px', width: `${w}%`, borderRadius: '14px', background: 'var(--nv-raise)', justifySelf: i % 2 ? 'end' : 'start' }} />
                                 ))}
@@ -242,8 +243,8 @@ export default function ChatView({ sessionId }: ChatViewProps) {
                                 </p>
                                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))', gap: '10px', width: '100%', maxWidth: '600px' }}>
                                     {SUGGESTIONS.map(({ icon: Icon, text }) => (
-                                        <button key={text} type="button" className="nv-suggestion" onClick={() => handleMessages(text)}>
-                                            <Icon size={16} /> {text}
+                                        <button key={text} type="button" className="nv-suggestion" onClick={() => handleMessages(t(text))}>
+                                            <Icon size={16} /> {t(text)}
                                         </button>
                                     ))}
                                 </div>
@@ -269,7 +270,7 @@ export default function ChatView({ sessionId }: ChatViewProps) {
                                             <div role="alert" style={{
                                                 padding: '10px 14px', borderRadius: '12px', fontSize: '14px',
                                                 background: 'rgba(240,138,128,0.1)', border: '1px solid rgba(240,138,128,0.3)', color: 'var(--nv-danger)',
-                                            }}>{ERROR_TEXT}</div>
+                                            }}>{t(ERROR_TEXT)}</div>
                                         ) : (
                                             <ReactMarkdown remarkPlugins={[remarkGfm]} components={md}>{msg.content}</ReactMarkdown>
                                         )}
@@ -286,7 +287,7 @@ export default function ChatView({ sessionId }: ChatViewProps) {
                             {isLoading && !lastIsStreamingAssistant && (
                                 <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
                                     {avatar}
-                                    <div className="nv-typing" style={{ display: 'flex', gap: '5px', padding: '8px 0' }} aria-label="L’assistant écrit">
+                                    <div className="nv-typing" style={{ display: 'flex', gap: '5px', padding: '8px 0' }} aria-label={t("L’assistant écrit")}>
                                         <span /><span /><span />
                                     </div>
                                 </div>
@@ -297,7 +298,7 @@ export default function ChatView({ sessionId }: ChatViewProps) {
                 </div>
 
                 <div style={{ flexShrink: 0, padding: '8px 16px 20px' }}>
-                    <div style={{ maxWidth: '720px', margin: '0 auto' }}>
+                    <div style={{ maxWidth: '720px', margin: t('0 auto') }}>
                         <Composer onSend={handleMessages} busy={isLoading} />
                         <p style={{ margin: '8px 0 0', textAlign: 'center', fontSize: '11.5px', color: 'var(--nv-text-3)' }}>
                             Réponses générées par IA à partir des documents de la boutique. Vérifiez les informations importantes.

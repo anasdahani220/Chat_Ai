@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { ArrowUp, Loader2, Mic, Square } from 'lucide-react'
 import { notify } from '@/lib/toast'
+import { t } from '@/lib/i18n'
 
 const MAX = 2000
 
@@ -11,7 +12,7 @@ const MAX = 2000
  * et message vocal (enregistré, transcrit par /api/transcribe puis envoyé).
  * Seules les actions réellement prises en charge par l'assistant sont proposées.
  */
-export default function Composer({ onSend, busy, placeholder = 'Posez votre question…' }: {
+export default function Composer({ onSend, busy, placeholder = t('Posez votre question…') }: {
   onSend: (text: string) => void
   busy: boolean
   placeholder?: string
@@ -35,8 +36,8 @@ export default function Composer({ onSend, busy, placeholder = 'Posez votre ques
 
   useEffect(() => {
     if (!recording) return
-    const t = setInterval(() => setSeconds(Math.floor((Date.now() - startedRef.current) / 1000)), 250)
-    return () => clearInterval(t)
+    const timer = setInterval(() => setSeconds(Math.floor((Date.now() - startedRef.current) / 1000)), 250)
+    return () => clearInterval(timer)
   }, [recording])
 
   const send = () => {
@@ -55,10 +56,10 @@ export default function Composer({ onSend, busy, placeholder = 'Posez votre ques
       chunksRef.current = []
       rec.ondataavailable = e => { if (e.data.size > 0) chunksRef.current.push(e.data) }
       rec.onstop = async () => {
-        stream.getTracks().forEach(t => t.stop())
+        stream.getTracks().forEach(track => track.stop())
         const duration = (Date.now() - startedRef.current) / 1000
         const blob = new Blob(chunksRef.current, { type: rec.mimeType })
-        if (duration < 1 || !blob.size) return notify.error('Message vocal trop court')
+        if (duration < 1 || !blob.size) return notify.error(t('Message vocal trop court'))
         await transcribe(blob)
       }
       rec.start()
@@ -67,7 +68,7 @@ export default function Composer({ onSend, busy, placeholder = 'Posez votre ques
       setSeconds(0)
       setRecording(true)
     } catch {
-      notify.error('Micro inaccessible : autorisez-le dans votre navigateur.')
+      notify.error(t('Micro inaccessible : autorisez-le dans votre navigateur.'))
     }
   }
 
@@ -87,9 +88,9 @@ export default function Composer({ onSend, busy, placeholder = 'Posez votre ques
       if (!res.ok) throw new Error(data.error || `Erreur ${res.status}`)
       const value = String(data.text ?? '').trim()
       if (value) onSend(value)
-      else notify.error('Aucune parole détectée')
+      else notify.error(t('Aucune parole détectée'))
     } catch (e) {
-      notify.error(`Transcription impossible : ${e instanceof Error ? e.message : 'erreur inconnue'}`)
+      notify.error(t('Transcription impossible : {e}', { e: e instanceof Error ? e.message : t('erreur inconnue') }))
     } finally {
       setTranscribing(false)
     }
@@ -101,7 +102,7 @@ export default function Composer({ onSend, busy, placeholder = 'Posez votre ques
     <form className="nv-composer" onSubmit={e => { e.preventDefault(); send() }}>
       {recording ? (
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minHeight: '36px', color: 'var(--nv-text-2)', fontSize: '14px' }} aria-live="polite">
-          <span className="nv-rec-dot" aria-hidden /> Enregistrement… <span className="nv-num">{mmss}</span>
+          <span className="nv-rec-dot" aria-hidden /> {t("Enregistrement…")} <span className="nv-num">{mmss}</span>
         </div>
       ) : (
         <textarea
@@ -114,28 +115,28 @@ export default function Composer({ onSend, busy, placeholder = 'Posez votre ques
           onKeyDown={e => {
             if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send() }
           }}
-          placeholder={transcribing ? 'Transcription du message vocal…' : placeholder}
-          aria-label="Votre message"
+          placeholder={transcribing ? t('Transcription du message vocal…') : placeholder}
+          aria-label={t("Votre message")}
         />
       )}
 
       <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
         <span className="nv-composer-hint" style={{ fontSize: '12px', color: 'var(--nv-text-3)' }}>
-          {text.length > MAX - 200 ? <span className="nv-num">{text.length}/{MAX}</span> : 'Entrée pour envoyer · Maj+Entrée pour aller à la ligne'}
+          {text.length > MAX - 200 ? <span className="nv-num">{text.length}/{MAX}</span> : t('Entrée pour envoyer · Maj+Entrée pour aller à la ligne')}
         </span>
         <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: '6px' }}>
           {recording ? (
-            <button type="button" className="nv-icon-btn" onClick={stopRecording} aria-label="Arrêter et envoyer le message vocal"
+            <button type="button" className="nv-icon-btn" onClick={stopRecording} aria-label={t("Arrêter et envoyer le message vocal")}
               style={{ color: 'var(--nv-danger)' }}>
               <Square size={16} fill="currentColor" />
             </button>
           ) : (
             <button type="button" className="nv-icon-btn" onClick={startRecording} disabled={busy || transcribing}
-              aria-label="Envoyer un message vocal" title="Message vocal">
+              aria-label={t("Envoyer un message vocal")} title={t("Message vocal")}>
               {transcribing ? <Loader2 size={18} className="animate-spin" /> : <Mic size={18} />}
             </button>
           )}
-          <button type="submit" className="nv-send" disabled={busy || recording || transcribing || !text.trim()} aria-label="Envoyer">
+          <button type="submit" className="nv-send" disabled={busy || recording || transcribing || !text.trim()} aria-label={t("Envoyer")}>
             {busy ? <Loader2 size={17} className="animate-spin" /> : <ArrowUp size={18} />}
           </button>
         </div>
