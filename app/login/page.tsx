@@ -1,10 +1,12 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { Loader2 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import AuthShell, { authError } from '@/components/AuthShell'
+import GoogleButton, { OrDivider } from '@/components/GoogleButton'
 
 export default function LoginPage() {
   const [email, setEmail] = useState('')
@@ -13,6 +15,16 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false)
   const router = useRouter()
   const supabase = createClient()
+
+  // Erreur renvoyée par /auth/callback (lien expiré, Google refusé…)
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search)
+    const google = params.get('error_description')
+    const e = params.get('erreur') || (google && (/exchange external code/i.test(google)
+      ? 'Google a refusé la connexion : vérifiez le Client ID et le Client secret dans Supabase › Providers › Google.'
+      : google))
+    if (e) setError(e) // eslint-disable-line react-hooks/set-state-in-effect
+  }, [])
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -29,8 +41,10 @@ export default function LoginPage() {
     <AuthShell
       title="Connexion"
       subtitle="Espace de gestion de l’assistant de la boutique."
-      footer={<>Accès réservé à l’équipe de la boutique.</>}
+      footer={<>Pas encore de compte ? <Link href="/register" style={{ color: 'var(--nv-sand)', fontWeight: 500 }}>Créer un compte</Link></>}
     >
+      <GoogleButton onError={setError} />
+      <OrDivider />
       <form onSubmit={handleLogin} noValidate style={{ display: 'grid', gap: '16px' }}>
         <div>
           <label htmlFor="email" className="nv-label">E-mail</label>
@@ -38,7 +52,12 @@ export default function LoginPage() {
             onChange={e => setEmail(e.target.value)} placeholder="vous@exemple.ma" aria-invalid={!!error} />
         </div>
         <div>
-          <label htmlFor="password" className="nv-label">Mot de passe</label>
+          <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: '8px' }}>
+            <label htmlFor="password" className="nv-label">Mot de passe</label>
+            <Link href={`/mot-de-passe-oublie${email ? `?email=${encodeURIComponent(email)}` : ''}`} style={{ fontSize: '12.5px', color: 'var(--nv-sand)', marginBottom: '6px' }}>
+              Mot de passe oublié ?
+            </Link>
+          </div>
           <input id="password" type="password" autoComplete="current-password" className="nv-field" value={password}
             onChange={e => setPassword(e.target.value)} aria-invalid={!!error} />
         </div>

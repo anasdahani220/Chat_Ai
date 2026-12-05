@@ -25,11 +25,17 @@ export async function proxy(request: NextRequest) {  // 👈 renamed to proxy
     }
   )
 
-  const { data: { user } } = await supabase.auth.getUser()
+  const { data: { user }, error: authError } = await supabase.auth.getUser()
+  // Session périmée dans le navigateur (jeton de rafraîchissement inconnu) : on efface les cookies Supabase
+  if (authError?.code === 'refresh_token_not_found') {
+    for (const c of request.cookies.getAll()) if (c.name.startsWith('sb-')) supabaseResponse.cookies.delete(c.name)
+  }
 
-  const isAuthPage =
-    request.nextUrl.pathname.startsWith('/login') ||
-    request.nextUrl.pathname.startsWith('/register')
+  const path = request.nextUrl.pathname
+  const isAuthPage = path.startsWith('/login') || path.startsWith('/register') || path.startsWith('/mot-de-passe-oublie')
+
+  // Retour de Google / du lien de réinitialisation : la session n'existe pas encore
+  if (path.startsWith('/auth/')) return supabaseResponse
 
   // Widget public (affiché sur le site de la boutique, sans compte)
   if (request.nextUrl.pathname.startsWith('/widget')) return supabaseResponse
