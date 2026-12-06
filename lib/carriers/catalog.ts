@@ -3,6 +3,7 @@
  * Ajouter un transporteur = une entrée ici + un adaptateur dans lib/carriers/server.ts.
  */
 import { OZON_CITIES } from '@/lib/ozon-cities'
+import { AMEEX_CITIES } from '@/lib/ameex-cities'
 
 export type CarrierField = { key: string; label: string; secret?: boolean; placeholder?: string; optional?: boolean; hint?: string }
 export type CarrierInfo = {
@@ -47,7 +48,7 @@ export const CARRIERS: CarrierInfo[] = [
     ],
     help: 'Ameex › Développeur / API.',
     features: { tracking: true, labels: true },
-    cities: 'api',
+    cities: 'static',
   },
   { id: 'forcelog', name: 'ForceLog', site: 'forcelog.ma', status: 'soon', fields: [], features: { tracking: true, labels: false }, cities: 'api' },
   { id: 'cathedis', name: 'Cathedis', site: 'cathedis.delivery', status: 'soon', fields: [], features: { tracking: true, labels: true }, cities: 'api' },
@@ -60,5 +61,6 @@ export const carrierName = (id: string) => carrierInfo(id)?.name ?? id
 /** Villes du transporteur : [identifiant, nom] (chaque transporteur a sa propre liste) */
 export function carrierCities(id: string): [string, string][] {
   if (id === 'ozon') return OZON_CITIES.map(([i, n]) => [String(i), n])
+  if (id === 'ameex') return AMEEX_CITIES
   return []
 }
