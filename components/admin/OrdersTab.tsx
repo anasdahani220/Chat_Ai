@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { CheckCheck, Copy, ExternalLink, Pencil, FileText, Printer, Truck, MapPin, MessageCircle, Package, Phone, RefreshCw } from 'lucide-react'
+import { Archive, ArchiveRestore, CheckCheck, Copy, ExternalLink, Pencil, FileText, Printer, Truck, MapPin, MessageCircle, Package, Phone, RefreshCw } from 'lucide-react'
 import { notify } from '@/lib/toast'
 import { ORDER_STATUS } from '@/lib/orders'
 import { guessOzonCity } from '@/lib/ozon-cities'
@@ -12,7 +12,7 @@ import { locale, t } from '@/lib/i18n'
 type Item = { ref: string; name: string; qty: number; price: number; color?: string; size?: string }
 type Order = {
   id: string; number: string; customer_name: string; phone: string; city: string; address: string; items: Item[]
-  subtotal: number; shipping: number; total: number; status: string; tracking_number: string; source: string; created_at: string; whatsapp_sent_at?: string | null; carrier_city_id?: number | null; delivery_note_ref?: string; carrier?: string
+  subtotal: number; shipping: number; total: number; status: string; tracking_number: string; source: string; created_at: string; whatsapp_sent_at?: string | null; carrier_city_id?: number | null; delivery_note_ref?: string; carrier?: string; archived_at?: string | null
 }
 
 const STATUS_COLORS: Record<string, string> = {
@@ -49,7 +49,7 @@ export default function OrdersTab() {
   const [error, setError] = useState('')
 
   useEffect(() => {
-    fetch(`/api/admin/orders${filter ? `?status=${filter}` : ''}`).then(async r => {
+    fetch(`/api/admin/orders${filter === 'archived' ? '?archived=1' : filter ? `?status=${filter}` : ''}`).then(async r => {
       const data = await r.json()
       if (!r.ok) { setError(data.error || 'Erreur'); setOrders([]); return }
       setError(''); setOrders(data.orders)
@@ -81,6 +81,22 @@ export default function OrdersTab() {
       setCarriers(ready.sort((a, b) => Number(b.isDefault) - Number(a.isDefault)).map(c => c.id))
     }).catch(() => setCarriers([]))
   }, [])
+  const FINAL = ['livree', 'annulee', 'retournee']
+  const archive = async (list: Order[], archived: boolean) => {
+    setSending(list.length === 1 ? list[0].id : 'archive')
+    const results = await Promise.all(list.map(o => fetch('/api/admin/orders', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: o.id, archived }) })
+      .then(async r => r.ok ? '' : ((await r.json().catch(() => ({}))).error || t('Erreur')))))
+    setSending('')
+    const failed = results.find(Boolean)
+    const done = list.filter((_, i) => !results[i])
+    if (done.length) {
+      setOrders(all => all?.filter(x => !done.some(o => o.id === x.id)) ?? null)
+      notify.success(archived
+        ? (done.length > 1 ? t('{n} commandes archivées', { n: done.length }) : t('{n} archivée', { n: done[0].number }))
+        : t('{n} restaurée', { n: done[0].number }))
+    }
+    if (failed) notify.error(failed)
+  }
   const [carrierFor, setCarrierFor] = useState<Record<string, string>>({})
   const [manual, setManual] = useState<Record<string, boolean>>({}) // saisie manuelle du n° de suivi
   const carrierOf = (o: Order) => carrierFor[o.id] ?? carriers?.[0] ?? ''
@@ -138,27 +154,34 @@ export default function OrdersTab() {
   const printable = (orders ?? []).filter(o => o.tracking_number && !o.delivery_note_ref && o.status === 'expediee' && hasLabels(o))
   const toPrint = printable.filter(o => shipper(o) === (printable[0] && shipper(printable[0])))
 
+  const showArchiveAll = filter === '' && (orders ?? []).some(o => o.status === 'livree')
   const counts = (orders ?? []).reduce<Record<string, number>>((acc, o) => ({ ...acc, [o.status]: (acc[o.status] ?? 0) + 1 }), {})
 
   return (
     <div style={{ display: 'grid', gap: '20px' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-        {[['', 'Toutes'], ...Object.entries(ORDER_STATUS)].map(([key, label]) => (
+        {[['', 'Toutes'], ...Object.entries(ORDER_STATUS), ['archived', 'Archivées']].map(([key, label]) => (
           <button key={key} onClick={() => { setOrders(null); setFilter(key) }} style={{
-            padding: '7px 12px', borderRadius: '999px', fontSize: '13px', cursor: 'pointer',
+            padding: '7px 12px', borderRadius: '999px', fontSize: '13px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', whiteSpace: 'nowrap',
             background: filter === key ? SAND : 'var(--nv-raise)', color: filter === key ? 'var(--nv-ink)' : MUTED,
             border: filter === key ? 'none' : BORDER, fontWeight: filter === key ? 600 : 400,
           }}>
-            {key ? t(label).split(',')[0] : t(label)}{!filter && key && counts[key] ? ` · ${counts[key]}` : ''}
+            {key === 'archived' && <Archive size={12} style={{ marginRight: 5 }} />}{key && key !== 'archived' ? t(label).split(',')[0] : t(label)}{!filter && key && counts[key] ? ` · ${counts[key]}` : ''}
           </button>
         ))}
+        {showArchiveAll && (
+          <button onClick={() => archive((orders ?? []).filter(o => o.status === 'livree'), true)} disabled={sending === 'archive'}
+            style={{ ...ghostButton, marginLeft: 'auto' }} title={t('Retire les commandes livrées de la liste (elles restent dans « Archivées »)')}>
+            <Archive size={13} /> {sending === 'archive' ? t('Archivage…') : t('Archiver les livrées ({n})', { n: (orders ?? []).filter(o => o.status === 'livree').length })}
+          </button>
+        )}
         {toPrint.length > 0 && (
-          <button onClick={() => printTickets(toPrint)} disabled={sending === 'batch'} style={{ ...ghostButton, marginLeft: 'auto' }}
+          <button onClick={() => printTickets(toPrint)} disabled={sending === 'batch'} style={{ ...ghostButton, marginLeft: showArchiveAll ? 0 : 'auto' }}
             title={t("Un seul bon de livraison pour tous les colis expédiés qui n'en ont pas encore")}>
             <Printer size={13} /> {sending === 'batch' ? t('Création…') : t('Tickets des colis expédiés ({n})', { n: toPrint.length })}
           </button>
         )}
-        <button onClick={() => { setOrders(null); setVersion(v => v + 1) }} style={{ ...ghostButton, marginLeft: toPrint.length ? 0 : 'auto' }}>
+        <button onClick={() => { setOrders(null); setVersion(v => v + 1) }} style={{ ...ghostButton, marginLeft: toPrint.length || showArchiveAll ? 0 : 'auto' }}>
           <RefreshCw size={13} /> {t('Actualiser')}
         </button>
       </div>
@@ -173,7 +196,7 @@ export default function OrdersTab() {
       {!orders && <div style={{ display: 'grid', gap: '12px' }} aria-busy="true"><Skeleton h={120} r={16} /><Skeleton h={120} r={16} /></div>}
       {orders && !orders.length && !error && (
         <Card style={{ textAlign: 'center', color: MUTED, padding: '40px' }}>
-          <Package size={28} style={{ marginBottom: '8px' }} /><div>{t("Aucune commande pour le moment.")}</div>
+          <Package size={28} style={{ marginBottom: '8px' }} /><div>{filter === 'archived' ? t('Aucune commande archivée.') : t("Aucune commande pour le moment.")}</div>
         </Card>
       )}
 
@@ -288,6 +311,16 @@ export default function OrdersTab() {
                   </div>
                 )}
               </div>
+            )}
+            {filter === 'archived' ? (
+              <button onClick={() => archive([o], false)} disabled={sending === o.id} style={{ ...ghostButton, justifyContent: 'center', padding: '8px 10px' }}>
+                <ArchiveRestore size={14} /> {t('Restaurer')}
+              </button>
+            ) : FINAL.includes(o.status) && (
+              <button onClick={() => archive([o], true)} disabled={sending === o.id}
+                style={{ ...ghostButton, justifyContent: 'center', padding: '8px 10px', background: 'transparent', color: MUTED }}>
+                <Archive size={14} /> {t('Archiver')}
+              </button>
             )}
             {o.status === 'en_attente' && (
               <>
