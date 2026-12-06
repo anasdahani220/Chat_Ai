@@ -37,16 +37,17 @@ async function handle(req: NextRequest) {
   const carrier = carriers[0]
   const c = await getCarrier(ctx.admin, carrier)
   if (!c.ok) return NextResponse.json({ error: c.error }, { status: 400 })
-  if (!c.adapter.labels || !c.adapter.labelLinks) return NextResponse.json({ error: `${carrierName(carrier)} : tickets à imprimer depuis son espace client` }, { status: 400 })
+  if (!c.adapter.labels) return NextResponse.json({ error: `${carrierName(carrier)} : tickets à imprimer depuis son espace client` }, { status: 400 })
 
   const refs = [...new Set(shipped.map(o => o.delivery_note_ref).filter(Boolean))]
-  if (shipped.every(o => o.delivery_note_ref) && refs.length === 1) {
+  if (c.adapter.labelLinks && shipped.every(o => o.delivery_note_ref) && refs.length === 1) {
     return NextResponse.json({ ok: true, ref: refs[0], links: c.adapter.labelLinks(refs[0]), reused: true })
   }
 
-  const pending = shipped.filter(o => !o.delivery_note_ref)
+  // Liens qui expirent (Sendit) : on régénère pour toute la sélection ; sinon seulement les colis sans bon
+  const pending = c.adapter.labelLinks ? shipped.filter(o => !o.delivery_note_ref) : shipped
   const result = await c.adapter.labels(c.creds, pending.map(o => o.tracking_number))
   if (!result.ok) return NextResponse.json({ error: result.error }, { status: 502 })
-  await ctx.admin.from('orders').update({ delivery_note_ref: result.data.ref }).in('id', pending.map(o => o.id))
-  return NextResponse.json({ ok: true, ref: result.data.ref, links: c.adapter.labelLinks(result.data.ref), count: pending.length })
+  if (result.data.ref) await ctx.admin.from('orders').update({ delivery_note_ref: result.data.ref }).in('id', pending.map(o => o.id))
+  return NextResponse.json({ ok: true, ref: result.data.ref, links: result.data.links, count: pending.length, reused: !result.data.ref })
 }

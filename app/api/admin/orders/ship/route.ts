@@ -15,7 +15,7 @@ export async function POST(req: NextRequest) {
   const c = await getCarrier(ctx.admin, carrier)
   if (!c.ok) return NextResponse.json({ error: c.error }, { status: 400 })
   const city = String(cityId ?? '')
-  if (!validCity(carrier, city)) return NextResponse.json({ error: `Ville ${carrierName(carrier)} inconnue` }, { status: 400 })
+  if (!await validCity(carrier, c.adapter, c.creds, city)) return NextResponse.json({ error: `Ville ${carrierName(carrier)} inconnue` }, { status: 400 })
 
   const { data: o } = await ctx.admin.from('orders')
     .select('number, customer_name, phone, city, address, total, items, status, tracking_number').eq('id', id).maybeSingle()

@@ -4,7 +4,7 @@
  */
 import { OZON_CITIES } from '@/lib/ozon-cities'
 
-export type CarrierField = { key: string; label: string; secret?: boolean; placeholder?: string }
+export type CarrierField = { key: string; label: string; secret?: boolean; placeholder?: string; optional?: boolean; hint?: string }
 export type CarrierInfo = {
   id: string
   name: string
@@ -13,6 +13,8 @@ export type CarrierInfo = {
   fields: CarrierField[]
   help?: string                      // où trouver les identifiants
   features: { tracking: boolean; labels: boolean }
+  /** 'static' : liste intégrée à l'app ; 'api' : chargée depuis le compte du transporteur */
+  cities: 'static' | 'api'
 }
 
 export const CARRIERS: CarrierInfo[] = [
@@ -24,12 +26,23 @@ export const CARRIERS: CarrierInfo[] = [
     ],
     help: 'Ozon › Paramètres › Mon compte.',
     features: { tracking: true, labels: true },
+    cities: 'static',
   },
-  { id: 'sendit', name: 'Sendit', site: 'sendit.ma', status: 'soon', fields: [], features: { tracking: true, labels: true } },
-  { id: 'ameex', name: 'Ameex', site: 'ameex.ma', status: 'soon', fields: [], features: { tracking: true, labels: true } },
-  { id: 'forcelog', name: 'ForceLog', site: 'forcelog.ma', status: 'soon', fields: [], features: { tracking: true, labels: false } },
-  { id: 'cathedis', name: 'Cathedis', site: 'cathedis.delivery', status: 'soon', fields: [], features: { tracking: true, labels: true } },
-  { id: 'digylog', name: 'Digylog', site: 'digylog.com', status: 'soon', fields: [], features: { tracking: true, labels: true } },
+  {
+    id: 'sendit', name: 'Sendit', site: 'sendit.ma', status: 'available',
+    fields: [
+      { key: 'publicKey', label: 'Clé publique (public key)', placeholder: 'Clé publique Sendit' },
+      { key: 'secretKey', label: 'Clé secrète (secret key)', secret: true, placeholder: 'Clé secrète Sendit' },
+      { key: 'pickupDistrictId', label: 'Ville de ramassage (ID, facultatif)', optional: true, placeholder: 'Ex. 46 pour Casablanca', hint: 'Laissez vide pour utiliser celle de votre compte Sendit.' },
+    ],
+    help: 'Sendit › Modifier profil › Intégration API › Générer un accès développeur.',
+    features: { tracking: true, labels: true },
+    cities: 'api',
+  },
+  { id: 'ameex', name: 'Ameex', site: 'ameex.ma', status: 'soon', fields: [], features: { tracking: true, labels: true }, cities: 'api' },
+  { id: 'forcelog', name: 'ForceLog', site: 'forcelog.ma', status: 'soon', fields: [], features: { tracking: true, labels: false }, cities: 'api' },
+  { id: 'cathedis', name: 'Cathedis', site: 'cathedis.delivery', status: 'soon', fields: [], features: { tracking: true, labels: true }, cities: 'api' },
+  { id: 'digylog', name: 'Digylog', site: 'digylog.com', status: 'soon', fields: [], features: { tracking: true, labels: true }, cities: 'api' },
 ]
 
 export const carrierInfo = (id: string) => CARRIERS.find(c => c.id === id)

@@ -33,7 +33,7 @@ async function mergedCreds(admin: Parameters<typeof loadAccounts>[0], id: string
     const v = typeof given[f.key] === 'string' ? (given[f.key] as string).trim() : ''
     creds[f.key] = v && !v.startsWith('••••') ? v.slice(0, 500) : (old[f.key] ?? '')
   }
-  const missing = info.fields.find(f => !creds[f.key])
+  const missing = info.fields.find(f => !f.optional && !creds[f.key])
   return { creds, missing: missing ? missing.label : '' }
 }
 
