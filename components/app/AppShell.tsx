@@ -5,8 +5,7 @@ import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import {
   BookOpen, ChevronsUpDown, FlaskConical, LayoutDashboard, LogOut, Menu, MessagesSquare, Package,
-  PanelLeftClose, PanelLeftOpen, Radio, ShoppingBag, SlidersHorizontal, UserRound, X,
-} from 'lucide-react'
+  PanelLeftClose, PanelLeftOpen, Radio, ShoppingBag, SlidersHorizontal, UserRound, Truck, X, } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { t } from '@/lib/i18n'
 import Topbar from './Topbar'
@@ -16,6 +15,7 @@ export const NAV = [
   { href: '/', label: 'Tableau de bord', icon: LayoutDashboard },
   { href: '/conversations', label: 'Conversations', icon: MessagesSquare },
   { href: '/commandes', label: 'Commandes', icon: Package },
+  { href: '/livraison', label: 'Livraison', icon: Truck },
   { href: '/catalogue', label: 'Catalogue', icon: ShoppingBag },
   { href: '/connaissances', label: 'Base de connaissances', icon: BookOpen },
   { href: '/canaux', label: 'Canaux', icon: Radio },

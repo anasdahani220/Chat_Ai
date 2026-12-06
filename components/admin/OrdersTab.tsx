@@ -4,14 +4,15 @@ import { useEffect, useState } from 'react'
 import { CheckCheck, ExternalLink, FileText, Printer, Truck, MapPin, MessageCircle, Package, Phone, RefreshCw } from 'lucide-react'
 import { notify } from '@/lib/toast'
 import { ORDER_STATUS } from '@/lib/orders'
-import { OZON_CITIES, guessOzonCity, ozonCityName } from '@/lib/ozon-cities'
+import { guessOzonCity } from '@/lib/ozon-cities'
+import { carrierCities, carrierInfo, carrierName } from '@/lib/carriers/catalog'
 import { BORDER, CHARCOAL, Card, MUTED, SAND, ghostButton, inputStyle, LoadError, Skeleton } from './ui'
 import { locale, t } from '@/lib/i18n'
 
 type Item = { ref: string; name: string; qty: number; price: number; color?: string; size?: string }
 type Order = {
   id: string; number: string; customer_name: string; phone: string; city: string; address: string; items: Item[]
-  subtotal: number; shipping: number; total: number; status: string; tracking_number: string; source: string; created_at: string; whatsapp_sent_at?: string | null; carrier_city_id?: number | null; delivery_note_ref?: string
+  subtotal: number; shipping: number; total: number; status: string; tracking_number: string; source: string; created_at: string; whatsapp_sent_at?: string | null; carrier_city_id?: number | null; delivery_note_ref?: string; carrier?: string
 }
 
 const STATUS_COLORS: Record<string, string> = {
@@ -19,12 +20,17 @@ const STATUS_COLORS: Record<string, string> = {
 }
 
 const fmtDate = (d: string) => new Date(d).toLocaleString(locale(), { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
-/** « ZAGORA (1033) » ou « ZAGORA » → 1033 */
-function parseCity(text: string): number | null {
-  const m = text.match(/\((\d+)\)\s*$/)
-  if (m) return Number(m[1])
+/** « ZAGORA (1033) » ou « ZAGORA » → '1033' (dans la liste du transporteur) */
+function parseCity(text: string, carrier: string): string | null {
+  const list = carrierCities(carrier)
+  const m = text.match(/\(([^()]+)\)\s*$/)
+  if (m && list.some(([i]) => i === m[1])) return m[1]
   const needle = text.trim().toLowerCase()
-  return OZON_CITIES.find(([, n]) => n.toLowerCase() === needle)?.[0] ?? null
+  return list.find(([, n]) => n.toLowerCase() === needle)?.[0] ?? null
+}
+const cityText = (carrier: string, id: string) => {
+  const name = carrierCities(carrier).find(([i]) => i === id)?.[1]
+  return name ? `${name} (${id})` : ''
 }
 
 const localPhone = (p: string) => '0' + p.replace(/^212/, '')
@@ -67,22 +73,37 @@ export default function OrdersTab() {
     notify.success(t('Confirmation envoyée sur WhatsApp à {name}', { name: o.customer_name }))
   }
 
+  // Transporteurs connectés (page Livraison) ; le premier est celui par défaut
+  const [carriers, setCarriers] = useState<string[] | null>(null)
+  useEffect(() => {
+    fetch('/api/admin/carriers').then(r => r.json()).then(d => {
+      const ready = ((d.carriers ?? []) as { id: string; ready: boolean; isDefault: boolean }[]).filter(c => c.ready)
+      setCarriers(ready.sort((a, b) => Number(b.isDefault) - Number(a.isDefault)).map(c => c.id))
+    }).catch(() => setCarriers([]))
+  }, [])
+  const [carrierFor, setCarrierFor] = useState<Record<string, string>>({})
+  const carrierOf = (o: Order) => carrierFor[o.id] ?? carriers?.[0] ?? ''
+
   const [cityIds, setCityIds] = useState<Record<string, string>>({})
   /** Texte du champ ville : saisie de l'admin, sinon ville devinée depuis l'adresse du client */
   const cityLabel = (o: Order) => {
     if (cityIds[o.id] !== undefined) return cityIds[o.id]
+    const carrier = carrierOf(o)
+    if (carrier !== 'ozon') return ''
     const id = o.carrier_city_id ?? guessOzonCity(o.city)
-    return id ? `${ozonCityName(id)} (${id})` : ''
+    return id ? cityText(carrier, String(id)) : ''
   }
   const ship = async (o: Order) => {
-    const cityId = parseCity(cityLabel(o))
-    if (!cityId) return notify.error(t('Choisissez la ville dans la liste Ozon Express'))
+    const carrier = carrierOf(o)
+    if (!carrier) return notify.error(t('Aucun transporteur connecté : ouvrez la page Livraison'))
+    const cityId = parseCity(cityLabel(o), carrier)
+    if (!cityId) return notify.error(t('Choisissez la ville dans la liste {c}', { c: carrierName(carrier) }))
     setSending(o.id)
-    const r = await fetch('/api/admin/orders/ship', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: o.id, cityId }) })
+    const r = await fetch('/api/admin/orders/ship', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: o.id, cityId, carrier }) })
     const data = await r.json()
     setSending('')
     if (!r.ok) return notify.error(data.error || t('Expédition impossible'))
-    setOrders(list => list?.map(x => x.id === o.id ? { ...x, status: 'expediee', tracking_number: data.tracking_number } : x) ?? null)
+    setOrders(list => list?.map(x => x.id === o.id ? { ...x, status: 'expediee', tracking_number: data.tracking_number, carrier } : x) ?? null)
     notify.success(t('{n} expédiée : suivi {s}', { n: o.number, s: data.tracking_number }))
   }
 
@@ -110,7 +131,11 @@ export default function OrdersTab() {
       ticket10: `https://client.ozoneexpress.ma/pdf-delivery-note-tickets-4-4?${q}`,
     }
   }
-  const toPrint = (orders ?? []).filter(o => o.tracking_number && !o.delivery_note_ref && o.status === 'expediee')
+  const shipper = (o: Order) => o.carrier || 'ozon' // colis d'avant la page Livraison : Ozon
+  const hasLabels = (o: Order) => !!carrierInfo(shipper(o))?.features.labels
+  // Un bon de livraison par transporteur : on regroupe ceux du premier transporteur concerné
+  const printable = (orders ?? []).filter(o => o.tracking_number && !o.delivery_note_ref && o.status === 'expediee' && hasLabels(o))
+  const toPrint = printable.filter(o => shipper(o) === (printable[0] && shipper(printable[0])))
 
   const counts = (orders ?? []).reduce<Record<string, number>>((acc, o) => ({ ...acc, [o.status]: (acc[o.status] ?? 0) + 1 }), {})
 
@@ -137,9 +162,11 @@ export default function OrdersTab() {
         </button>
       </div>
 
-      <datalist id="ozon-cities">
-        {OZON_CITIES.map(([id, name]) => <option key={id} value={`${name} (${id})`} />)}
-      </datalist>
+      {(carriers ?? []).map(c => (
+        <datalist key={c} id={`cities-${c}`}>
+          {carrierCities(c).map(([id, name]) => <option key={id} value={`${name} (${id})`} />)}
+        </datalist>
+      ))}
 
       {error && <LoadError message={error.includes('orders') ? t('Table des commandes absente : exécutez supabase/step4_orders.sql dans Supabase.') : error} onRetry={() => { setOrders(null); setVersion(v => v + 1) }} />}
       {!orders && <div style={{ display: 'grid', gap: '12px' }} aria-busy="true"><Skeleton h={120} r={16} /><Skeleton h={120} r={16} /></div>}
@@ -181,19 +208,38 @@ export default function OrdersTab() {
             </select>
             <input defaultValue={o.tracking_number} placeholder={t("N° de suivi")} style={{ ...inputStyle, padding: '8px 10px', fontSize: '13px' }}
               onBlur={e => { if (e.target.value.trim() !== o.tracking_number) update(o, { tracking_number: e.target.value.trim() }) }} />
-            {o.status === 'confirmee' && !o.tracking_number && (
-              <div style={{ display: 'flex', gap: '6px' }}>
-                <input value={cityLabel(o)} list="ozon-cities"
-                  onChange={e => setCityIds(m => ({ ...m, [o.id]: e.target.value }))}
-                  placeholder={t("Ville Ozon…")} title={t("Ville de livraison chez Ozon Express (tapez pour chercher)")}
-                  style={{ ...inputStyle, padding: '8px 10px', fontSize: '13px', flex: 1, minWidth: 0,
-                    borderColor: cityLabel(o) && !parseCity(cityLabel(o)) ? 'var(--nv-danger)' : undefined }} />
-                <button onClick={() => ship(o)} disabled={sending === o.id} style={{ ...ghostButton, flexShrink: 0, justifyContent: 'center', padding: '8px 10px' }}>
-                  <Truck size={14} /> {sending === o.id ? t('Envoi…') : t('Expédier (Ozon)')}
-                </button>
+            {o.status === 'confirmee' && !o.tracking_number && carriers && (carriers.length === 0 ? (
+              <a href="/livraison" style={{ ...ghostButton, justifyContent: 'center', textDecoration: 'none', padding: '8px 10px' }}>
+                <Truck size={14} /> {t('Connecter un transporteur')}
+              </a>
+            ) : (
+              <div style={{ display: 'grid', gap: '6px' }}>
+                {carriers.length > 1 && (
+                  <select value={carrierOf(o)} aria-label={t('Transporteur')}
+                    onChange={e => { const v = e.target.value; setCarrierFor(m => ({ ...m, [o.id]: v })); setCityIds(m => { const n = { ...m }; delete n[o.id]; return n }) }}
+                    style={{ ...inputStyle, padding: '8px 10px', fontSize: '13px', cursor: 'pointer', background: 'var(--nv-menu-bg)' }}>
+                    {carriers.map(c => <option key={c} value={c}>{carrierName(c)}</option>)}
+                  </select>
+                )}
+                <div style={{ display: 'flex', gap: '6px' }}>
+                  <input value={cityLabel(o)} list={`cities-${carrierOf(o)}`}
+                    onChange={e => setCityIds(m => ({ ...m, [o.id]: e.target.value }))}
+                    placeholder={t('Ville {c}…', { c: carrierName(carrierOf(o)) })} title={t('Ville de livraison chez {c} (tapez pour chercher)', { c: carrierName(carrierOf(o)) })}
+                    style={{ ...inputStyle, padding: '8px 10px', fontSize: '13px', flex: 1, minWidth: 0,
+                      borderColor: cityLabel(o) && !parseCity(cityLabel(o), carrierOf(o)) ? 'var(--nv-danger)' : undefined }} />
+                  <button onClick={() => ship(o)} disabled={sending === o.id} title={t('Expédier avec {c}', { c: carrierName(carrierOf(o)) })}
+                    style={{ ...ghostButton, flexShrink: 0, justifyContent: 'center', padding: '8px 10px' }}>
+                    <Truck size={14} /> {sending === o.id ? t('Envoi…') : t('Expédier')}
+                  </button>
+                </div>
               </div>
+            ))}
+            {o.tracking_number && (
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', fontSize: '12px', color: MUTED }}>
+                <Truck size={12} /> {carrierName(shipper(o))}
+              </span>
             )}
-            {o.tracking_number && ['expediee', 'livree', 'retournee'].includes(o.status) && (
+            {o.tracking_number && hasLabels(o) && ['expediee', 'livree', 'retournee'].includes(o.status) && (
               <div style={{ display: 'grid', gap: '5px' }}>
                 {o.delivery_note_ref ? (
                   <a href={noteLinks(o.delivery_note_ref).ticket10} target="_blank" rel="noreferrer"

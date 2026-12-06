@@ -3,7 +3,8 @@ import { tool } from 'ai'
 import { z } from 'zod'
 import { ORDER_STATUS } from '@/lib/orders'
 import { sendOrderConfirmation } from '@/lib/whatsapp'
-import { compactTracking, ozonReady, trackParcel } from '@/lib/ozon'
+import { getCarrier } from '@/lib/carriers/server'
+import { carrierName } from '@/lib/carriers/catalog'
 
 /**
  * Agent de la boutique : outils que le modèle peut appeler pendant la conversation
@@ -34,7 +35,7 @@ export function normalizePhone(input: string): string | null {
 const orderNumber = (s: string) => s.trim().toUpperCase().replace(/\s+/g, '').replace(/^(CMD-?|NVCMD-?)/, 'NV-CMD-')
 
 type OrderRow = {
-  number: string; status: string; total: number; shipping: number; city: string; tracking_number: string
+  carrier?: string; number: string; status: string; total: number; shipping: number; city: string; tracking_number: string
   created_at: string; items: { ref: string; name: string; qty: number; color?: string; size?: string }[]
 }
 
@@ -47,9 +48,11 @@ const summary = (o: OrderRow) => ({
   livraison_dh: Number(o.shipping),
   ville: o.city,
   numero_suivi: o.tracking_number || null,
+  transporteur: o.tracking_number ? carrierName(o.carrier || 'ozon') : null,
 })
 
-const COLS = 'number, status, total, shipping, city, tracking_number, created_at, items'
+const COLS_OLD = 'number, status, total, shipping, city, tracking_number, created_at, items'
+const COLS = 'number, status, total, shipping, city, tracking_number, created_at, items, carrier'
 
 export function agentTools(admin: SupabaseClient, source: 'chat' | 'widget' | 'whatsapp') {
   return {
@@ -64,15 +67,23 @@ export function agentTools(admin: SupabaseClient, source: 'chat' | 'widget' | 'w
         if (!phone) return { erreur: 'Numéro de téléphone invalide. Format attendu : 06XXXXXXXX ou 07XXXXXXXX.' }
         let q = admin.from('orders').select(COLS).eq('phone', phone).order('created_at', { ascending: false }).limit(3)
         if (numero_commande) q = q.eq('number', orderNumber(numero_commande))
-        const { data, error } = await q
+        let { data, error } = await q
+        if (error) { // colonne « carrier » absente (step6 pas exécuté)
+          let q2 = admin.from('orders').select(COLS_OLD).eq('phone', phone).order('created_at', { ascending: false }).limit(3)
+          if (numero_commande) q2 = q2.eq('number', orderNumber(numero_commande))
+          ;({ data, error } = await q2 as unknown as { data: typeof data; error: typeof error })
+        }
         if (error) return { erreur: 'Service des commandes indisponible.' }
         if (!data?.length) return { erreur: 'Aucune commande trouvée pour ces informations.' }
-        const commandes = await Promise.all((data as OrderRow[]).map(async o => {
+        const commandes = await Promise.all((data as unknown as OrderRow[]).map(async o => {
           const base = summary(o)
-          // Suivi en direct chez Ozon Express quand le colis est expédié
-          if (o.tracking_number && ozonReady() && ['expediee'].includes(o.status)) {
-            const t = await trackParcel(o.tracking_number)
-            if (t.ok) return { ...base, suivi_transporteur: compactTracking(t.data) }
+          // Suivi en direct chez le transporteur quand le colis est expédié
+          if (o.tracking_number && o.status === 'expediee') {
+            const c = await getCarrier(admin, o.carrier || 'ozon')
+            if (c.ok) {
+              const t = await c.adapter.track(c.creds, o.tracking_number)
+              if (t.ok) return { ...base, suivi_transporteur: t.data }
+            }
           }
           return base
         }))
@@ -157,7 +168,7 @@ async function setStatus(admin: SupabaseClient, telephone: string, numero: strin
 export const AGENT_INSTRUCTIONS = `
 ## Commandes (outils)
 Tu peux agir sur les commandes avec des outils :
-- suivre_commande : pour « où est ma commande », demande le numéro de téléphone (et le numéro de commande s'il l'a), puis donne le statut, le numéro de suivi s'il existe et le délai de la zone. Si le résultat contient suivi_transporteur (données Ozon Express), résume le dernier état du colis en une phrase.
+- suivre_commande : pour « où est ma commande », demande le numéro de téléphone (et le numéro de commande s'il l'a), puis donne le statut, le numéro de suivi s'il existe et le délai de la zone. Si le résultat contient suivi_transporteur (données du transporteur), résume le dernier état du colis en une phrase.
 - creer_commande : quand le client veut commander. Collecte une par une les informations manquantes : produit(s) du catalogue (référence), quantité, couleur et taille si le produit en a, nom complet, téléphone, ville, adresse. Calcule le total (livraison gratuite dès 400 DH, sinon 20 DH Casablanca, 30 DH Rabat/Mohammedia/Marrakech/Tanger/Fès/Agadir, 35 DH ailleurs). Affiche un récapitulatif clair et demande « Je confirme ? ». N'appelle l'outil qu'après un oui explicite. Donne ensuite le numéro de commande.
 - confirmer_commande / annuler_commande : seulement à la demande du client, avec son téléphone et son numéro de commande.
 Règles :
