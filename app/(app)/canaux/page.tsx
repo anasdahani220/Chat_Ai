@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { CircleAlert, CircleCheck, Copy, Globe, MessageCircle, Truck } from 'lucide-react'
+import { CircleAlert, CircleCheck, Copy, Globe, MessageCircle } from 'lucide-react'
 import { PageHeader, Page } from '@/components/app/AppShell'
 import WidgetTab from '@/components/admin/WidgetTab'
 import { Card, CardTitle, LoadError, MUTED, Skeleton } from '@/components/admin/ui'
@@ -11,9 +11,8 @@ import { t } from '@/lib/i18n'
 
 type Status = {
   whatsapp: { configured: boolean; verifyTokenSet: boolean; signatureCheck: boolean; phoneIdEnd: string; messages: number; lastMessageAt: string | null }
-  ozon: { configured: boolean }
 }
-type View = 'widget' | 'whatsapp' | 'ozon'
+type View = 'widget' | 'whatsapp'
 
 function State({ ok, children }: { ok: boolean; children: React.ReactNode }) {
   return (
@@ -44,12 +43,11 @@ export default function ChannelsPage() {
   const tabs: { key: View; label: string; icon: typeof Globe }[] = [
     { key: 'widget', label: t('Widget du site'), icon: Globe },
     { key: 'whatsapp', label: 'WhatsApp', icon: MessageCircle },
-    { key: 'ozon', label: t('Ozon Express'), icon: Truck },
   ]
 
   return (
     <Page wide={view === 'widget'}>
-      <PageHeader title={t("Canaux")} hint={t("Où vos clients parlent à l’assistant, et le transporteur de vos colis.")} />
+      <PageHeader title={t("Canaux")} hint={t("Où vos clients parlent à l’assistant.")} />
       <div role="tablist" aria-label={t("Canaux")} style={{ display: 'flex', gap: '4px', marginBottom: '20px', overflowX: 'auto' }}>
         {tabs.map(tab => (
           <button key={tab.key} type="button" role="tab" aria-selected={view === tab.key} className="nv-tab" onClick={() => setView(tab.key)}>
@@ -94,19 +92,7 @@ export default function ChannelsPage() {
             )}
           </Card>
         </div>
-      ) : (
-        <div style={{ maxWidth: '760px' }}>
-          <Card>
-            <CardTitle title={t("Ozon Express")} hint={t("Expédition des commandes confirmées, suivi en direct dans les réponses de l’assistant et tickets.")} />
-            <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>
-              <State ok={status.ozon.configured}>
-                {status.ozon.configured ? t('Compte connecté (identifiant et clé API configurés)') : <>{t("Ajoutez")} <code>{t("OZON_CUSTOMER_ID")}</code> {t("et")} <code>{t("OZON_API_KEY")}</code> {t("dans")} <code>{t(".env.local")}</code> {t("(Ozon › Paramètres › Mon compte).")}</>}
-              </State>
-              <State ok>{t("Expédition depuis la page Commandes : ville choisie dans la liste Ozon, envoi en un clic.")}</State>
-            </ul>
-          </Card>
-        </div>
-      ))}
+      ) : null)}
     </Page>
   )
 }

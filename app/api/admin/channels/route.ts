@@ -1,7 +1,6 @@
 import { NextResponse } from 'next/server'
 import { requireAdmin } from '@/lib/supabase/admin'
 import { whatsappReady } from '@/lib/whatsapp'
-import { ozonReady } from '@/lib/ozon'
 
 /** État des intégrations (sans jamais renvoyer de clé) */
 export async function GET() {
@@ -20,6 +19,5 @@ export async function GET() {
       messages: waMessages ?? 0,
       lastMessageAt: lastWa?.created_at ?? null,
     },
-    ozon: { configured: ozonReady() },
   })
 }

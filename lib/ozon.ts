@@ -7,14 +7,20 @@
 
 const BASE = 'https://api.ozonexpress.ma'
 
-export const ozonReady = () => !!(process.env.OZON_CUSTOMER_ID && process.env.OZON_API_KEY)
+export type OzonCreds = { customerId: string; apiKey: string }
+
+/** Identifiants du fichier .env.local (repli quand la boutique ne les a pas saisis dans Livraison) */
+export function envOzonCreds(): OzonCreds | null {
+  const customerId = process.env.OZON_CUSTOMER_ID?.trim(), apiKey = process.env.OZON_API_KEY?.trim()
+  return customerId && apiKey ? { customerId, apiKey } : null
+}
 
 type Result = { ok: true; data: unknown } | { ok: false; error: string }
 
-async function post(endpoint: string, fields: Record<string, string> | [string, string][]): Promise<Result> {
-  if (!ozonReady()) return { ok: false, error: 'Ozon Express non configuré (.env.local)' }
-  const id = encodeURIComponent(process.env.OZON_CUSTOMER_ID!.trim())
-  const key = encodeURIComponent(process.env.OZON_API_KEY!.trim())
+async function post(c: OzonCreds, endpoint: string, fields: Record<string, string> | [string, string][]): Promise<Result> {
+  if (!c.customerId || !c.apiKey) return { ok: false, error: 'Ozon Express non configuré' }
+  const id = encodeURIComponent(c.customerId.trim())
+  const key = encodeURIComponent(c.apiKey.trim())
   const form = new FormData()
   for (const [k, v] of Array.isArray(fields) ? fields : Object.entries(fields)) form.append(k, v)
   try {
@@ -52,7 +58,7 @@ function findKey(data: unknown, key: RegExp): string {
   return ''
 }
 
-export function addParcel(p: {
+export function addParcel(c: OzonCreds, p: {
   receiver: string; phone: string; cityId: number; address: string; price: number; note?: string; nature?: string
   products?: { ref: string; qnty: number }[]
 }) {
@@ -70,11 +76,11 @@ export function addParcel(p: {
   if (p.note) fields['parcel-note'] = p.note.slice(0, 200)
   if (p.nature) fields['parcel-nature'] = p.nature.slice(0, 200)
   if (p.products?.length) fields.products = JSON.stringify(p.products)
-  return post('add-parcel', fields)
+  return post(c, 'add-parcel', fields)
 }
 
-export const parcelInfo = (trackingNumber: string) => post('parcel-info', { 'tracking-number': trackingNumber })
-export const trackParcel = (trackingNumber: string) => post('tracking', { 'tracking-number': trackingNumber })
+export const parcelInfo = (c: OzonCreds, trackingNumber: string) => post(c, 'parcel-info', { 'tracking-number': trackingNumber })
+export const trackParcel = (c: OzonCreds, trackingNumber: string) => post(c, 'tracking', { 'tracking-number': trackingNumber })
 
 /** Résumé court de la réponse de suivi pour le modèle (taille limitée) */
 export function compactTracking(data: unknown): unknown {
@@ -110,22 +116,22 @@ export function ozonError(data: unknown): string | null {
  * Crée le bon de livraison avec ses colis (Ozon exige les colis dès la création),
  * puis l'enregistre. Pas de nouvel essai automatique.
  */
-export async function createDeliveryNote(trackingNumbers: string[]): Promise<{ ok: true; ref: string } | { ok: false; error: string; ref?: string }> {
+export async function createDeliveryNote(c: OzonCreds, trackingNumbers: string[]): Promise<{ ok: true; ref: string } | { ok: false; error: string; ref?: string }> {
   const codes = [...new Set(trackingNumbers.map(t => t.trim()).filter(Boolean))]
   if (!codes.length) return { ok: false, error: 'Aucun numéro de suivi' }
-  const created = await post('add-delivery-note', codes.map((c, i) => [`Codes[${i}]`, c] as [string, string]))
+  const created = await post(c, 'add-delivery-note', codes.map((c, i) => [`Codes[${i}]`, c] as [string, string]))
   if (!created.ok) return { ok: false, error: created.error }
   const err = ozonError(created.data)
   if (err) {
     // Diagnostic : état du colis chez Ozon (aide à comprendre le refus)
-    const info = await parcelInfo(codes[0])
+    const info = await parcelInfo(c, codes[0])
     if (info.ok) console.log('Ozon parcel-info :', JSON.stringify(info.data).slice(0, 800))
     return { ok: false, error: `Ozon : ${err}` }
   }
   const ref = findKey(created.data, /^ref$/i)
   if (!ref) return { ok: false, error: 'Ozon n’a pas renvoyé de référence de bon' }
 
-  const saved = await post('save-delivery-note', { Ref: ref })
+  const saved = await post(c, 'save-delivery-note', { Ref: ref })
   if (!saved.ok) return { ok: false, error: `Enregistrement du bon : ${saved.error}`, ref }
   const saveErr = ozonError(saved.data)
   if (saveErr) return { ok: false, error: `Ozon : ${saveErr}`, ref }
