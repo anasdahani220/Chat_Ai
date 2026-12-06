@@ -39,7 +39,16 @@ export const CARRIERS: CarrierInfo[] = [
     features: { tracking: true, labels: true },
     cities: 'api',
   },
-  { id: 'ameex', name: 'Ameex', site: 'ameex.ma', status: 'soon', fields: [], features: { tracking: true, labels: true }, cities: 'api' },
+  {
+    id: 'ameex', name: 'Ameex', site: 'ameex.app', status: 'available',
+    fields: [
+      { key: 'apiId', label: 'API ID', placeholder: 'Ex. 1234' },
+      { key: 'apiKey', label: 'API Key', secret: true, placeholder: 'Clé API Ameex' },
+    ],
+    help: 'Ameex › Développeur / API.',
+    features: { tracking: true, labels: true },
+    cities: 'api',
+  },
   { id: 'forcelog', name: 'ForceLog', site: 'forcelog.ma', status: 'soon', fields: [], features: { tracking: true, labels: false }, cities: 'api' },
   { id: 'cathedis', name: 'Cathedis', site: 'cathedis.delivery', status: 'soon', fields: [], features: { tracking: true, labels: true }, cities: 'api' },
   { id: 'digylog', name: 'Digylog', site: 'digylog.com', status: 'soon', fields: [], features: { tracking: true, labels: true }, cities: 'api' },
