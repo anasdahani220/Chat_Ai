@@ -22,6 +22,7 @@ const STATUS_COLORS: Record<string, string> = {
 const fmtDate = (d: string) => new Date(d).toLocaleString(locale(), { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
 /** « ZAGORA (1033) » ou « ZAGORA » → '1033' (dans la liste du transporteur) */
 function parseCity(text: string, list: [string, string][]): string | null {
+  if (!list.length) return /^\d+$/.test(text.trim()) ? text.trim() : null // pas de liste : identifiant saisi
   const m = text.match(/\(([^()]+)\)\s*$/)
   if (m && list.some(([i]) => i === m[1])) return m[1]
   const needle = text.trim().toLowerCase()
@@ -157,7 +158,13 @@ export default function OrdersTab() {
     if (tab) tab.location.href = url; else window.open(url, '_blank')
     if (!data.reused) notify.success((data.count ?? 0) > 1 ? t('Bon de livraison {r} créé ({n} colis)', { r: data.ref ?? '', n: data.count ?? 0 }) : t('Bon de livraison {r} créé', { r: data.ref ?? '' }))
   }
-  const noteLinks = (ref: string): Links => {
+  /** Liens d'un bon de livraison déjà créé, selon le transporteur du colis */
+  const noteLinks = (o: Order): Links => {
+    const ref = o.delivery_note_ref ?? ''
+    if (shipper(o) === 'ameex') {
+      const u = (kind: string) => `/api/admin/carriers/print?carrier=ameex&ref=${encodeURIComponent(ref)}&kind=${kind}`
+      return { ticket10: u('Label_100_100'), a4: u('Label_A4'), bon: u('Note') }
+    }
     const q = `dn-ref=${encodeURIComponent(ref)}`
     return {
       bon: `https://client.ozoneexpress.ma/pdf-delivery-note?${q}`,
@@ -337,7 +344,7 @@ export default function OrdersTab() {
                 <div style={{ display: 'flex', gap: '6px' }}>
                   <input value={cityLabel(o)} list={`cities-${carrierOf(o)}`}
                     onChange={e => setCityIds(m => ({ ...m, [o.id]: e.target.value }))}
-                    placeholder={t('Ville {c}…', { c: carrierName(carrierOf(o)) })} title={t('Ville de livraison chez {c} (tapez pour chercher)', { c: carrierName(carrierOf(o)) })}
+                    placeholder={citiesFor(carrierOf(o)).length ? t('Ville {c}…', { c: carrierName(carrierOf(o)) }) : t('ID de la ville {c}', { c: carrierName(carrierOf(o)) })} title={t('Ville de livraison chez {c} (tapez pour chercher)', { c: carrierName(carrierOf(o)) })}
                     style={{ ...inputStyle, padding: '8px 10px', fontSize: '13px', flex: 1, minWidth: 0,
                       borderColor: cityLabel(o) && !parseCity(cityLabel(o), citiesFor(carrierOf(o))) ? 'var(--nv-danger)' : undefined }} />
                   <button onClick={() => ship(o)} disabled={sending === o.id} title={t('Expédier avec {c}', { c: carrierName(carrierOf(o)) })}
@@ -356,7 +363,7 @@ export default function OrdersTab() {
             {o.tracking_number && hasLabels(o) && ['expediee', 'livree', 'retournee'].includes(o.status) && (
               <div style={{ display: 'grid', gap: '5px' }}>
                 {o.delivery_note_ref ? (
-                  <a href={noteLinks(o.delivery_note_ref).ticket10} target="_blank" rel="noreferrer"
+                  <a href={noteLinks(o).ticket10} target="_blank" rel="noreferrer"
                     style={{ ...ghostButton, justifyContent: 'center', textDecoration: 'none', padding: '8px 10px' }}>
                     <Printer size={14} /> {t('Imprimer le ticket')}
                   </a>
@@ -367,10 +374,10 @@ export default function OrdersTab() {
                 )}
                 {o.delivery_note_ref && (
                   <div style={{ display: 'flex', gap: '12px', fontSize: '11.5px' }}>
-                    <a href={noteLinks(o.delivery_note_ref).a4} target="_blank" rel="noreferrer" style={{ color: MUTED, display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                    <a href={noteLinks(o).a4} target="_blank" rel="noreferrer" style={{ color: MUTED, display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
                       <FileText size={12} /> {t('Tickets A4')}
                     </a>
-                    <a href={noteLinks(o.delivery_note_ref).bon} target="_blank" rel="noreferrer" style={{ color: MUTED, display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                    <a href={noteLinks(o).bon} target="_blank" rel="noreferrer" style={{ color: MUTED, display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
                       <FileText size={12} /> {t("Bon")} {o.delivery_note_ref}
                     </a>
                   </div>

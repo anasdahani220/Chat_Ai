@@ -5,6 +5,7 @@
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'node:crypto'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { CARRIERS, carrierCities, carrierInfo } from './catalog'
+import { ameexCreateParcel, ameexDeliveryNote, ameexTest, ameexTrack } from '@/lib/ameex'
 import { senditCities, senditCreateParcel, senditLabels, senditTest, senditTrack } from '@/lib/sendit'
 import { addParcel, compactTracking, createDeliveryNote, deliveryNoteLinks, envOzonCreds, findTracking, ozonError, trackParcel } from '@/lib/ozon'
 
@@ -98,7 +99,32 @@ const sendit: CarrierAdapter = {
   cities: c => senditCities(senditCreds(c)),
 }
 
-const ADAPTERS: Record<string, CarrierAdapter> = { ozon, sendit }
+/* ───────────── Ameex ───────────── */
+const ameexCreds = (c: Creds) => ({ apiId: c.apiId ?? '', apiKey: c.apiKey ?? '' })
+/** Pages d'impression Ameex servies par l'app (l'API exige les en-têtes d'authentification) */
+const ameexLinks = (ref: string): LabelLinks => {
+  const u = (kind: string) => `/api/admin/carriers/print?carrier=ameex&ref=${encodeURIComponent(ref)}&kind=${kind}`
+  return { ticket10: u('Label_100_100'), a4: u('Label_A4'), bon: u('Note') }
+}
+
+const ameex: CarrierAdapter = {
+  test: c => ameexTest(ameexCreds(c)),
+  async createParcel(c, p) {
+    const r = await ameexCreateParcel(ameexCreds(c), {
+      cityId: p.cityId, receiver: p.receiver, phone: p.phone, address: p.address, cod: p.price,
+      orderNum: p.orderNumber, product: p.nature, comment: `Commande ${p.orderNumber}`,
+    })
+    return r.ok ? { ok: true, data: { tracking: r.data.code } } : r
+  },
+  track: (c, tracking) => ameexTrack(ameexCreds(c), tracking),
+  async labels(c, trackings) {
+    const r = await ameexDeliveryNote(ameexCreds(c), trackings)
+    return r.ok ? { ok: true, data: { ref: r.data.ref, links: ameexLinks(r.data.ref) } } : r
+  },
+  labelLinks: ameexLinks,
+}
+
+const ADAPTERS: Record<string, CarrierAdapter> = { ozon, sendit, ameex }
 export const adapterFor = (id: string): CarrierAdapter | null => ADAPTERS[id] ?? null
 
 /** Repli sur .env.local (installations d'avant la page Livraison) */
@@ -185,7 +211,8 @@ export async function citiesOf(carrier: string, adapter: CarrierAdapter, creds: 
 
 export async function validCity(carrier: string, adapter: CarrierAdapter, creds: Creds, cityId: string) {
   const list = await citiesOf(carrier, adapter, creds)
-  return list.ok ? list.data.some(([i]) => i === cityId) : /^\d+$/.test(cityId) // liste indisponible : le transporteur vérifiera
+  // Liste indisponible (pas d'API des villes) : identifiant numérique, le transporteur vérifiera
+  return list.ok && list.data.length ? list.data.some(([i]) => i === cityId) : /^\d+$/.test(cityId)
 }
 
 /** Masque une valeur secrète pour l'affichage : ••••1234 */

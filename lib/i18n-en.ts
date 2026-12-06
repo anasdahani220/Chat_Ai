@@ -568,4 +568,8 @@ export const EN: Record<string, string> = {
   "Ex. 46 pour Casablanca": "E.g. 46 for Casablanca",
   "Laissez vide pour utiliser celle de votre compte Sendit.": "Leave empty to use the one from your Sendit account.",
   "Sendit › Modifier profil › Intégration API › Générer un accès développeur.": "Sendit › Edit profile › API integration › Generate developer access.",
+  "Clé API Ameex": "Ameex API key",
+  "Ameex › Développeur / API.": "Ameex › Developer / API.",
+  "ID de la ville {c}": "{c} city ID",
+  "Ex. 1234": "E.g. 1234",
 }
