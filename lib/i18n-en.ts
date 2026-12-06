@@ -512,4 +512,9 @@ export const EN: Record<string, string> = {
   "Ozon › Paramètres › Mon compte.": "Ozon › Settings › My account.",
   "Commandes passées par l’assistant : confirmation WhatsApp, expédition et tickets.": "Orders placed through the assistant: WhatsApp confirmation, shipping and labels.",
   "Commandes passées par l’assistant : confirmation WhatsApp, expédition et tickets.": "Orders placed through the assistant: WhatsApp confirmation, shipping and labels.",
+  "N° de suivi donné par le transporteur": "Tracking no. from the carrier",
+  "Copier le n° de suivi": "Copy tracking no.",
+  "Modifier le n° de suivi": "Edit tracking no.",
+  "Colis déjà créé chez le transporteur ? Saisir son n° de suivi": "Parcel already created with the carrier? Enter its tracking no.",
+  "Colis déjà créé chez le transporteur ? Saisir son n° de suivi": "Parcel already created with the carrier? Enter its tracking no.",
 }

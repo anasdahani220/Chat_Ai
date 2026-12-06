@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { CheckCheck, ExternalLink, FileText, Printer, Truck, MapPin, MessageCircle, Package, Phone, RefreshCw } from 'lucide-react'
+import { CheckCheck, Copy, ExternalLink, Pencil, FileText, Printer, Truck, MapPin, MessageCircle, Package, Phone, RefreshCw } from 'lucide-react'
 import { notify } from '@/lib/toast'
 import { ORDER_STATUS } from '@/lib/orders'
 import { guessOzonCity } from '@/lib/ozon-cities'
@@ -82,6 +82,7 @@ export default function OrdersTab() {
     }).catch(() => setCarriers([]))
   }, [])
   const [carrierFor, setCarrierFor] = useState<Record<string, string>>({})
+  const [manual, setManual] = useState<Record<string, boolean>>({}) // saisie manuelle du n° de suivi
   const carrierOf = (o: Order) => carrierFor[o.id] ?? carriers?.[0] ?? ''
 
   const [cityIds, setCityIds] = useState<Record<string, string>>({})
@@ -206,8 +207,32 @@ export default function OrdersTab() {
             }}>
               {Object.entries(ORDER_STATUS).map(([k, label]) => <option key={k} value={k} style={{ color: 'var(--nv-text)' }}>{t(label)}</option>)}
             </select>
-            <input defaultValue={o.tracking_number} placeholder={t("N° de suivi")} style={{ ...inputStyle, padding: '8px 10px', fontSize: '13px' }}
-              onBlur={e => { if (e.target.value.trim() !== o.tracking_number) update(o, { tracking_number: e.target.value.trim() }) }} />
+            {manual[o.id] ? (
+              <input autoFocus defaultValue={o.tracking_number} placeholder={t('N° de suivi donné par le transporteur')} aria-label={t('N° de suivi')}
+                style={{ ...inputStyle, padding: '8px 10px', fontSize: '13px' }}
+                onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur(); if (e.key === 'Escape') setManual(m => ({ ...m, [o.id]: false })) }}
+                onBlur={e => {
+                  const v = e.target.value.trim()
+                  setManual(m => ({ ...m, [o.id]: false }))
+                  if (v !== o.tracking_number) update(o, { tracking_number: v })
+                }} />
+            ) : o.tracking_number ? (
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '7px 10px', borderRadius: '10px', border: BORDER, background: 'var(--nv-raise)', fontSize: '13px', minWidth: 0 }}>
+                <Truck size={14} color={SAND} style={{ flexShrink: 0 }} />
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ fontSize: '11.5px', color: MUTED }}>{carrierName(shipper(o))}</div>
+                  <div className="nv-num" style={{ fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{o.tracking_number}</div>
+                </div>
+                <button type="button" className="nv-icon-btn" aria-label={t('Copier le n° de suivi')} title={t('Copier')} style={{ width: 28, height: 28 }}
+                  onClick={async () => { try { await navigator.clipboard.writeText(o.tracking_number); notify.success(t('Copié')) } catch { notify.error(t('Copie impossible')) } }}>
+                  <Copy size={13} />
+                </button>
+                <button type="button" className="nv-icon-btn" aria-label={t('Modifier le n° de suivi')} title={t('Modifier')} style={{ width: 28, height: 28 }}
+                  onClick={() => setManual(m => ({ ...m, [o.id]: true }))}>
+                  <Pencil size={13} />
+                </button>
+              </div>
+            ) : null}
             {o.status === 'confirmee' && !o.tracking_number && carriers && (carriers.length === 0 ? (
               <a href="/livraison" style={{ ...ghostButton, justifyContent: 'center', textDecoration: 'none', padding: '8px 10px' }}>
                 <Truck size={14} /> {t('Connecter un transporteur')}
@@ -234,10 +259,11 @@ export default function OrdersTab() {
                 </div>
               </div>
             ))}
-            {o.tracking_number && (
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', fontSize: '12px', color: MUTED }}>
-                <Truck size={12} /> {carrierName(shipper(o))}
-              </span>
+            {['confirmee', 'expediee'].includes(o.status) && !o.tracking_number && !manual[o.id] && (
+              <button type="button" onClick={() => setManual(m => ({ ...m, [o.id]: true }))}
+                style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', fontSize: '11.5px', color: MUTED, textAlign: 'left', textDecoration: 'underline', textUnderlineOffset: '3px' }}>
+                {t('Colis déjà créé chez le transporteur ? Saisir son n° de suivi')}
+              </button>
             )}
             {o.tracking_number && hasLabels(o) && ['expediee', 'livree', 'retournee'].includes(o.status) && (
               <div style={{ display: 'grid', gap: '5px' }}>
