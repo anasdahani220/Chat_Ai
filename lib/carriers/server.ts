@@ -5,6 +5,7 @@
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'node:crypto'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { CARRIERS, carrierCities, carrierInfo } from './catalog'
+import { senditCities, senditCreateParcel, senditLabels, senditTest, senditTrack } from '@/lib/sendit'
 import { addParcel, compactTracking, createDeliveryNote, deliveryNoteLinks, envOzonCreds, findTracking, ozonError, trackParcel } from '@/lib/ozon'
 
 export type Creds = Record<string, string>
@@ -27,9 +28,12 @@ export interface CarrierAdapter {
   test(c: Creds): Promise<Res<null>>
   createParcel(c: Creds, p: ParcelInput): Promise<Res<{ tracking: string }>>
   track(c: Creds, tracking: string): Promise<Res<unknown>>
-  /** Bon de livraison + tickets pour plusieurs colis (si le transporteur le permet) */
-  labels?(c: Creds, trackings: string[]): Promise<Res<{ ref: string }>>
+  /** Étiquettes pour plusieurs colis. ref = bon de livraison réutilisable (vide si les liens expirent) */
+  labels?(c: Creds, trackings: string[]): Promise<Res<{ ref: string; links: LabelLinks }>>
+  /** Liens d'un bon déjà créé (transporteurs dont les liens n'expirent pas) */
   labelLinks?(ref: string): LabelLinks
+  /** Villes chargées depuis le compte du transporteur : [id, nom] */
+  cities?(c: Creds): Promise<Res<[string, string][]>>
 }
 
 /* ───────────── Ozon Express ───────────── */
@@ -67,12 +71,34 @@ const ozon: CarrierAdapter = {
   },
   async labels(c, trackings) {
     const r = await createDeliveryNote(ozonCreds(c), trackings)
-    return r.ok ? { ok: true, data: { ref: r.ref } } : { ok: false, error: r.error }
+    return r.ok ? { ok: true, data: { ref: r.ref, links: deliveryNoteLinks(r.ref) } } : { ok: false, error: r.error }
   },
   labelLinks: deliveryNoteLinks,
 }
 
-const ADAPTERS: Record<string, CarrierAdapter> = { ozon }
+/* ───────────── Sendit ───────────── */
+const senditCreds = (c: Creds) => ({ publicKey: c.publicKey ?? '', secretKey: c.secretKey ?? '' })
+
+const sendit: CarrierAdapter = {
+  test: c => senditTest(senditCreds(c)),
+  async createParcel(c, p) {
+    const pickup = Number(c.pickupDistrictId)
+    const r = await senditCreateParcel(senditCreds(c), {
+      districtId: Number(p.cityId), pickupDistrictId: Number.isInteger(pickup) && pickup > 0 ? pickup : undefined,
+      name: p.receiver, phone: p.phone, address: p.address, amount: p.price,
+      comment: p.nature, reference: p.orderNumber,
+    })
+    return r.ok ? { ok: true, data: { tracking: r.data.code } } : r
+  },
+  track: (c, tracking) => senditTrack(senditCreds(c), tracking),
+  async labels(c, trackings) {
+    const r = await senditLabels(senditCreds(c), trackings)
+    return r.ok ? { ok: true, data: { ref: '', links: { ticket10: r.data.ticket10, a4: r.data.a4, bon: r.data.a4 } } } : r
+  },
+  cities: c => senditCities(senditCreds(c)),
+}
+
+const ADAPTERS: Record<string, CarrierAdapter> = { ozon, sendit }
 export const adapterFor = (id: string): CarrierAdapter | null => ADAPTERS[id] ?? null
 
 /** Repli sur .env.local (installations d'avant la page Livraison) */
@@ -150,7 +176,17 @@ export async function getCarrier(admin: SupabaseClient, id: string):
   return { ok: true, adapter, creds: acc.creds }
 }
 
-export const validCity = (carrier: string, cityId: string) => carrierCities(carrier).some(([i]) => i === cityId)
+/** Villes du transporteur : liste intégrée, sinon chargée depuis son compte */
+export async function citiesOf(carrier: string, adapter: CarrierAdapter, creds: Creds): Promise<Res<[string, string][]>> {
+  const local = carrierCities(carrier)
+  if (local.length || !adapter.cities) return { ok: true, data: local }
+  return adapter.cities(creds)
+}
+
+export async function validCity(carrier: string, adapter: CarrierAdapter, creds: Creds, cityId: string) {
+  const list = await citiesOf(carrier, adapter, creds)
+  return list.ok ? list.data.some(([i]) => i === cityId) : /^\d+$/.test(cityId) // liste indisponible : le transporteur vérifiera
+}
 
 /** Masque une valeur secrète pour l'affichage : ••••1234 */
 export const mask = (v: string) => (v.length > 4 ? '••••' + v.slice(-4) : '••••')

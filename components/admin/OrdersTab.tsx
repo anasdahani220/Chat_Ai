@@ -21,16 +21,22 @@ const STATUS_COLORS: Record<string, string> = {
 
 const fmtDate = (d: string) => new Date(d).toLocaleString(locale(), { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
 /** « ZAGORA (1033) » ou « ZAGORA » → '1033' (dans la liste du transporteur) */
-function parseCity(text: string, carrier: string): string | null {
-  const list = carrierCities(carrier)
+function parseCity(text: string, list: [string, string][]): string | null {
   const m = text.match(/\(([^()]+)\)\s*$/)
   if (m && list.some(([i]) => i === m[1])) return m[1]
   const needle = text.trim().toLowerCase()
   return list.find(([, n]) => n.toLowerCase() === needle)?.[0] ?? null
 }
-const cityText = (carrier: string, id: string) => {
-  const name = carrierCities(carrier).find(([i]) => i === id)?.[1]
+const cityText = (list: [string, string][], id: string) => {
+  const name = list.find(([i]) => i === id)?.[1]
   return name ? `${name} (${id})` : ''
+}
+const foldCity = (v: string) => v.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim()
+/** Ville du client → ville du transporteur (nom identique, sinon « Ville - quartier ») */
+function guessCity(list: [string, string][], city: string): string | null {
+  const c = foldCity(city)
+  if (!c) return null
+  return (list.find(([, n]) => foldCity(n) === c) ?? list.find(([, n]) => foldCity(n).startsWith(c + ' ')))?.[0] ?? null
 }
 
 const localPhone = (p: string) => '0' + p.replace(/^212/, '')
@@ -73,14 +79,25 @@ export default function OrdersTab() {
     notify.success(t('Confirmation envoyée sur WhatsApp à {name}', { name: o.customer_name }))
   }
 
+  const [cityLists, setCityLists] = useState<Record<string, [string, string][]>>({})
   // Transporteurs connectés (page Livraison) ; le premier est celui par défaut
   const [carriers, setCarriers] = useState<string[] | null>(null)
   useEffect(() => {
     fetch('/api/admin/carriers').then(r => r.json()).then(d => {
       const ready = ((d.carriers ?? []) as { id: string; ready: boolean; isDefault: boolean }[]).filter(c => c.ready)
-      setCarriers(ready.sort((a, b) => Number(b.isDefault) - Number(a.isDefault)).map(c => c.id))
+      const ids = ready.sort((a, b) => Number(b.isDefault) - Number(a.isDefault)).map(c => c.id)
+      setCarriers(ids)
+      // Villes chargées depuis le compte du transporteur (Sendit…)
+      for (const id of ids) {
+        if (carrierInfo(id)?.cities !== 'api') continue
+        fetch(`/api/admin/carriers/cities?id=${id}`).then(r => r.json()).then(d => {
+          if (Array.isArray(d.cities)) setCityLists(m => ({ ...m, [id]: d.cities }))
+          else if (d.error) notify.error(d.error)
+        }).catch(() => {})
+      }
     }).catch(() => setCarriers([]))
   }, [])
+  const citiesFor = (carrier: string) => cityLists[carrier] ?? carrierCities(carrier)
   const FINAL = ['livree', 'annulee', 'retournee']
   const archive = async (list: Order[], archived: boolean) => {
     setSending(list.length === 1 ? list[0].id : 'archive')
@@ -106,14 +123,14 @@ export default function OrdersTab() {
   const cityLabel = (o: Order) => {
     if (cityIds[o.id] !== undefined) return cityIds[o.id]
     const carrier = carrierOf(o)
-    if (carrier !== 'ozon') return ''
-    const id = o.carrier_city_id ?? guessOzonCity(o.city)
-    return id ? cityText(carrier, String(id)) : ''
+    const list = citiesFor(carrier)
+    const id = carrier === 'ozon' ? (o.carrier_city_id ?? guessOzonCity(o.city)) : guessCity(list, o.city)
+    return id ? cityText(list, String(id)) : ''
   }
   const ship = async (o: Order) => {
     const carrier = carrierOf(o)
     if (!carrier) return notify.error(t('Aucun transporteur connecté : ouvrez la page Livraison'))
-    const cityId = parseCity(cityLabel(o), carrier)
+    const cityId = parseCity(cityLabel(o), citiesFor(carrier))
     if (!cityId) return notify.error(t('Choisissez la ville dans la liste {c}', { c: carrierName(carrier) }))
     setSending(o.id)
     const r = await fetch('/api/admin/orders/ship', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: o.id, cityId, carrier }) })
@@ -230,7 +247,7 @@ export default function OrdersTab() {
 
       {(carriers ?? []).map(c => (
         <datalist key={c} id={`cities-${c}`}>
-          {carrierCities(c).map(([id, name]) => <option key={id} value={`${name} (${id})`} />)}
+          {citiesFor(c).map(([id, name]) => <option key={id} value={`${name} (${id})`} />)}
         </datalist>
       ))}
 
@@ -322,7 +339,7 @@ export default function OrdersTab() {
                     onChange={e => setCityIds(m => ({ ...m, [o.id]: e.target.value }))}
                     placeholder={t('Ville {c}…', { c: carrierName(carrierOf(o)) })} title={t('Ville de livraison chez {c} (tapez pour chercher)', { c: carrierName(carrierOf(o)) })}
                     style={{ ...inputStyle, padding: '8px 10px', fontSize: '13px', flex: 1, minWidth: 0,
-                      borderColor: cityLabel(o) && !parseCity(cityLabel(o), carrierOf(o)) ? 'var(--nv-danger)' : undefined }} />
+                      borderColor: cityLabel(o) && !parseCity(cityLabel(o), citiesFor(carrierOf(o))) ? 'var(--nv-danger)' : undefined }} />
                   <button onClick={() => ship(o)} disabled={sending === o.id} title={t('Expédier avec {c}', { c: carrierName(carrierOf(o)) })}
                     style={{ ...ghostButton, flexShrink: 0, justifyContent: 'center', padding: '8px 10px' }}>
                     <Truck size={14} /> {sending === o.id ? t('Envoi…') : t('Expédier')}

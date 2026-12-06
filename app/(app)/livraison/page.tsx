@@ -178,6 +178,7 @@ function CredentialsForm({ info, account, onDone, onCancel }: { info: CarrierInf
           <input id={`${info.id}-${f.key}`} className="nv-field" style={{ height: '40px', width: '100%' }} autoComplete="off"
             type={f.secret ? 'password' : 'text'} value={values[f.key]} onChange={e => setValues(v => ({ ...v, [f.key]: e.target.value }))}
             placeholder={f.secret && hasSaved(f.key) ? t('{m} · laisser vide pour garder', { m: account!.values[f.key] }) : f.placeholder ? t(f.placeholder) : ''} />
+          {f.hint && <p style={{ margin: '5px 0 0', fontSize: '12px', color: MUTED }}>{t(f.hint)}</p>}
         </div>
       ))}
       {info.help && <p style={{ margin: 0, fontSize: '12.5px', color: MUTED }}>{t('Où les trouver :')} {t(info.help)}</p>}

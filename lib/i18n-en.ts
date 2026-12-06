@@ -560,4 +560,12 @@ export const EN: Record<string, string> = {
   "Trier par": "Sort by",
   "Réinitialiser": "Reset",
   "Voir les résultats": "Show results",
+  "Clé publique (public key)": "Public key",
+  "Clé publique Sendit": "Sendit public key",
+  "Clé secrète (secret key)": "Secret key",
+  "Clé secrète Sendit": "Sendit secret key",
+  "Ville de ramassage (ID, facultatif)": "Pickup city (ID, optional)",
+  "Ex. 46 pour Casablanca": "E.g. 46 for Casablanca",
+  "Laissez vide pour utiliser celle de votre compte Sendit.": "Leave empty to use the one from your Sendit account.",
+  "Sendit › Modifier profil › Intégration API › Générer un accès développeur.": "Sendit › Edit profile › API integration › Generate developer access.",
 }
