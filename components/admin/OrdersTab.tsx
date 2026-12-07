@@ -67,6 +67,7 @@ export default function OrdersTab() {
     const r = await fetch('/api/admin/orders', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: o.id, ...patch }) })
     if (!r.ok) return notify.error((await r.json()).error || t('Mise à jour impossible'))
     setOrders(list => list?.map(x => x.id === o.id ? { ...x, ...patch } : x) ?? null)
+    if (patch.status) window.dispatchEvent(new Event('nv-notifications'))
     notify.success(patch.status ? `${o.number} : ${t(ORDER_STATUS[patch.status])}` : t('Numéro de suivi enregistré'))
   }
 

@@ -47,11 +47,24 @@ function Notifications() {
   const [data, setData] = useState<{ total: number; counts: Record<string, number>; items: Notif[] } | null>(null)
   const ref = useDismiss(open, useCallback(() => setOpen(false), []))
 
-  // Rafraîchi toutes les minutes et à chaque ouverture
+  // Rafraîchi toutes les 20 s, à chaque ouverture, au retour sur l'onglet et après chaque action (événement nv-notifications)
   const load = useCallback(() => {
-    fetch('/api/admin/notifications').then(r => r.ok ? r.json() : null).then(d => d && setData(d)).catch(() => {})
+    fetch('/api/admin/notifications', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(d => d && setData(d)).catch(() => {})
   }, [])
-  useEffect(() => { load(); const i = setInterval(load, 60000); return () => clearInterval(i) }, [load])
+  useEffect(() => {
+    load()
+    const i = setInterval(() => { if (document.visibilityState === 'visible') load() }, 20000)
+    const onVisible = () => { if (document.visibilityState === 'visible') load() }
+    window.addEventListener('nv-notifications', load)
+    window.addEventListener('focus', load)
+    document.addEventListener('visibilitychange', onVisible)
+    return () => {
+      clearInterval(i)
+      window.removeEventListener('nv-notifications', load)
+      window.removeEventListener('focus', load)
+      document.removeEventListener('visibilitychange', onVisible)
+    }
+  }, [load])
 
   const label = (n: Notif) => n.kind === 'order' ? t('Commande à confirmer') : n.kind === 'unanswered' ? t('Question sans réponse') : t('Réponse jugée pas utile')
   const total = data?.total ?? 0

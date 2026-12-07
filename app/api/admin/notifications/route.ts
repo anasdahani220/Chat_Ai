@@ -18,15 +18,20 @@ export async function GET() {
     db.from('messages').select('id, session_id, role, content, created_at, feedback, resolved_at').gte('created_at', since).order('created_at', { ascending: false }).limit(2000),
   ])
   const settings = shop.data as ShopSettings | null
-  const rows = (msgs.error ? [] : msgs.data || []).filter(m => m.role === 'assistant' && !m.resolved_at)
+  const all = msgs.error ? [] : msgs.data || []
+  const rows = all.filter(m => m.role === 'assistant' && !m.resolved_at)
+  // Question du client = dernier message client avant la réponse, dans la même conversation
+  const questionOf = (m: { session_id: string; created_at: string }) =>
+    all.find(u => u.role === 'user' && u.session_id === m.session_id && u.created_at <= m.created_at)?.content ?? ''
+  const clip = (text: string, n: number) => { const v = text.replace(/[*_#`>]/g, '').replace(/\s+/g, ' ').trim(); return v.length > n ? v.slice(0, n - 1) + '…' : v }
   const unanswered = rows.filter(m => isRefusal(m.content, settings))
   const disliked = rows.filter(m => m.feedback === -1)
 
   type Item = { id: string; kind: 'order' | 'unanswered' | 'disliked'; title: string; detail: string; href: string; date: string }
   const items: Item[] = [
     ...(orders.data || []).map(o => ({ id: `o-${o.number}`, kind: 'order' as const, title: o.number, detail: `${o.customer_name} · ${Number(o.total)} DH`, href: '/commandes', date: o.created_at })),
-    ...unanswered.map(m => ({ id: `u-${m.id}`, kind: 'unanswered' as const, title: '', detail: '', href: '/', date: m.created_at })),
-    ...disliked.map(m => ({ id: `d-${m.id}`, kind: 'disliked' as const, title: '', detail: m.content.replace(/[*_#`>]/g, '').slice(0, 90), href: '/', date: m.created_at })),
+    ...unanswered.map(m => ({ id: `u-${m.id}`, kind: 'unanswered' as const, title: '', detail: clip(questionOf(m), 90), href: '/', date: m.created_at })),
+    ...disliked.map(m => ({ id: `d-${m.id}`, kind: 'disliked' as const, title: '', detail: clip(questionOf(m) || m.content, 90), href: '/', date: m.created_at })),
   ].sort((a, b) => b.date.localeCompare(a.date))
 
   return NextResponse.json({
