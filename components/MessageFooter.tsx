@@ -29,6 +29,8 @@ export default function MessageFooter({ message, onFeedback }: MessageFooterProp
         if (error) {
             console.error('Error saving feedback:', error)
             onFeedback(message.feedback ?? null)
+        } else {
+            window.dispatchEvent(new Event('nv-notifications')) // cloche mise à jour tout de suite
         }
         setSaving(false)
     }

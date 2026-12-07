@@ -43,12 +43,13 @@ export function AnswerItem({ item, mode, onDone }: {
       await postAnswer({ messageId: item.id, question, answer, origin: mode })
       notify.success(mode === 'unanswered' ? t('Réponse ajoutée : l’assistant l’utilisera désormais.') : t('Correction enregistrée : l’assistant répondra ainsi désormais.'))
       onDone(item.id)
+      window.dispatchEvent(new Event('nv-notifications'))
     } catch (e) { setError(e instanceof Error ? e.message : t('Erreur')); setBusy('') }
   }
 
   const dismiss = async () => {
     setBusy('dismiss')
-    try { await postAnswer({ messageId: item.id, dismiss: true }); onDone(item.id) }
+    try { await postAnswer({ messageId: item.id, dismiss: true }); onDone(item.id); window.dispatchEvent(new Event('nv-notifications')) }
     catch (e) { notify.error(e instanceof Error ? e.message : t('Erreur')); setBusy('') }
   }
 
