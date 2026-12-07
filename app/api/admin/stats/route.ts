@@ -33,6 +33,17 @@ export async function GET() {
     db.from('messages').select('id, session_id, role, content, created_at, feedback, resolved_at')
       .gte('created_at', since.toISOString()).order('created_at', { ascending: true }).limit(5000),
   ])
+  // Widget du site et WhatsApp : questions, conversations (visiteurs / numéros) et activité des 14 derniers jours
+  const [whatsappQuestions, widgetRows, waRows] = await Promise.all([
+    count('whatsapp_messages', q => q.eq('role', 'user')),
+    db.from('widget_messages').select('visitor_id, role, created_at').limit(20000),
+    db.from('whatsapp_messages').select('phone, role, created_at').limit(20000),
+  ])
+  const widgetAll = (widgetRows.error ? [] : widgetRows.data || []) as { visitor_id: string; role: string; created_at: string }[]
+  const waAll = (waRows.error ? [] : waRows.data || []) as { phone: string; role: string; created_at: string }[]
+  const widgetVisitors = new Set(widgetAll.map(m => m.visitor_id)).size
+  const waContacts = new Set(waAll.map(m => m.phone)).size
+
   let recent = (recentRes.data || []) as Msg[]
   // Avant step5_learning.sql la colonne resolved_at n'existe pas : on relit sans elle
   if (recentRes.error) {
@@ -47,8 +58,9 @@ export async function GET() {
     const d = new Date(since.getTime() + i * 86400000)
     perDay.push({ day: d.toISOString().slice(0, 10), count: 0 })
   }
-  for (const m of recent) {
-    if (m.role !== 'user') continue
+  const sinceIso = since.toISOString()
+  for (const m of [...recent, ...widgetAll, ...waAll]) {
+    if (m.role !== 'user' || m.created_at < sinceIso) continue
     const slot = perDay.find(p => p.day === m.created_at.slice(0, 10))
     if (slot) slot.count++
   }
@@ -72,7 +84,9 @@ export async function GET() {
   const rated = likes + dislikes
   return NextResponse.json({
     totals: {
-      users, conversations, questions, answers, likes, dislikes, widgetQuestions,
+      users: users + widgetVisitors + waContacts, appUsers: users, widgetVisitors, waContacts,
+      conversations: conversations + widgetVisitors + waContacts, appConversations: conversations,
+      questions, answers, likes, dislikes, widgetQuestions, whatsappQuestions,
       satisfaction: rated ? Math.round((100 * likes) / rated) : null,
       unansweredRecent: recent.filter(m => m.role === 'assistant' && refused(m.content)).length,
     },
