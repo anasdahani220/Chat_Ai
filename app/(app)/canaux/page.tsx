@@ -47,16 +47,22 @@ export default function ChannelsPage() {
 
   return (
     <Page wide={view === 'widget'}>
-      <PageHeader title={t("Canaux")} hint={t("Où vos clients parlent à l’assistant.")} />
-      <div role="tablist" aria-label={t("Canaux")} style={{ display: 'flex', gap: '4px', marginBottom: '20px', overflowX: 'auto' }}>
-        {tabs.map(tab => (
-          <button key={tab.key} type="button" role="tab" aria-selected={view === tab.key} className="nv-tab" onClick={() => setView(tab.key)}>
-            <tab.icon size={15} /> {tab.label}
-          </button>
-        ))}
-      </div>
-
-      {view === 'widget' && <WidgetTab />}
+      {view !== 'widget' && <PageHeader title={t("Canaux")} hint={t("Où vos clients parlent à l’assistant.")} />}
+      {/* Onglets : dans la colonne des réglages pour le widget (l'aperçu monte jusqu'en haut) */}
+      {(() => {
+        const tablist = (
+          <div role="tablist" aria-label={t("Canaux")} style={{ display: 'flex', gap: '4px', marginBottom: view === 'widget' ? 0 : '20px', overflowX: 'auto', flexShrink: 0 }}>
+            {tabs.map(tab => (
+              <button key={tab.key} type="button" role="tab" aria-selected={view === tab.key} className="nv-tab" onClick={() => setView(tab.key)}>
+                <tab.icon size={15} /> {tab.label}
+              </button>
+            ))}
+          </div>
+        )
+        return view === 'widget'
+          ? <WidgetTab tabs={<div style={{ flexShrink: 0 }}><PageHeader title={t("Canaux")} hint={t("Où vos clients parlent à l’assistant.")} />{tablist}</div>} />
+          : tablist
+      })()}
 
       {view !== 'widget' && (error ? <LoadError message={error} /> : !status ? <Skeleton h={220} r={16} /> : view === 'whatsapp' ? (
         <div style={{ display: 'grid', gap: '20px', maxWidth: '760px' }}>

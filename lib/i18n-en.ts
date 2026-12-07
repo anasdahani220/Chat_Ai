@@ -572,4 +572,5 @@ export const EN: Record<string, string> = {
   "Ameex › Développeur / API.": "Ameex › Developer / API.",
   "ID de la ville {c}": "{c} city ID",
   "Ex. 1234": "E.g. 1234",
+  "Où vos clients parlent à l’assistant.": "Where your customers talk to the assistant.",
 }

@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState, type ChangeEvent } from 'react'
+import { useEffect, useRef, useState, type ChangeEvent, type ReactNode } from 'react'
 import { AlignCenter, AlignLeft, AlignRight, CircleAlert, CircleCheck, Copy, Plus, Save, X } from 'lucide-react'
 import { notify } from '@/lib/toast'
 import { DEFAULT_WIDGET_LABEL, WIDGET_ICONS, WIDGET_POSITIONS, widgetIconHtml, type WidgetIconKey, type WidgetPosition } from '@/lib/widget-icons'
@@ -63,7 +63,7 @@ function IconChoice({ active, title, html, onClick, onRemove }: { active: boolea
   )
 }
 
-export default function WidgetTab() {
+export default function WidgetTab({ tabs }: { tabs?: ReactNode }) {
   const [enabled, setEnabled] = useState(true)
   const [domains, setDomains] = useState('')
   const [icon, setIcon] = useState<WidgetIconKey>('logo')
@@ -130,9 +130,11 @@ export default function WidgetTab() {
   if (!loaded) return <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '24px' }} aria-busy="true"><Skeleton h={480} r={16} /><Skeleton h={480} r={16} /></div>
 
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: 'minmax(320px, 0.9fr) minmax(0, 1.3fr)', gap: '24px', height: 'calc(100dvh - 200px)', minHeight: '560px' }}>
-      {/* Section 1 : réglages du widget */}
-      <div className="nova-scroll" style={{ display: 'grid', gap: '20px', alignContent: 'start', minWidth: 0, minHeight: 0, overflowY: 'auto', overscrollBehavior: 'contain', paddingRight: '6px' }}>
+    <div className="nv-widget-layout" style={{ display: 'grid', gridTemplateColumns: 'minmax(320px, 0.85fr) minmax(0, 1.4fr)', gap: '24px', height: 'calc(100dvh - 150px)', minHeight: '560px' }}>
+      {/* Section 1 : onglets + réglages du widget (seule zone qui défile) */}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', minWidth: 0, minHeight: 0 }}>
+      {tabs}
+      <div className="nova-scroll" style={{ flex: 1, display: 'grid', gap: '20px', alignContent: 'start', minWidth: 0, minHeight: 0, overflowY: 'auto', overscrollBehavior: 'contain', paddingRight: '6px' }}>
         <Card style={{ display: 'grid', gap: '22px' }}>
           <SectionTitle title={t("Apparence")} hint={t("Les changements s’affichent immédiatement dans l’aperçu.")} />
 
@@ -228,11 +230,16 @@ export default function WidgetTab() {
           </div>
         </Card>
       </div>
+      </div>
 
-      {/* Section 2 : aperçu en direct */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', minWidth: 0, minHeight: 0 }}>
-        <style>{`.nova-scroll::-webkit-scrollbar{width:6px}.nova-scroll::-webkit-scrollbar-thumb{background:rgba(216,203,179,.25);border-radius:999px}.nova-scroll{scrollbar-width:thin;scrollbar-color:rgba(216,203,179,.25) transparent}`}</style>
-        <SectionTitle title={t("Aperçu en direct")} hint={t("Votre site avec la bulle. Cliquez dessus pour ouvrir le vrai widget.")} />
+      {/* Section 2 : aperçu en direct, sur toute la hauteur */}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', minWidth: 0, minHeight: 0 }}>
+        <style>{`.nova-scroll::-webkit-scrollbar{width:6px}.nova-scroll::-webkit-scrollbar-thumb{background:rgba(216,203,179,.25);border-radius:999px}.nova-scroll{scrollbar-width:thin;scrollbar-color:rgba(216,203,179,.25) transparent}
+@media (max-width: 900px){.nv-widget-layout{grid-template-columns:1fr!important;height:auto!important}.nv-widget-layout>div{min-height:auto}.nv-widget-layout>div:last-child{height:640px}}`}</style>
+        <div style={{ display: 'flex', alignItems: 'baseline', gap: '10px', flexWrap: 'wrap', minHeight: '38px', alignContent: 'center' }}>
+          <span style={{ fontSize: '15px', fontWeight: 600 }}>{t("Aperçu en direct")}</span>
+          <span style={{ fontSize: '12px', color: MUTED }}>{t("Votre site avec la bulle. Cliquez dessus pour ouvrir le vrai widget.")}</span>
+        </div>
         <div style={{ flex: 1, minHeight: 0 }}><WidgetPreview icon={icon} position={position} shopName={shopName} label={label} customIcon={customIcon} /></div>
       </div>
     </div>
