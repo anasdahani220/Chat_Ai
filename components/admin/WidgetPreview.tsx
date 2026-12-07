@@ -63,7 +63,8 @@ export default function WidgetPreview({ icon, position, shopName, label, customI
 
       {/* Fausse page de la boutique */}
       <div style={{ position: 'relative', flex: 1, minHeight: 0, overflow: 'hidden', background: '#f7f4ee', color: CHARCOAL }}>
-        <div style={{ position: 'absolute', inset: 0, overflowY: 'auto' }}>
+        {/* Page de démonstration fixe : pas de défilement (la page d'admin en a déjà) */}
+        <div style={{ position: 'absolute', inset: 0, overflow: 'hidden' }}>
           <div style={{ display: 'flex', alignItems: 'center', padding: '14px 24px', background: 'white', borderBottom: '1px solid #ece6db' }}>
             <span style={{ fontWeight: 800, letterSpacing: '1px', fontSize: '16px' }}>{shopName.toUpperCase()}</span>
             <div style={{ display: 'flex', gap: '18px', marginLeft: '28px', fontSize: '13px', color: '#6b6458' }}>
@@ -83,7 +84,7 @@ export default function WidgetPreview({ icon, position, shopName, label, customI
             </span>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '14px', padding: '0 24px 120px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '14px', padding: '0 24px' }}>
             {PRODUCTS.map(p => (
               <div key={p.name} style={{ background: 'white', borderRadius: '12px', overflow: 'hidden', border: '1px solid #ece6db' }}>
                 <div style={{ height: '110px', background: p.tone }} />
