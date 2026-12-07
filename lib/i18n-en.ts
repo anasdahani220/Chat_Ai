@@ -573,4 +573,8 @@ export const EN: Record<string, string> = {
   "ID de la ville {c}": "{c} city ID",
   "Ex. 1234": "E.g. 1234",
   "Où vos clients parlent à l’assistant.": "Where your customers talk to the assistant.",
+  "{a} app · {w} widget · {x} WhatsApp": "{a} app · {w} widget · {x} WhatsApp",
+  "Clients": "Customers",
+  "{n} questions sur les 14 derniers jours (app, widget et WhatsApp).": "{n} questions over the last 14 days (app, widget and WhatsApp).",
+  "{n} question sur les 14 derniers jours (app, widget et WhatsApp).": "{n} question over the last 14 days (app, widget and WhatsApp).",
 }

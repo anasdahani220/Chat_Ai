@@ -10,7 +10,7 @@ import { locale, t } from '@/lib/i18n'
 type Stats = {
   totals: {
     users: number; conversations: number; questions: number; answers: number
-    likes: number; dislikes: number; widgetQuestions: number; satisfaction: number | null; unansweredRecent: number
+    likes: number; dislikes: number; widgetQuestions: number; whatsappQuestions?: number; appUsers?: number; widgetVisitors?: number; waContacts?: number; appConversations?: number; satisfaction: number | null; unansweredRecent: number
   }
   perDay: { day: string; count: number }[]
   unanswered: { id: string; question: string; date: string }[]
@@ -38,11 +38,13 @@ export function Dashboard() {
   )
 
   const tot = stats.totals
-  const total = tot.questions + tot.widgetQuestions
+  const wa = tot.whatsappQuestions ?? 0
+  const total = tot.questions + tot.widgetQuestions + wa
+  const perChannel = (a: number, w: number, x: number) => t('{a} app · {w} widget · {x} WhatsApp', { a, w, x })
   const stats4 = [
-    { label: t('Questions posées'), value: total.toLocaleString(locale()), sub: t('{a} dans l’app · {w} widget', { a: tot.questions, w: tot.widgetQuestions }) },
-    { label: t('Conversations'), value: tot.conversations.toLocaleString(locale()) },
-    { label: t('Utilisateurs'), value: tot.users.toLocaleString(locale()) },
+    { label: t('Questions posées'), value: total.toLocaleString(locale()), sub: perChannel(tot.questions, tot.widgetQuestions, wa) },
+    { label: t('Conversations'), value: tot.conversations.toLocaleString(locale()), sub: tot.appConversations !== undefined ? perChannel(tot.appConversations, tot.widgetVisitors ?? 0, tot.waContacts ?? 0) : undefined },
+    { label: t('Clients'), value: tot.users.toLocaleString(locale()), sub: tot.appUsers !== undefined ? perChannel(tot.appUsers, tot.widgetVisitors ?? 0, tot.waContacts ?? 0) : undefined },
     { label: t('Satisfaction'), value: tot.satisfaction === null ? t('Pas encore d’avis') : `${tot.satisfaction} %`, sub: tot.likes + tot.dislikes ? t('{l} utiles · {d} pas utiles', { l: tot.likes, d: tot.dislikes }) : undefined },
   ]
   const max = Math.max(1, ...stats.perDay.map(d => d.count))
@@ -65,7 +67,7 @@ export function Dashboard() {
       </Card>
 
       <Card>
-        <CardTitle title={t("Questions par jour")} hint={t(sum14 > 1 ? '{n} questions sur les 14 derniers jours (app et widget).' : '{n} question sur les 14 derniers jours (app et widget).', { n: sum14 })} />
+        <CardTitle title={t("Questions par jour")} hint={t(sum14 > 1 ? '{n} questions sur les 14 derniers jours (app, widget et WhatsApp).' : '{n} question sur les 14 derniers jours (app, widget et WhatsApp).', { n: sum14 })} />
         {sum14 === 0 ? (
           <p style={{ fontSize: '13.5px', color: MUTED, margin: 0 }}>{t("Aucune question pour l’instant. Partagez le chat ou installez le widget (onglet Widget) pour recevoir les premières.")}</p>
         ) : (
