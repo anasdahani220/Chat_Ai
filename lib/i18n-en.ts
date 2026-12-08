@@ -577,4 +577,7 @@ export const EN: Record<string, string> = {
   "Clients": "Customers",
   "{n} questions sur les 14 derniers jours (app, widget et WhatsApp).": "{n} questions over the last 14 days (app, widget and WhatsApp).",
   "{n} question sur les 14 derniers jours (app, widget et WhatsApp).": "{n} question over the last 14 days (app, widget and WhatsApp).",
+  "Canal": "Channel",
+  "Dernier message": "Last message",
+  "Plus de messages": "Most messages",
 }

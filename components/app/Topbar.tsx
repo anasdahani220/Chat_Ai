@@ -1,5 +1,6 @@
 'use client'
 
+import { createPortal } from 'react-dom'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import {
@@ -127,6 +128,7 @@ function SearchPalette({ nav, onClose }: { nav: NavItem[]; onClose: () => void }
   const [index, setIndex] = useState(0)
   const inputRef = useRef<HTMLInputElement>(null)
 
+  const listRef = useRef<HTMLUListElement>(null)
   useEffect(() => { inputRef.current?.focus() }, [])
 
   // Recherche dans les données après une courte pause de frappe
@@ -151,28 +153,43 @@ function SearchPalette({ nav, onClose }: { nav: NavItem[]; onClose: () => void }
   useEffect(() => { setIndex(0) }, [q]) // eslint-disable-line react-hooks/set-state-in-effect
 
   const go = (r: Result | undefined) => { if (!r) return; onClose(); router.push(r.href) }
-  const onKey = (e: React.KeyboardEvent) => {
-    if (e.key === 'ArrowDown') { e.preventDefault(); setIndex(i => Math.min(i + 1, results.length - 1)) }
-    if (e.key === 'ArrowUp') { e.preventDefault(); setIndex(i => Math.max(i - 1, 0)) }
-    if (e.key === 'Enter') { e.preventDefault(); go(results[index]) }
-    if (e.key === 'Escape') { e.preventDefault(); onClose() }
-  }
+  // Clavier géré sur toute la page tant que la recherche est ouverte (même si le champ a perdu le focus)
+  const stateRef = useRef({ results, index, go, onClose })
+  useEffect(() => { stateRef.current = { results, index, go, onClose } })
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const st = stateRef.current
+      const n = st.results.length
+      if (e.key === 'ArrowDown') { e.preventDefault(); setIndex(i => n ? (i + 1) % n : 0) }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); setIndex(i => n ? (i - 1 + n) % n : 0) }
+      else if (e.key === 'Home' && document.activeElement !== inputRef.current) { e.preventDefault(); setIndex(0) }
+      else if (e.key === 'End' && document.activeElement !== inputRef.current) { e.preventDefault(); setIndex(Math.max(n - 1, 0)) }
+      else if (e.key === 'Enter') { e.preventDefault(); st.go(st.results[st.index]) }
+      else if (e.key === 'Escape') { e.preventDefault(); st.onClose() }
+      else if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey && document.activeElement !== inputRef.current) inputRef.current?.focus() // taper renvoie dans le champ
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [])
+  // Garde l'élément actif visible pendant la navigation au clavier
+  useEffect(() => { listRef.current?.querySelector(`#nv-r-${index}`)?.scrollIntoView({ block: 'nearest' }) }, [index])
 
   const kindLabel = { page: t('Page'), order: t('Commande'), product: t('Produit'), conversation: t('Conversation') }
 
-  return (
+  // Rendu dans <body> : la barre du haut (sticky + flou) enfermait le fond cliquable dans ses 60 px
+  return createPortal(
     <>
-      <div className="nv-panel-scrim" onClick={onClose} aria-hidden style={{ zIndex: 80 }} />
+      <div className="nv-panel-scrim" onMouseDown={onClose} aria-hidden style={{ position: 'fixed', inset: 0, zIndex: 80 }} />
       <div className="nv-palette" role="dialog" aria-modal="true" aria-label={t('Recherche rapide')}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '14px 16px', borderBottom: '1px solid var(--nv-line)' }}>
           <Search size={18} style={{ color: 'var(--nv-text-3)', flexShrink: 0 }} />
-          <input ref={inputRef} value={q} onChange={e => setQ(e.target.value)} onKeyDown={onKey}
+          <input ref={inputRef} value={q} onChange={e => setQ(e.target.value)}
             placeholder={t('Aller à une page, chercher une commande, un produit, un numéro…')}
             aria-label={t('Rechercher')} aria-controls="nv-palette-list" aria-activedescendant={results[index] ? `nv-r-${index}` : undefined}
             style={{ flex: 1, minWidth: 0, background: 'transparent', border: 'none', outline: 'none', color: 'var(--nv-text)', fontSize: '15px' }} />
           <kbd className="nv-kbd">Esc</kbd>
         </div>
-        <ul id="nv-palette-list" role="listbox" style={{ listStyle: 'none', margin: 0, padding: '6px', maxHeight: '380px', overflowY: 'auto' }}>
+        <ul ref={listRef} id="nv-palette-list" role="listbox" style={{ listStyle: 'none', margin: 0, padding: '6px', maxHeight: '380px', overflowY: 'auto' }}>
           {results.map((r, i) => (
             <li key={`${r.kind}-${r.title}-${i}`} id={`nv-r-${i}`} role="option" aria-selected={i === index}>
               <button type="button" className="nv-menu-item nv-palette-item" data-active={i === index} onMouseEnter={() => setIndex(i)} onClick={() => go(r)} tabIndex={-1}>
@@ -194,7 +211,8 @@ function SearchPalette({ nav, onClose }: { nav: NavItem[]; onClose: () => void }
           <span><kbd className="nv-kbd">{t('Entrée')}</kbd> {t('ouvrir')}</span>
         </div>
       </div>
-    </>
+    </>,
+    document.body,
   )
 }
 
