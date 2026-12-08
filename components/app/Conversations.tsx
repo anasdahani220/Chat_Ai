@@ -1,10 +1,10 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
-import { ArrowRight, Check, CircleHelp, Globe, Loader2, MessageCircle, Package, Pencil, Search, Smartphone, ThumbsDown, X } from 'lucide-react'
+import { ArrowRight, Check, CircleHelp, Globe, Loader2, MessageCircle, Package, Pencil, Search, SlidersHorizontal, Smartphone, ThumbsDown, X } from 'lucide-react'
 import { notify } from '@/lib/toast'
 import { ORDER_STATUS } from '@/lib/orders'
 import { Card, CardTitle, LoadError, MUTED, Skeleton } from '@/components/admin/ui'
@@ -82,6 +82,9 @@ export function ConversationList({ compact = false }: { compact?: boolean }) {
   const [query, setQuery] = useState('')
   const [version, setVersion] = useState(0)
   const [open, setOpen] = useState<Conversation | null>(null)
+  const [period, setPeriod] = useState<Period>({ kind: '', from: '', to: '' })
+  const [sort, setSort] = useState<Sort>('new')
+  const [panel, setPanel] = useState(false)
 
   // Recherche : on attend la fin de la frappe
   useEffect(() => { const timer = setTimeout(() => setQuery(q), 300); return () => clearTimeout(timer) }, [q])
@@ -98,27 +101,26 @@ export function ConversationList({ compact = false }: { compact?: boolean }) {
     }).catch(e => { setError(String(e.message || e)); setItems([]) })
   }, [compact, channel, flag, query, version])
 
-  const filters = (
-    <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center' }}>
-      {([['', t('Tous les canaux')], ['wa', 'WhatsApp'], ['web', 'Site'], ['app', 'App']] as const).map(([k, label]) => (
-        <button key={k} type="button" className="nv-filter" aria-pressed={channel === k} onClick={() => { setItems(null); setChannel(k) }}>{t(label)}</button>
-      ))}
-      <span aria-hidden style={{ width: '1px', height: '20px', background: 'var(--nv-line-strong)', margin: '0 4px' }} />
-      {([['unanswered', t('Sans réponse')], ['disliked', t('Pas utiles')]] as const).map(([k, label]) => (
-        <button key={k} type="button" className="nv-filter" aria-pressed={flag === k} onClick={() => { setItems(null); setFlag(f => f === k ? '' : k) }}>{t(label)}</button>
-      ))}
-    </div>
-  )
+  const label = (list: readonly (readonly [string, string])[], k: string) => t(list.find(([x]) => x === k)?.[1] ?? k)
+  const activeChips: { key: string; label: string; clear: () => void }[] = [
+    ...(channel ? [{ key: 'c', label: label(CHANNEL_OPTIONS, channel), clear: () => { setItems(null); setChannel('') } }] : []),
+    ...(flag ? [{ key: 'f', label: label(FLAG_OPTIONS, flag), clear: () => { setItems(null); setFlag('') } }] : []),
+    ...(period.kind && period.kind !== 'custom' ? [{ key: 'p', label: label(PERIODS, period.kind), clear: () => setPeriod({ kind: '', from: '', to: '' }) }] : []),
+    ...(period.kind === 'custom' && (period.from || period.to) ? [{ key: 'p', label: `${period.from || '…'} → ${period.to || '…'}`, clear: () => setPeriod({ kind: '', from: '', to: '' }) }] : []),
+    ...(sort !== 'new' ? [{ key: 's', label: label(SORTS, sort), clear: () => setSort('new') }] : []),
+  ]
+  const activeCount = activeChips.length
+  const reset = () => { if (channel || flag) setItems(null); setChannel(''); setFlag(''); setPeriod({ kind: '', from: '', to: '' }); setSort('new') }
 
   const body = error ? <LoadError message={error} onRetry={() => { setItems(null); setVersion(v => v + 1) }} />
     : !items ? <div style={{ display: 'grid', gap: '8px' }}>{[0, 1, 2, 3].map(i => <Skeleton key={i} h={74} r={12} />)}</div>
-      : items.length === 0 ? (
+      : items.length === 0 || (!compact && arrange(items, period, sort).length === 0) ? (
         <p style={{ margin: 0, padding: '12px 0', fontSize: '13.5px', color: MUTED }}>
-          {query || channel || flag ? t('Aucune conversation ne correspond à ces filtres.') : t('Aucune conversation pour l’instant. Installez le widget ou connectez WhatsApp (page Canaux) pour recevoir les premières.')}
+          {query || channel || flag || period.kind ? t('Aucune conversation ne correspond à ces filtres.') : t('Aucune conversation pour l’instant. Installez le widget ou connectez WhatsApp (page Canaux) pour recevoir les premières.')}
         </p>
       ) : (
         <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: '2px' }}>
-          {items.map(c => <ConversationRow key={c.id} c={c} active={open?.id === c.id} onOpen={() => setOpen(c)} />)}
+          {(compact ? items : arrange(items, period, sort)).map(c => <ConversationRow key={c.id} c={c} active={open?.id === c.id} onOpen={() => setOpen(c)} />)}
         </ul>
       )
 
@@ -138,10 +140,50 @@ export function ConversationList({ compact = false }: { compact?: boolean }) {
               <input className="nv-field" style={{ height: '38px', paddingLeft: '34px', fontSize: '13.5px' }} value={q} onChange={e => setQ(e.target.value)}
                 placeholder={t("Rechercher un message, un numéro…")} aria-label={t("Rechercher une conversation")} />
             </div>
-            {filters}
+            <div style={{ position: 'relative' }}>
+              <button type="button" className="nv-filter" onClick={() => setPanel(v => !v)} aria-expanded={panel} aria-haspopup="dialog"
+                style={{ height: '38px', display: 'inline-flex', alignItems: 'center', gap: '7px', padding: '0 14px', ...(activeCount ? { borderColor: 'var(--nv-sand-line)', color: 'var(--nv-sand)' } : {}) }}>
+                <SlidersHorizontal size={15} /> {t('Filtres')}
+                {activeCount > 0 && <span style={{ minWidth: 18, height: 18, padding: '0 5px', borderRadius: 999, background: 'var(--nv-sand)', color: 'var(--nv-ink)', fontSize: 11, fontWeight: 700, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>{activeCount}</span>}
+              </button>
+              {panel && (
+                <FilterPanel onClose={() => setPanel(false)} onReset={reset}>
+                  <PanelSection title={t('Canal')}>
+                    {CHANNEL_OPTIONS.map(([k, label]) => <PanelChip key={k} on={channel === k} onClick={() => { setItems(null); setChannel(c => c === k ? '' : k) }}>{t(label)}</PanelChip>)}
+                  </PanelSection>
+                  <PanelSection title={t('À traiter')}>
+                    {FLAG_OPTIONS.map(([k, label]) => <PanelChip key={k} on={flag === k} onClick={() => { setItems(null); setFlag(f => f === k ? '' : k) }}>{t(label)}</PanelChip>)}
+                  </PanelSection>
+                  <PanelSection title={t('Dernier message')}>
+                    {PERIODS.map(([k, label]) => <PanelChip key={k} on={period.kind === k} onClick={() => setPeriod(p => ({ ...p, kind: p.kind === k ? '' : k }))}>{t(label)}</PanelChip>)}
+                    {period.kind === 'custom' && (
+                      <div style={{ display: 'flex', gap: 8, width: '100%', alignItems: 'center' }}>
+                        <input type="date" className="nv-field" aria-label={t('Du')} value={period.from} max={period.to || undefined} onChange={e => setPeriod(p => ({ ...p, from: e.target.value }))} style={{ height: 34, fontSize: 13, flex: 1, minWidth: 0 }} />
+                        <span style={{ color: MUTED }}>→</span>
+                        <input type="date" className="nv-field" aria-label={t('Au')} value={period.to} min={period.from || undefined} onChange={e => setPeriod(p => ({ ...p, to: e.target.value }))} style={{ height: 34, fontSize: 13, flex: 1, minWidth: 0 }} />
+                      </div>
+                    )}
+                  </PanelSection>
+                  <PanelSection title={t('Trier par')}>
+                    {SORTS.map(([k, label]) => <PanelChip key={k} on={sort === k} onClick={() => setSort(k)}>{t(label)}</PanelChip>)}
+                  </PanelSection>
+                </FilterPanel>
+              )}
+            </div>
           </div>
+          {activeCount > 0 && (
+            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap', fontSize: '12.5px', marginTop: '-6px' }}>
+              {activeChips.map(a => (
+                <button key={a.key} type="button" onClick={a.clear} aria-label={t('Retirer le filtre {l}', { l: a.label })}
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', height: '26px', padding: '0 8px 0 10px', borderRadius: 999, border: '1px solid var(--nv-sand-line)', background: 'var(--nv-sand-soft)', color: 'var(--nv-sand)', fontSize: '12.5px', cursor: 'pointer' }}>
+                  {a.label} <X size={12} />
+                </button>
+              ))}
+              <button type="button" onClick={reset} style={{ background: 'none', border: 'none', color: MUTED, cursor: 'pointer', fontSize: '12.5px', textDecoration: 'underline', textUnderlineOffset: 3 }}>{t('Tout effacer')}</button>
+            </div>
+          )}
           <Card style={{ padding: '8px' }}>
-            {items && items.length > 0 && <p className="nv-num" style={{ margin: '6px 12px 8px', fontSize: '12.5px', color: MUTED }}>{total} conversation{total > 1 ? 's' : ''}</p>}
+            {items && items.length > 0 && (() => { const n = period.kind ? arrange(items, period, sort).length : total; return <p className="nv-num" style={{ margin: '6px 12px 8px', fontSize: '12.5px', color: MUTED }}>{n} conversation{n > 1 ? 's' : ''}</p> })()}
             {body}
           </Card>
         </div>
@@ -285,5 +327,67 @@ function FixForm({ question: q0, answer: a0, messageId, onCancel, onSaved }: {
         <button type="button" onClick={onCancel} className="nv-btn" style={{ height: '34px', fontSize: '13px', background: 'transparent', color: 'var(--nv-text)', borderColor: 'var(--nv-line-strong)' }}>{t("Annuler")}</button>
       </div>
     </form>
+  )
+}
+
+/* ───────────── Filtres ───────────── */
+type Period = { kind: '' | 'today' | '7' | '30' | 'custom'; from: string; to: string }
+type Sort = 'new' | 'old' | 'long'
+const CHANNEL_OPTIONS = [['wa', 'WhatsApp'], ['web', 'Site'], ['app', 'App']] as const
+const FLAG_OPTIONS = [['unanswered', 'Sans réponse'], ['disliked', 'Pas utiles']] as const
+const PERIODS = [['today', 'Aujourd’hui'], ['7', '7 derniers jours'], ['30', '30 derniers jours'], ['custom', 'Dates précises']] as const
+const SORTS = [['new', 'Plus récentes'], ['old', 'Plus anciennes'], ['long', 'Plus de messages']] as const
+
+/** Période (sur le dernier message) et tri, appliqués à la liste chargée */
+function arrange(list: Conversation[], p: Period, sort: Sort): Conversation[] {
+  const now = new Date()
+  const start = p.kind === 'today' ? new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()
+    : p.kind === '7' || p.kind === '30' ? now.getTime() - Number(p.kind) * 864e5
+      : p.kind === 'custom' && p.from ? new Date(p.from + 'T00:00').getTime() : 0
+  const end = p.kind === 'custom' && p.to ? new Date(p.to + 'T23:59:59').getTime() : Infinity
+  const out = list.filter(c => { const at = new Date(c.updated_at).getTime(); return at >= start && at <= end })
+  if (sort === 'old') return [...out].sort((a, b) => a.updated_at.localeCompare(b.updated_at))
+  if (sort === 'long') return [...out].sort((a, b) => b.count - a.count)
+  return out
+}
+
+function PanelChip({ on, onClick, children }: { on: boolean; onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button type="button" onClick={onClick} aria-pressed={on} style={{
+      display: 'inline-flex', alignItems: 'center', height: 30, padding: '0 11px', borderRadius: 999, fontSize: 12.5, cursor: 'pointer', whiteSpace: 'nowrap',
+      background: on ? 'var(--nv-sand)' : 'var(--nv-raise)', color: on ? 'var(--nv-ink)' : 'var(--nv-text-2)',
+      border: on ? '1px solid transparent' : '1px solid var(--nv-line)', fontWeight: on ? 600 : 400,
+    }}>{children}</button>
+  )
+}
+
+function PanelSection({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <div style={{ display: 'grid', gap: 8 }}>
+      <div style={{ fontSize: 12, fontWeight: 600, color: MUTED, textTransform: 'uppercase', letterSpacing: '.04em' }}>{title}</div>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>{children}</div>
+    </div>
+  )
+}
+
+function FilterPanel({ onClose, onReset, children }: { onClose: () => void; onReset: () => void; children: React.ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const onDown = (e: MouseEvent) => { if (ref.current && !ref.current.parentElement?.contains(e.target as Node)) onClose() }
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
+    document.addEventListener('mousedown', onDown); document.addEventListener('keydown', onKey)
+    return () => { document.removeEventListener('mousedown', onDown); document.removeEventListener('keydown', onKey) }
+  }, [onClose])
+  return (
+    <div ref={ref} role="dialog" aria-label={t('Filtres')} style={{
+      position: 'absolute', top: 'calc(100% + 8px)', left: 0, zIndex: 50, width: 'min(380px, calc(100vw - 32px))', maxHeight: '70vh', overflowY: 'auto',
+      display: 'grid', gap: 16, padding: 16, borderRadius: 14, background: 'var(--nv-menu-bg)', border: '1px solid var(--nv-line-strong)', boxShadow: '0 18px 50px var(--nv-shadow)',
+    }}>
+      {children}
+      <div style={{ display: 'flex', gap: 8, borderTop: '1px solid var(--nv-line)', paddingTop: 12 }}>
+        <button type="button" className="nv-btn" onClick={onReset} style={{ height: 34, fontSize: 13, background: 'transparent', color: 'var(--nv-text)', borderColor: 'var(--nv-line-strong)' }}>{t('Réinitialiser')}</button>
+        <button type="button" className="nv-btn nv-btn-primary" onClick={onClose} style={{ marginLeft: 'auto', height: 34, fontSize: 13 }}>{t('Voir les résultats')}</button>
+      </div>
+    </div>
   )
 }
