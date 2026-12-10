@@ -580,4 +580,13 @@ export const EN: Record<string, string> = {
   "Canal": "Channel",
   "Dernier message": "Last message",
   "Plus de messages": "Most messages",
+  "Jeton API (token)": "API token",
+  "Jeton Digylog": "Digylog token",
+  "Magasin (nom ou ID)": "Store (name or ID)",
+  "Ex. NovaStore": "E.g. NovaStore",
+  "Le nom de votre magasin dans Digylog.": "Your store's name in Digylog.",
+  "Réseau de livraison (ID, facultatif)": "Delivery network (ID, optional)",
+  "Ex. 1": "E.g. 1",
+  "Laissez vide pour utiliser le premier réseau de votre compte.": "Leave empty to use your account's first network.",
+  "Digylog › Paramétrage › API.": "Digylog › Settings › API.",
 }

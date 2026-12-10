@@ -32,6 +32,7 @@ export async function POST(req: NextRequest) {
     address: `${o.address}, ${o.city}`,
     price: Number(o.total),
     nature: items.map(i => `${i.qty} x ${i.name}`).join(', '),
+    items: items.map(i => ({ name: i.name, qty: i.qty, ref: i.ref })),
   })
   if (!result.ok) return NextResponse.json({ error: result.error }, { status: 502 })
 
