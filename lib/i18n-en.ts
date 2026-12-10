@@ -589,4 +589,9 @@ export const EN: Record<string, string> = {
   "Ex. 1": "E.g. 1",
   "Laissez vide pour utiliser le premier réseau de votre compte.": "Leave empty to use your account's first network.",
   "Digylog › Paramétrage › API.": "Digylog › Settings › API.",
+  "Déconnecté": "Disconnected",
+  "Modifier les identifiants": "Edit credentials",
+  "Supprimer les identifiants de {c} ?": "Delete {c} credentials?",
+  "Les colis déjà expédiés gardent leur numéro de suivi.": "Parcels already shipped keep their tracking number.",
+  "Identifiants de {c} supprimés": "{c} credentials deleted",
 }
