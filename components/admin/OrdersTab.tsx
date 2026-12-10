@@ -162,6 +162,10 @@ export default function OrdersTab() {
   /** Liens d'un bon de livraison déjà créé, selon le transporteur du colis */
   const noteLinks = (o: Order): Links => {
     const ref = o.delivery_note_ref ?? ''
+    if (shipper(o) === 'digylog') {
+      const u = `/api/admin/carriers/print?carrier=digylog&ref=${encodeURIComponent(ref)}&kind=labels`
+      return { ticket10: u, a4: u, bon: u }
+    }
     if (shipper(o) === 'ameex') {
       const u = (kind: string) => `/api/admin/carriers/print?carrier=ameex&ref=${encodeURIComponent(ref)}&kind=${kind}`
       return { ticket10: u('Label_100_100'), a4: u('Label_A4'), bon: u('Note') }

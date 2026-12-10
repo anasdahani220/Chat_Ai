@@ -52,7 +52,17 @@ export const CARRIERS: CarrierInfo[] = [
   },
   { id: 'forcelog', name: 'ForceLog', site: 'forcelog.ma', status: 'soon', fields: [], features: { tracking: true, labels: false }, cities: 'api' },
   { id: 'cathedis', name: 'Cathedis', site: 'cathedis.delivery', status: 'soon', fields: [], features: { tracking: true, labels: true }, cities: 'api' },
-  { id: 'digylog', name: 'Digylog', site: 'digylog.com', status: 'soon', fields: [], features: { tracking: true, labels: true }, cities: 'api' },
+  {
+    id: 'digylog', name: 'Digylog', site: 'digylog.com', status: 'available',
+    fields: [
+      { key: 'token', label: 'Jeton API (token)', secret: true, placeholder: 'Jeton Digylog' },
+      { key: 'store', label: 'Magasin (nom ou ID)', placeholder: 'Ex. NovaStore', hint: 'Le nom de votre magasin dans Digylog.' },
+      { key: 'network', label: 'Réseau de livraison (ID, facultatif)', optional: true, placeholder: 'Ex. 1', hint: 'Laissez vide pour utiliser le premier réseau de votre compte.' },
+    ],
+    help: 'Digylog › Paramétrage › API.',
+    features: { tracking: true, labels: true },
+    cities: 'api',
+  },
 ]
 
 export const carrierInfo = (id: string) => CARRIERS.find(c => c.id === id)

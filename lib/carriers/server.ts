@@ -5,6 +5,7 @@
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'node:crypto'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { CARRIERS, carrierCities, carrierInfo } from './catalog'
+import { digylogCities, digylogCreateParcel, digylogTest, digylogTrack } from '@/lib/digylog'
 import { ameexCreateParcel, ameexDeliveryNote, ameexTest, ameexTrack } from '@/lib/ameex'
 import { senditCities, senditCreateParcel, senditLabels, senditTest, senditTrack } from '@/lib/sendit'
 import { addParcel, compactTracking, createDeliveryNote, deliveryNoteLinks, envOzonCreds, findTracking, ozonError, trackParcel } from '@/lib/ozon'
@@ -20,6 +21,7 @@ export type ParcelInput = {
   address: string
   price: number        // montant à encaisser
   nature: string       // contenu du colis
+  items?: { name: string; qty: number; ref?: string }[]
 }
 
 export type LabelLinks = { bon: string; a4: string; ticket10: string }
@@ -124,7 +126,33 @@ const ameex: CarrierAdapter = {
   labelLinks: ameexLinks,
 }
 
-const ADAPTERS: Record<string, CarrierAdapter> = { ozon, sendit, ameex }
+/* ───────────── Digylog ───────────── */
+export const digylogCreds = (c: Creds) => ({ token: c.token ?? '', store: c.store ?? '', network: c.network ?? '' })
+/** Étiquettes Digylog servies par l'app (l'API exige le jeton) : ref = numéros de suivi séparés par des virgules */
+const digylogLinks = (ref: string): LabelLinks => {
+  const u = `/api/admin/carriers/print?carrier=digylog&ref=${encodeURIComponent(ref)}&kind=labels`
+  return { ticket10: u, a4: u, bon: u }
+}
+
+const digylog: CarrierAdapter = {
+  test: c => digylogTest(digylogCreds(c)),
+  async createParcel(c, p) {
+    const r = await digylogCreateParcel(digylogCreds(c), {
+      num: p.orderNumber, name: p.receiver, phone: p.phone, address: p.address, cityId: p.cityId, price: p.price,
+      note: `Commande ${p.orderNumber}`, items: p.items?.length ? p.items : [{ name: p.nature, qty: 1 }],
+    })
+    return r.ok ? { ok: true, data: { tracking: r.data.tracking } } : r
+  },
+  track: (c, tracking) => digylogTrack(digylogCreds(c), tracking),
+  async labels(_c, trackings) {
+    const ref = [...new Set(trackings)].join(',')
+    return { ok: true, data: { ref, links: digylogLinks(ref) } }
+  },
+  labelLinks: digylogLinks,
+  cities: c => digylogCities(digylogCreds(c)),
+}
+
+const ADAPTERS: Record<string, CarrierAdapter> = { ozon, sendit, ameex, digylog }
 export const adapterFor = (id: string): CarrierAdapter | null => ADAPTERS[id] ?? null
 
 /** Repli sur .env.local (installations d'avant la page Livraison) */
