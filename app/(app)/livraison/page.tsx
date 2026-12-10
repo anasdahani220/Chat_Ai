@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
-import { Check, CircleAlert, Loader2, MapPin, Plug, Printer, Star, Truck, Unplug, Wifi } from 'lucide-react'
+import { Check, CircleAlert, Loader2, MapPin, Plug, Printer, Star, Trash2, Truck, Unplug, Wifi } from 'lucide-react'
 import { PageHeader, Page } from '@/components/app/AppShell'
 import { Card, LoadError, MUTED, Skeleton } from '@/components/admin/ui'
 import { CARRIERS, carrierCities, type CarrierInfo } from '@/lib/carriers/catalog'
@@ -84,7 +84,7 @@ function CarrierCard({ info, account, open, onOpen, onChange }: {
 
   const status = soon ? <span style={pill('var(--nv-raise-2)', MUTED)}>{t('Bientôt')}</span>
     : ready ? <span style={pill('color-mix(in srgb, var(--nv-success) 16%, transparent)', 'var(--nv-success)')}><Check size={12} /> {t('Connecté')}</span>
-      : linked ? <span style={pill('var(--nv-raise-2)', MUTED)}>{t('Désactivé')}</span>
+      : linked ? <span style={pill('var(--nv-raise-2)', MUTED)}>{t('Déconnecté')}</span>
         : <span style={pill('var(--nv-raise-2)', MUTED)}>{t('Non connecté')}</span>
 
   return (
@@ -121,26 +121,50 @@ function CarrierCard({ info, account, open, onOpen, onChange }: {
         <CredentialsForm info={info} account={account} onDone={onChange} onCancel={onOpen} />
       ) : (
         <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-          <button type="button" className={`nv-btn ${linked ? '' : 'nv-btn-primary'}`} onClick={onOpen}
-            style={{ height: '34px', fontSize: '13px', ...(linked ? { background: 'transparent', color: 'var(--nv-text)', borderColor: 'var(--nv-line-strong)' } : {}) }}>
-            <Plug size={14} /> {linked ? t('Modifier') : t('Connecter')}
-          </button>
-          {ready && !account?.isDefault && (
-            <button type="button" className="nv-btn nv-btn-soft" style={{ height: '34px', fontSize: '13px' }} disabled={!!busy}
-              onClick={() => act('default', () => call('PUT', { id: info.id, isDefault: true }), t('{c} est le transporteur par défaut', { c: info.name }))}>
-              {busy === 'default' ? <Loader2 size={14} className="animate-spin" /> : <Star size={14} />} {t('Par défaut')}
-            </button>
-          )}
-          {linked && (
-            <button type="button" className="nv-btn" disabled={!!busy}
-              style={{ height: '34px', fontSize: '13px', background: 'transparent', color: MUTED, marginLeft: 'auto' }}
-              onClick={async () => {
-                if (account?.source === 'env') return act('toggle', () => call('PUT', { id: info.id, enabled: !account.enabled }), account.enabled ? t('Désactivé') : t('Activé'))
-                if (!await confirmToast(t('Déconnecter {c} ?', { c: info.name }), { description: t('Les identifiants seront supprimés. Les colis déjà expédiés gardent leur numéro de suivi.'), confirmLabel: t('Déconnecter') })) return
-                act('remove', () => call('DELETE', undefined, `?id=${info.id}`), t('{c} déconnecté', { c: info.name }))
-              }}>
-              {busy === 'remove' || busy === 'toggle' ? <Loader2 size={14} className="animate-spin" /> : <Unplug size={14} />}
-              {account?.source === 'env' ? (account.enabled ? t('Désactiver') : t('Activer')) : t('Déconnecter')}
+          {ready ? (
+            <>
+              <button type="button" className="nv-btn" onClick={onOpen}
+                style={{ height: '34px', fontSize: '13px', background: 'transparent', color: 'var(--nv-text)', borderColor: 'var(--nv-line-strong)' }}>
+                <Plug size={14} /> {t('Modifier')}
+              </button>
+              {!account?.isDefault && (
+                <button type="button" className="nv-btn nv-btn-soft" style={{ height: '34px', fontSize: '13px' }} disabled={!!busy}
+                  onClick={() => act('default', () => call('PUT', { id: info.id, isDefault: true }), t('{c} est le transporteur par défaut', { c: info.name }))}>
+                  {busy === 'default' ? <Loader2 size={14} className="animate-spin" /> : <Star size={14} />} {t('Par défaut')}
+                </button>
+              )}
+              {/* Déconnecter = désactiver : les identifiants sont gardés, « Connecter » les réactive en un clic */}
+              <button type="button" className="nv-btn" disabled={!!busy}
+                style={{ height: '34px', fontSize: '13px', background: 'transparent', color: MUTED, marginLeft: 'auto' }}
+                onClick={() => act('toggle', () => call('PUT', { id: info.id, enabled: false }), t('{c} déconnecté', { c: info.name }))}>
+                {busy === 'toggle' ? <Loader2 size={14} className="animate-spin" /> : <Unplug size={14} />} {t('Déconnecter')}
+              </button>
+            </>
+          ) : linked ? (
+            <>
+              {/* Identifiants déjà enregistrés : reconnexion directe */}
+              <button type="button" className="nv-btn nv-btn-primary" style={{ height: '34px', fontSize: '13px' }} disabled={!!busy}
+                onClick={() => act('toggle', () => call('PUT', { id: info.id, enabled: true }), t('{c} connecté', { c: info.name }))}>
+                {busy === 'toggle' ? <Loader2 size={14} className="animate-spin" /> : <Plug size={14} />} {t('Connecter')}
+              </button>
+              <button type="button" className="nv-btn" onClick={onOpen}
+                style={{ height: '34px', fontSize: '13px', background: 'transparent', color: 'var(--nv-text)', borderColor: 'var(--nv-line-strong)' }}>
+                {t('Modifier les identifiants')}
+              </button>
+              {account?.source === 'db' && (
+                <button type="button" className="nv-btn" disabled={!!busy}
+                  style={{ height: '34px', fontSize: '13px', background: 'transparent', color: MUTED, marginLeft: 'auto' }}
+                  onClick={async () => {
+                    if (!await confirmToast(t('Supprimer les identifiants de {c} ?', { c: info.name }), { description: t('Les colis déjà expédiés gardent leur numéro de suivi.'), confirmLabel: t('Supprimer') })) return
+                    act('remove', () => call('DELETE', undefined, `?id=${info.id}`), t('Identifiants de {c} supprimés', { c: info.name }))
+                  }}>
+                  {busy === 'remove' ? <Loader2 size={14} className="animate-spin" /> : <Trash2 size={14} />} {t('Supprimer')}
+                </button>
+              )}
+            </>
+          ) : (
+            <button type="button" className="nv-btn nv-btn-primary" onClick={onOpen} style={{ height: '34px', fontSize: '13px' }}>
+              <Plug size={14} /> {t('Connecter')}
             </button>
           )}
         </div>
