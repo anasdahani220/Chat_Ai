@@ -90,10 +90,21 @@ function CarrierCard({ info, account, open, onOpen, onChange }: {
   return (
     <Card style={{ display: 'grid', gap: '14px', opacity: soon ? 0.62 : 1, borderColor: account?.isDefault && ready ? 'var(--nv-sand-line)' : undefined }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-        <div aria-hidden style={{
-          width: 42, height: 42, borderRadius: 12, flexShrink: 0, display: 'grid', placeItems: 'center',
-          background: 'var(--nv-sand-soft)', color: 'var(--nv-sand)', border: '1px solid var(--nv-sand-line)', fontWeight: 700, fontSize: 15,
-        }}>{info.name.slice(0, 2).toUpperCase()}</div>
+        {info.logo ? (
+          // Tuile claire dans les deux thèmes : les couleurs des logos restent lisibles
+          <div aria-hidden style={{
+            width: 44, height: 44, borderRadius: 12, flexShrink: 0, display: 'grid', placeItems: 'center', padding: 7,
+            background: '#FFFDF9', border: '1px solid var(--nv-line-strong)', boxShadow: '0 1px 2px rgba(0,0,0,0.12)',
+          }}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={info.logo} alt="" width={30} height={30} style={{ width: 30, height: 30, objectFit: 'contain', display: 'block' }} />
+          </div>
+        ) : (
+          <div aria-hidden style={{
+            width: 44, height: 44, borderRadius: 12, flexShrink: 0, display: 'grid', placeItems: 'center',
+            background: 'var(--nv-sand-soft)', color: 'var(--nv-sand)', border: '1px solid var(--nv-sand-line)', fontWeight: 700, fontSize: 15,
+          }}>{info.name.slice(0, 2).toUpperCase()}</div>
+        )}
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
             <span style={{ fontWeight: 650, fontSize: '15px' }}>{info.name}</span>

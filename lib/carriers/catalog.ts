@@ -10,6 +10,8 @@ export type CarrierInfo = {
   id: string
   name: string
   site: string
+  /** Logo (sans fond) dans public/carriers */
+  logo?: string
   status: 'available' | 'soon'
   fields: CarrierField[]
   help?: string                      // où trouver les identifiants
@@ -20,7 +22,7 @@ export type CarrierInfo = {
 
 export const CARRIERS: CarrierInfo[] = [
   {
-    id: 'ozon', name: 'Ozon Express', site: 'ozonexpress.ma', status: 'available',
+    id: 'ozon', name: 'Ozon Express', site: 'ozonexpress.ma', logo: '/carriers/ozon.png', status: 'available',
     fields: [
       { key: 'customerId', label: 'Identifiant client (Customer ID)', placeholder: 'Ex. 12345' },
       { key: 'apiKey', label: 'Clé API', secret: true, placeholder: 'Clé de votre compte Ozon' },
@@ -30,7 +32,7 @@ export const CARRIERS: CarrierInfo[] = [
     cities: 'static',
   },
   {
-    id: 'sendit', name: 'Sendit', site: 'sendit.ma', status: 'available',
+    id: 'sendit', name: 'Sendit', site: 'sendit.ma', logo: '/carriers/sendit.png', status: 'available',
     fields: [
       { key: 'publicKey', label: 'Clé publique (public key)', placeholder: 'Clé publique Sendit' },
       { key: 'secretKey', label: 'Clé secrète (secret key)', secret: true, placeholder: 'Clé secrète Sendit' },
@@ -41,7 +43,7 @@ export const CARRIERS: CarrierInfo[] = [
     cities: 'api',
   },
   {
-    id: 'ameex', name: 'Ameex', site: 'ameex.app', status: 'available',
+    id: 'ameex', name: 'Ameex', site: 'ameex.app', logo: '/carriers/ameex.png', status: 'available',
     fields: [
       { key: 'apiId', label: 'API ID', placeholder: 'Ex. 1234' },
       { key: 'apiKey', label: 'API Key', secret: true, placeholder: 'Clé API Ameex' },
@@ -53,7 +55,7 @@ export const CARRIERS: CarrierInfo[] = [
   { id: 'forcelog', name: 'ForceLog', site: 'forcelog.ma', status: 'soon', fields: [], features: { tracking: true, labels: false }, cities: 'api' },
   { id: 'cathedis', name: 'Cathedis', site: 'cathedis.delivery', status: 'soon', fields: [], features: { tracking: true, labels: true }, cities: 'api' },
   {
-    id: 'digylog', name: 'Digylog', site: 'digylog.com', status: 'available',
+    id: 'digylog', name: 'Digylog', site: 'digylog.com', logo: '/carriers/digylog.png', status: 'available',
     fields: [
       { key: 'token', label: 'Jeton API (token)', secret: true, placeholder: 'Jeton Digylog' },
       { key: 'store', label: 'Magasin (nom ou ID)', placeholder: 'Ex. NovaStore', hint: 'Le nom de votre magasin dans Digylog.' },

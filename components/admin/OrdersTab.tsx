@@ -318,7 +318,12 @@ export default function OrdersTab() {
                 }} />
             ) : o.tracking_number ? (
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '7px 10px', borderRadius: '10px', border: BORDER, background: 'var(--nv-raise)', fontSize: '13px', minWidth: 0 }}>
-                <Truck size={14} color={SAND} style={{ flexShrink: 0 }} />
+                {carrierInfo(shipper(o))?.logo ? (
+                  <span aria-hidden style={{ width: 26, height: 26, borderRadius: 7, flexShrink: 0, display: 'grid', placeItems: 'center', padding: 3, background: '#FFFDF9', border: '1px solid var(--nv-line)' }}>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={carrierInfo(shipper(o))!.logo} alt="" width={18} height={18} style={{ width: 18, height: 18, objectFit: 'contain', display: 'block' }} />
+                  </span>
+                ) : <Truck size={14} color={SAND} style={{ flexShrink: 0 }} />}
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ fontSize: '11.5px', color: MUTED }}>{carrierName(shipper(o))}</div>
                   <div className="nv-num" style={{ fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{o.tracking_number}</div>
