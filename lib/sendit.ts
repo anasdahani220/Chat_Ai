@@ -15,7 +15,10 @@ const TOKEN_TTL = 50 * 60 * 1000 // durée de vie non documentée : on renouvell
 /** Message lisible depuis une réponse d'erreur Sendit ({ message, errors: { champ: [..] } }) */
 function errorText(body: unknown, status: number): string {
   const b = (body && typeof body === 'object' ? body : {}) as Record<string, unknown>
-  const errors = b.errors && typeof b.errors === 'object' ? Object.values(b.errors as Record<string, unknown>).flat().map(String) : []
+  // Détail des champs refusés : { errors: {…} } ou { data: { errors / champ: [..] } }
+  const data = (b.data && typeof b.data === 'object' ? b.data : {}) as Record<string, unknown>
+  const bag = (b.errors ?? data.errors ?? (Object.values(data).some(Array.isArray) ? data : null)) as Record<string, unknown> | null
+  const errors = bag && typeof bag === 'object' ? Object.entries(bag).flatMap(([k, v]) => (Array.isArray(v) ? v : [v]).map(x => `${k} : ${String(x)}`)) : []
   const msg = [typeof b.message === 'string' ? b.message : '', typeof b.error === 'string' ? b.error : '', ...errors].filter(Boolean)
   if (msg.length) return `Sendit : ${[...new Set(msg)].join(' · ').slice(0, 300)}`
   if (status === 401 || status === 403) return 'Sendit : clés refusées ou accès API non autorisé'
@@ -77,8 +80,18 @@ export const senditTest = async (c: SenditCreds): Promise<Res<null>> => {
 }
 
 export type SenditParcel = {
-  districtId: number; pickupDistrictId?: number
+  districtId: number; pickupDistrictId?: { ok: true; data: number }
   name: string; phone: string; address: string; amount: number; comment: string; reference: string
+}
+
+/** Ville de ramassage : celle saisie, sinon la seule ville de ramassage du compte ; plusieurs → on demande de choisir */
+async function defaultPickup(c: SenditCreds): Promise<Res<number>> {
+  const r = await call<{ id: number | string; name?: string; ville?: string }[]>(c, '/districts/pickup-cities')
+  if (!r.ok) return { ok: false, error: `Ville de ramassage introuvable (${r.error})` }
+  const list = (Array.isArray(r.data) ? r.data : []).map(x => ({ id: Number(x.id), name: String(x.name ?? x.ville ?? x.id) })).filter(x => x.id)
+  if (list.length === 1) return { ok: true, data: list[0].id }
+  if (!list.length) return { ok: false, error: 'Sendit : aucune ville de ramassage sur votre compte' }
+  return { ok: false, error: `Sendit : choisissez la ville de ramassage (page Livraison › Sendit) parmi : ${list.slice(0, 15).map(x => `${x.name} (${x.id})`).join(', ')}${list.length > 15 ? '…' : ''}` }
 }
 
 export async function senditCreateParcel(c: SenditCreds, p: SenditParcel): Promise<Res<{ code: string }>> {
@@ -93,10 +106,11 @@ export async function senditCreateParcel(c: SenditCreds, p: SenditParcel): Promi
     allow_open: 1,
     allow_try: 0,
     products_from_stock: 0,
-    products: '',
     option_exchange: 0,
   }
-  if (p.pickupDistrictId) body.pickup_district_id = p.pickupDistrictId
+  const pickup = p.pickupDistrictId ?? await defaultPickup(c)
+  if (!pickup.ok) return pickup
+  body.pickup_district_id = pickup.data
   const r = await call<{ code?: string }>(c, '/deliveries', { method: 'POST', body: JSON.stringify(body) })
   if (!r.ok) return r
   if (!r.data?.code) return { ok: false, error: 'Sendit n’a pas renvoyé de code de colis' }
