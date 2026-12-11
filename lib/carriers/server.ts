@@ -85,9 +85,9 @@ const senditCreds = (c: Creds) => ({ publicKey: c.publicKey ?? '', secretKey: c.
 const sendit: CarrierAdapter = {
   test: c => senditTest(senditCreds(c)),
   async createParcel(c, p) {
-    const pickup = Number(c.pickupDistrictId)
+
     const r = await senditCreateParcel(senditCreds(c), {
-      districtId: Number(p.cityId), pickupDistrictId: Number.isInteger(pickup) && pickup > 0 ? { ok: true, data: pickup } : undefined,
+      districtId: Number(p.cityId), pickup: c.pickupDistrictId ?? '',
       name: p.receiver, phone: p.phone, address: p.address, amount: p.price,
       comment: p.nature, reference: p.orderNumber,
     })
