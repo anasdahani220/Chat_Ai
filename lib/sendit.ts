@@ -80,18 +80,27 @@ export const senditTest = async (c: SenditCreds): Promise<Res<null>> => {
 }
 
 export type SenditParcel = {
-  districtId: number; pickupDistrictId?: { ok: true; data: number }
+  districtId: number; pickup?: string // ville de ramassage : ID, nom ou « Nom (ID) »
   name: string; phone: string; address: string; amount: number; comment: string; reference: string
 }
 
-/** Ville de ramassage : celle saisie, sinon la seule ville de ramassage du compte ; plusieurs → on demande de choisir */
-async function defaultPickup(c: SenditCreds): Promise<Res<number>> {
+/** Ville de ramassage : ID, nom ou « Nom (ID) » saisi sur la page Livraison, vérifié dans la liste du compte ;
+ *  vide → la seule ville de ramassage du compte ; sinon erreur qui liste les choix */
+async function pickupId(c: SenditCreds, wanted: string): Promise<Res<number>> {
   const r = await call<{ id: number | string; name?: string; ville?: string }[]>(c, '/districts/pickup-cities')
   if (!r.ok) return { ok: false, error: `Ville de ramassage introuvable (${r.error})` }
-  const list = (Array.isArray(r.data) ? r.data : []).map(x => ({ id: Number(x.id), name: String(x.name ?? x.ville ?? x.id) })).filter(x => x.id)
-  if (list.length === 1) return { ok: true, data: list[0].id }
+  const list = (Array.isArray(r.data) ? r.data : []).map(x => ({ id: Number(x.id), name: String(x.name ?? x.ville ?? x.id).trim() })).filter(x => x.id)
   if (!list.length) return { ok: false, error: 'Sendit : aucune ville de ramassage sur votre compte' }
-  return { ok: false, error: `Sendit : choisissez la ville de ramassage (page Livraison › Sendit) parmi : ${list.slice(0, 15).map(x => `${x.name} (${x.id})`).join(', ')}${list.length > 15 ? '…' : ''}` }
+  const fold = (v: string) => v.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim()
+  const w = wanted.trim()
+  if (w) {
+    const id = Number(w.match(/\((\d+)\)\s*$/)?.[1] ?? (/^\d+$/.test(w) ? w : NaN))
+    const hit = list.find(x => x.id === id) ?? list.find(x => fold(x.name) === fold(w)) ?? list.find(x => fold(x.name).startsWith(fold(w)))
+    if (hit) return { ok: true, data: hit.id }
+    return { ok: false, error: `Sendit : « ${w} » n’est pas une ville de ramassage de votre compte. Choix possibles : ${list.slice(0, 20).map(x => `${x.name} (${x.id})`).join(', ')}${list.length > 20 ? '…' : ''}` }
+  }
+  if (list.length === 1) return { ok: true, data: list[0].id }
+  return { ok: false, error: `Sendit : indiquez la ville de ramassage (Livraison › Sendit › Modifier) : nom ou ID, par ex. ${list.slice(0, 6).map(x => `${x.name} (${x.id})`).join(', ')}…` }
 }
 
 export async function senditCreateParcel(c: SenditCreds, p: SenditParcel): Promise<Res<{ code: string }>> {
@@ -108,7 +117,7 @@ export async function senditCreateParcel(c: SenditCreds, p: SenditParcel): Promi
     products_from_stock: 0,
     option_exchange: 0,
   }
-  const pickup = p.pickupDistrictId ?? await defaultPickup(c)
+  const pickup = await pickupId(c, p.pickup ?? '')
   if (!pickup.ok) return pickup
   body.pickup_district_id = pickup.data
   const r = await call<{ code?: string }>(c, '/deliveries', { method: 'POST', body: JSON.stringify(body) })

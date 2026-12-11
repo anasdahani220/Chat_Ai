@@ -34,7 +34,7 @@ export const CARRIERS: CarrierInfo[] = [
     fields: [
       { key: 'publicKey', label: 'Clé publique (public key)', placeholder: 'Clé publique Sendit' },
       { key: 'secretKey', label: 'Clé secrète (secret key)', secret: true, placeholder: 'Clé secrète Sendit' },
-      { key: 'pickupDistrictId', label: 'Ville de ramassage (ID, facultatif)', optional: true, placeholder: 'Ex. 46 pour Casablanca', hint: 'Laissez vide pour utiliser celle de votre compte Sendit.' },
+      { key: 'pickupDistrictId', label: 'Ville de ramassage', optional: true, placeholder: 'Ex. Agadir ou 54', hint: 'Ville où Sendit récupère vos colis : nom ou ID. Obligatoire si votre compte en a plusieurs.' },
     ],
     help: 'Sendit › Modifier profil › Intégration API › Générer un accès développeur.',
     features: { tracking: true, labels: true },

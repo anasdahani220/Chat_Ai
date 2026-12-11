@@ -594,4 +594,7 @@ export const EN: Record<string, string> = {
   "Supprimer les identifiants de {c} ?": "Delete {c} credentials?",
   "Les colis déjà expédiés gardent leur numéro de suivi.": "Parcels already shipped keep their tracking number.",
   "Identifiants de {c} supprimés": "{c} credentials deleted",
+  "Ville de ramassage": "Pickup city",
+  "Ex. Agadir ou 54": "E.g. Agadir or 54",
+  "Ville où Sendit récupère vos colis : nom ou ID. Obligatoire si votre compte en a plusieurs.": "City where Sendit collects your parcels: name or ID. Required if your account has several.",
 }
