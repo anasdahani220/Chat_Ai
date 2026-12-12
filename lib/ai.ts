@@ -24,11 +24,13 @@ const CHAT_PROVIDERS = ['anthropic', 'gemini', 'openai'] as const
 export const CHAT_PROVIDER: (typeof CHAT_PROVIDERS)[number] =
   CHAT_PROVIDERS.find(p => p === (process.env.CHAT_PROVIDER || '').toLowerCase()) ?? AI_PROVIDER
 
-// Claude Opus 5.5 par défaut ; ANTHROPIC_MODEL=claude-haiku-5-5 pour un coût bien plus faible
-const ANTHROPIC_MODEL = process.env.ANTHROPIC_MODEL || 'claude-opus-5-5'
-// Effort (réflexion) : low = plus rapide et moins cher, medium = défaut d'Opus 5.5, high = plus soigné
+// Claude Haiku 5.5 par défaut (rapide, peu coûteux) ; ANTHROPIC_MODEL=claude-opus-5-5 pour des réponses plus soignées
+const ANTHROPIC_MODEL = process.env.ANTHROPIC_MODEL || 'claude-haiku-5-5'
+// Effort (réflexion) : low = plus rapide et moins cher (défaut), medium, high = plus soigné
 const EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max'] as const
-const ANTHROPIC_EFFORT = EFFORTS.find(e => e === process.env.ANTHROPIC_EFFORT) ?? 'medium'
+const ANTHROPIC_EFFORT = EFFORTS.find(e => e === process.env.ANTHROPIC_EFFORT) ?? 'low'
+// Repli côté serveur après un blocage de sécurité : seulement Opus 5 / 5.5, Sonnet 5.5, Fable et Mythos (pas Haiku)
+const SUPPORTS_FALLBACK = /claude-(opus-5|sonnet-5-5|fable|mythos)/.test(ANTHROPIC_MODEL)
 
 function anthropicKey(): string {
   const key = process.env.ANTHROPIC_API_KEY
@@ -46,7 +48,7 @@ export function chatOptions() {
       anthropic: {
         effort: ANTHROPIC_EFFORT,
         // Si un filtre de sécurité bloque une réponse, l'API la refait sur le modèle de secours recommandé
-        fallbacks: 'default',
+        ...(SUPPORTS_FALLBACK ? { fallbacks: 'default' as const } : {}),
       } satisfies AnthropicLanguageModelOptions,
     },
   }
