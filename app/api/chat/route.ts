@@ -69,7 +69,7 @@ export async function POST(req: NextRequest) {
 */
 
 import { stepCountIs, streamText } from 'ai'
-import { chatModel } from '@/lib/ai'
+import { chatModel, chatOptions } from '@/lib/ai'
 import { AGENT_INSTRUCTIONS, agentTools } from '@/lib/agent'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { buildSystemPrompt } from '@/lib/prompt'
@@ -116,6 +116,7 @@ export async function POST(req: NextRequest) {
     // 4. Stream the response
     const result = streamText({
       model: chatModel(),
+      ...chatOptions(),
       system: buildSystemPrompt(context, message, settings) + AGENT_INSTRUCTIONS,
       tools: agentTools(createAdminClient(), 'chat'),
       stopWhen: stepCountIs(5),
