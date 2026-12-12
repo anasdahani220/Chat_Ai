@@ -369,6 +369,7 @@ export const EN: Record<string, string> = {
   "Tailles": "Sizes",
   "Tester l’assistant": "Test the assistant",
   "Tests précédents": "Previous tests",
+  "Nouveau test": "New test",
   "Texte au-dessus de la bulle": "Text above the bubble",
   "Texte de la barre (placeholder)": "Bar text (placeholder)",
   "Thème": "Theme",
