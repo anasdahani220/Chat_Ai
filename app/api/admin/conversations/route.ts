@@ -15,10 +15,14 @@ type Row = { role: string; content: string; created_at: string; feedback?: numbe
 export type ConversationSummary = {
   id: string; channel: Channel; title: string; preview: string; updated_at: string; started_at: string
   count: number; unanswered: boolean; disliked: boolean; contact: string | null
+  /** Texte de tous les messages (minuscules, sans accents) pour la recherche instantanée */
+  search: string
 }
 
 const LIMIT_ROWS = 4000
 const clip = (s: string, n: number) => (s.length > n ? s.slice(0, n - 1) + '…' : s)
+/** minuscules + sans accents : « Livré » trouve « livre » */
+export const fold = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
 const plain = (s: string) => s.replace(/[*_#`>]/g, '').replace(/\s+/g, ' ').trim()
 
 function summarize(id: string, channel: Channel, rows: Row[], title: string | null, contact: string | null, shop: ShopSettings | null): ConversationSummary {
@@ -33,6 +37,7 @@ function summarize(id: string, channel: Channel, rows: Row[], title: string | nu
     count: sorted.length,
     unanswered: sorted.some(r => r.role === 'assistant' && isRefusal(r.content, shop)),
     disliked: sorted.some(r => r.feedback === -1),
+    search: fold(clip(plain(`${title ?? ''} ${contact ?? ''} ${sorted.map(r => r.content).join(' ')}`), 4000)),
   }
 }
 
@@ -111,8 +116,8 @@ export async function GET(req: NextRequest) {
   const flag = p.get('flag')
   if (flag === 'unanswered') list = list.filter(c => c.unanswered)
   if (flag === 'disliked') list = list.filter(c => c.disliked)
-  const q = (p.get('q') || '').trim().toLowerCase()
-  if (q) list = list.filter(c => `${c.title} ${c.preview} ${c.contact ?? ''}`.toLowerCase().includes(q))
-  const limit = Math.min(Number(p.get('limit')) || 100, 200)
+  const q = fold((p.get('q') || '').trim())
+  if (q) list = list.filter(c => c.search.includes(q))
+  const limit = Math.min(Number(p.get('limit')) || 100, 300)
   return NextResponse.json({ conversations: list.slice(0, limit), total: list.length })
 }

@@ -13,8 +13,11 @@ import { locale, t } from '@/lib/i18n'
 type Channel = 'app' | 'web' | 'wa'
 type Conversation = {
   id: string; channel: Channel; title: string; preview: string; updated_at: string; started_at: string
-  count: number; unanswered: boolean; disliked: boolean; contact: string | null
+  count: number; unanswered: boolean; disliked: boolean; contact: string | null; search?: string
 }
+
+/** minuscules + sans accents */
+const fold = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
 type Msg = { id: string; role: 'user' | 'assistant'; content: string; created_at: string; feedback?: number | null; page_url?: string | null }
 type OrderRef = { number: string; status: string; total: number; created_at: string }
 
@@ -79,27 +82,28 @@ export function ConversationList({ compact = false }: { compact?: boolean }) {
   const [channel, setChannel] = useState<'' | Channel>('')
   const [flag, setFlag] = useState<'' | 'unanswered' | 'disliked'>('')
   const [q, setQ] = useState('')
-  const [query, setQuery] = useState('')
   const [version, setVersion] = useState(0)
   const [open, setOpen] = useState<Conversation | null>(null)
   const [period, setPeriod] = useState<Period>({ kind: '', from: '', to: '' })
   const [sort, setSort] = useState<Sort>('new')
   const [panel, setPanel] = useState(false)
 
-  // Recherche : on attend la fin de la frappe
-  useEffect(() => { const timer = setTimeout(() => setQuery(q), 300); return () => clearTimeout(timer) }, [q])
-
   useEffect(() => {
-    const p = new URLSearchParams({ limit: compact ? '6' : '100' })
+    const p = new URLSearchParams({ limit: compact ? '6' : '300' })
     if (channel) p.set('channel', channel)
     if (flag) p.set('flag', flag)
-    if (query) p.set('q', query)
     fetch(`/api/admin/conversations?${p}`).then(async r => {
       const data = await r.json()
       if (!r.ok) throw new Error(data.error || r.statusText)
       setItems(data.conversations); setTotal(data.total); setError('')
     }).catch(e => { setError(String(e.message || e)); setItems([]) })
-  }, [compact, channel, flag, query, version])
+  }, [compact, channel, flag, version])
+
+  // Recherche instantanée : filtre dès la première lettre, dans tous les messages, le numéro et le titre
+  const needle = fold(q.trim())
+  const found = (list: Conversation[]) => !needle ? list
+    : list.filter(c => (c.search ?? fold(`${c.title} ${c.preview} ${c.contact ?? ''}`)).includes(needle))
+  const shown = items ? (compact ? items : arrange(found(items), period, sort)) : []
 
   const label = (list: readonly (readonly [string, string])[], k: string) => t(list.find(([x]) => x === k)?.[1] ?? k)
   const activeChips: { key: string; label: string; clear: () => void }[] = [
@@ -114,13 +118,13 @@ export function ConversationList({ compact = false }: { compact?: boolean }) {
 
   const body = error ? <LoadError message={error} onRetry={() => { setItems(null); setVersion(v => v + 1) }} />
     : !items ? <div style={{ display: 'grid', gap: '8px' }}>{[0, 1, 2, 3].map(i => <Skeleton key={i} h={74} r={12} />)}</div>
-      : items.length === 0 || (!compact && arrange(items, period, sort).length === 0) ? (
+      : shown.length === 0 ? (
         <p style={{ margin: 0, padding: '12px 0', fontSize: '13.5px', color: MUTED }}>
-          {query || channel || flag || period.kind ? t('Aucune conversation ne correspond à ces filtres.') : t('Aucune conversation pour l’instant. Installez le widget ou connectez WhatsApp (page Canaux) pour recevoir les premières.')}
+          {needle || channel || flag || period.kind ? t('Aucune conversation ne correspond à ces filtres.') : t('Aucune conversation pour l’instant. Installez le widget ou connectez WhatsApp (page Canaux) pour recevoir les premières.')}
         </p>
       ) : (
         <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: '2px' }}>
-          {(compact ? items : arrange(items, period, sort)).map(c => <ConversationRow key={c.id} c={c} active={open?.id === c.id} onOpen={() => setOpen(c)} />)}
+          {shown.map(c => <ConversationRow key={c.id} c={c} active={open?.id === c.id} onOpen={() => setOpen(c)} />)}
         </ul>
       )
 
@@ -183,7 +187,7 @@ export function ConversationList({ compact = false }: { compact?: boolean }) {
             </div>
           )}
           <Card style={{ padding: '8px' }}>
-            {items && items.length > 0 && (() => { const n = period.kind ? arrange(items, period, sort).length : total; return <p className="nv-num" style={{ margin: '6px 12px 8px', fontSize: '12.5px', color: MUTED }}>{n} conversation{n > 1 ? 's' : ''}</p> })()}
+            {items && items.length > 0 && (() => { const n = period.kind || needle ? shown.length : total; return <p className="nv-num" style={{ margin: '6px 12px 8px', fontSize: '12.5px', color: MUTED }}>{n} conversation{n > 1 ? 's' : ''}</p> })()}
             {body}
           </Card>
         </div>
@@ -293,14 +297,14 @@ export function ConversationPanel({ conversation: c, onClose }: { conversation: 
 function FixForm({ question: q0, answer: a0, messageId, onCancel, onSaved }: {
   question: string; answer: string; messageId: string | null; onCancel: () => void; onSaved: () => void
 }) {
-  const [question, setQuestion] = useState(q0)
+  const question = q0
   const [answer, setAnswer] = useState(a0)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
   const save = async () => {
     setError('')
-    if (question.trim().length < 3 || answer.trim().length < 2) return setError(t('Question et réponse obligatoires.'))
+    if (answer.trim().length < 2) return setError(t('Écrivez la réponse.'))
     setBusy(true)
     const r = await fetch('/api/admin/answers', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ question, answer, origin: 'corrected', messageId }) })
     const data = await r.json().catch(() => ({}))
@@ -313,8 +317,9 @@ function FixForm({ question: q0, answer: a0, messageId, onCancel, onSaved }: {
   return (
     <form onSubmit={e => { e.preventDefault(); save() }} style={{ display: 'grid', gap: '8px', marginTop: '10px', padding: '14px', borderRadius: '12px', background: 'var(--nv-raise)', border: '1px solid var(--nv-sand-line)' }}
       onKeyDown={e => { if (e.key === 'Escape') { e.stopPropagation(); onCancel() } }}>
-      <label className="nv-label" htmlFor="fix-q" style={{ margin: 0 }}>{t("Question du client")}</label>
-      <input id="fix-q" className="nv-field" style={{ height: '38px' }} value={question} onChange={e => setQuestion(e.target.value)} />
+      {/* La question vient du client : affichée, jamais modifiable */}
+      <span className="nv-label" style={{ margin: 0 }}>{t("Question du client")}</span>
+      <div id={"fix-q"} aria-readonly="true" style={{ padding: '9px 12px', borderRadius: '10px', background: 'var(--nv-raise-2)', border: '1px solid var(--nv-line)', fontSize: '13.5px', lineHeight: 1.5, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{question || '—'}</div>
       <label className="nv-label" htmlFor="fix-a" style={{ margin: '4px 0 0' }}>{t("Réponse corrigée")}</label>
       <textarea id="fix-a" className="nv-field" rows={4} autoFocus value={answer} onChange={e => setAnswer(e.target.value)}
         style={{ height: 'auto', padding: '10px 14px', lineHeight: 1.5, resize: 'vertical' }} />
@@ -322,7 +327,7 @@ function FixForm({ question: q0, answer: a0, messageId, onCancel, onSaved }: {
       {error && <p role="alert" style={{ margin: 0, fontSize: '13px', color: 'var(--nv-danger)' }}>{error}</p>}
       <div style={{ display: 'flex', gap: '8px' }}>
         <button type="submit" className="nv-btn nv-btn-primary" style={{ height: '34px', fontSize: '13px' }} disabled={busy}>
-          {busy ? <Loader2 size={14} className="animate-spin" /> : <Check size={14} />} Enregistrer
+          {busy ? <Loader2 size={14} className="animate-spin" /> : <Check size={14} />} {t("Enregistrer")}
         </button>
         <button type="button" onClick={onCancel} className="nv-btn" style={{ height: '34px', fontSize: '13px', background: 'transparent', color: 'var(--nv-text)', borderColor: 'var(--nv-line-strong)' }}>{t("Annuler")}</button>
       </div>

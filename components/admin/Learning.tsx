@@ -28,7 +28,7 @@ export function AnswerItem({ item, mode, onDone }: {
   onDone: (id: string) => void
 }) {
   const [open, setOpen] = useState(false)
-  const [question, setQuestion] = useState(item.question)
+  const question = item.question
   const [answer, setAnswer] = useState(mode === 'corrected' ? (item.answer ?? '') : '')
   const [busy, setBusy] = useState<'' | 'save' | 'dismiss'>('')
   const [error, setError] = useState('')
@@ -36,7 +36,6 @@ export function AnswerItem({ item, mode, onDone }: {
 
   const save = async () => {
     setError('')
-    if (question.trim().length < 3) return setError(t('Écrivez la question.'))
     if (answer.trim().length < 2) return setError(t('Écrivez la réponse.'))
     setBusy('save')
     try {
@@ -74,8 +73,9 @@ export function AnswerItem({ item, mode, onDone }: {
         <form onSubmit={e => { e.preventDefault(); save() }} style={{ display: 'grid', gap: '10px' }}
           onKeyDown={e => { if (e.key === 'Escape') setOpen(false) }}>
           <div>
-            <label htmlFor={qId} className="nv-label">{t("Question du client")}</label>
-            <input id={qId} className="nv-field" style={{ height: '40px' }} value={question} onChange={e => setQuestion(e.target.value)} maxLength={500} />
+            {/* La question vient du client : affichée, jamais modifiable */}
+            <span className="nv-label">{t("Question du client")}</span>
+            <div id={qId} aria-readonly="true" style={{ padding: '9px 12px', borderRadius: '10px', background: 'var(--nv-raise-2)', border: '1px solid var(--nv-line)', fontSize: '13.5px', lineHeight: 1.5, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{question}</div>
           </div>
           <div>
             <label htmlFor={aId} className="nv-label">{mode === 'unanswered' ? t('Votre réponse') : t('Réponse corrigée')}</label>
