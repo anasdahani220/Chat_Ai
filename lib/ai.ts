@@ -1,6 +1,10 @@
-// Fournisseur d'IA configurable : AI_PROVIDER=gemini (gratuit) ou openai (par défaut si absent)
+// Fournisseur d'IA configurable :
+// - AI_PROVIDER=gemini (gratuit) ou openai : embeddings (base de connaissances) et transcription des vocaux
+// - CHAT_PROVIDER=anthropic | gemini | openai : modèle qui répond aux clients (par défaut = AI_PROVIDER)
+//   Claude n'a pas d'embeddings : les documents restent indexés avec AI_PROVIDER, inutile de les réimporter.
 import { openai } from '@ai-sdk/openai'
 import { createGoogleGenerativeAI } from '@ai-sdk/google'
+import { createAnthropic, type AnthropicLanguageModelOptions } from '@ai-sdk/anthropic'
 
 export const AI_PROVIDER = (process.env.AI_PROVIDER || 'openai').toLowerCase() === 'gemini' ? 'gemini' : 'openai'
 
@@ -16,8 +20,43 @@ function geminiKey(): string {
   return key
 }
 
+const CHAT_PROVIDERS = ['anthropic', 'gemini', 'openai'] as const
+export const CHAT_PROVIDER: (typeof CHAT_PROVIDERS)[number] =
+  CHAT_PROVIDERS.find(p => p === (process.env.CHAT_PROVIDER || '').toLowerCase()) ?? AI_PROVIDER
+
+// Claude Opus 5.5 par défaut ; ANTHROPIC_MODEL=claude-haiku-5-5 pour un coût bien plus faible
+const ANTHROPIC_MODEL = process.env.ANTHROPIC_MODEL || 'claude-opus-5-5'
+// Effort (réflexion) : low = plus rapide et moins cher, medium = défaut d'Opus 5.5, high = plus soigné
+const EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max'] as const
+const ANTHROPIC_EFFORT = EFFORTS.find(e => e === process.env.ANTHROPIC_EFFORT) ?? 'medium'
+
+function anthropicKey(): string {
+  const key = process.env.ANTHROPIC_API_KEY
+  if (!key) throw new Error('ANTHROPIC_API_KEY is not configured on the server')
+  return key
+}
+
+/** Options propres au fournisseur, à passer à streamText / generateText */
+export function chatOptions() {
+  if (CHAT_PROVIDER !== 'anthropic') return {}
+  return {
+    // Assez pour la réflexion + une réponse de chat ; évite 128K sur la requête non diffusée du webhook WhatsApp
+    maxOutputTokens: 16000,
+    providerOptions: {
+      anthropic: {
+        effort: ANTHROPIC_EFFORT,
+        // Si un filtre de sécurité bloque une réponse, l'API la refait sur le modèle de secours recommandé
+        fallbacks: 'default',
+      } satisfies AnthropicLanguageModelOptions,
+    },
+  }
+}
+
 export function chatModel() {
-  if (AI_PROVIDER === 'gemini') {
+  if (CHAT_PROVIDER === 'anthropic') {
+    return createAnthropic({ apiKey: anthropicKey() })(ANTHROPIC_MODEL)
+  }
+  if (CHAT_PROVIDER === 'gemini') {
     return createGoogleGenerativeAI({ apiKey: geminiKey() })(GEMINI_CHAT_MODEL)
   }
   return openai('gpt-4o-mini')

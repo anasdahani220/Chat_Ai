@@ -2,7 +2,7 @@ import { createHmac, timingSafeEqual } from 'node:crypto'
 import { after, NextRequest } from 'next/server'
 import { generateText, stepCountIs } from 'ai'
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { chatModel } from '@/lib/ai'
+import { chatModel, chatOptions } from '@/lib/ai'
 import { AGENT_INSTRUCTIONS, agentTools } from '@/lib/agent'
 import { ORDER_STATUS } from '@/lib/orders'
 import { buildSystemPrompt } from '@/lib/prompt'
@@ -101,6 +101,7 @@ async function handle(admin: SupabaseClient, m: WaMessage) {
     const { context, settings } = await retrieveContext(admin, text)
     const result = await generateText({
       model: chatModel(),
+      ...chatOptions(),
       system: buildSystemPrompt(context, text, settings) + AGENT_INSTRUCTIONS +
         `\n\nCanal : WhatsApp. Le numéro du client est 0${phone.replace(/^212/, '')} : ne le redemande pas. Réponses courtes, sans tableau ni titre markdown.`,
       messages: history,
