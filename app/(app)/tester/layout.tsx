@@ -15,7 +15,7 @@ function History() {
     <aside className="nv-test-history" aria-label={t("Historique des tests")}>
       <div style={{ padding: '16px 12px 10px' }}>
         <button type="button" onClick={handleNewChat} className="nv-btn nv-btn-soft" style={{ width: '100%', justifyContent: 'flex-start' }}>
-          <Plus size={16} /> Nouveau test
+          <Plus size={16} /> {t('Nouveau test')}
         </button>
       </div>
       <h2 style={{ fontSize: '12px', fontWeight: 600, color: 'var(--nv-text-3)', margin: '6px 24px 6px' }}>{t("Tests précédents")}</h2>

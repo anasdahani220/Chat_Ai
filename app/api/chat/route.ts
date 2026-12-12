@@ -77,7 +77,9 @@ import { retrieveContext } from '@/lib/rag'
 import { createClient } from '@/lib/supabase/server'
 import { NextRequest } from 'next/server'
 
-export const runtime = 'edge'
+// Node.js (pas Edge) : l'agent utilise les transporteurs, dont les clés sont déchiffrées avec node:crypto.
+// En Edge, la route plantait au chargement → page d'erreur HTML 500 au premier message.
+export const runtime = 'nodejs'
 
 export async function POST(req: NextRequest) {
   try {

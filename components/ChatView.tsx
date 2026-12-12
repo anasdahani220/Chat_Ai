@@ -159,7 +159,9 @@ export default function ChatView({ sessionId }: ChatViewProps) {
 
             if (!res.ok || !res.body) {
                 const errBody = await res.text().catch(() => '')
-                throw new Error(`Stream failed (${res.status}): ${errBody || 'no body'}`)
+                // Page d'erreur HTML de Next : on garde seulement le code (le détail est dans le terminal)
+                const detail = errBody.trimStart().startsWith('<') ? 'erreur serveur, voir le terminal' : errBody.slice(0, 300)
+                throw new Error(`Réponse impossible (${res.status}) : ${detail || 'pas de contenu'}`)
             }
 
             const assistantId = res.headers.get('x-message-id') || undefined
