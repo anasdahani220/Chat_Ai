@@ -74,7 +74,23 @@ function CarrierCard({ info, account, open, onOpen, onChange }: {
   const ready = !!account?.ready
   const linked = !!account?.source
   const [busy, setBusy] = useState('')
-  const cities = carrierCities(info.id).length
+  const local = carrierCities(info.id).length
+  // Villes chargées depuis le compte du transporteur (Sendit, Digylog…) dès que des clés sont enregistrées
+  const [remote, setRemote] = useState<number | 'loading' | 'error' | null>(null)
+  useEffect(() => {
+    if (info.cities !== 'api' || !linked || local) { setRemote(null); return }
+    let alive = true
+    setRemote('loading')
+    fetch(`/api/admin/carriers/cities?id=${info.id}`).then(r => r.json())
+      .then(d => { if (alive) setRemote(Array.isArray(d.cities) && d.cities.length ? d.cities.length : 'error') })
+      .catch(() => { if (alive) setRemote('error') })
+    return () => { alive = false }
+  }, [info.id, info.cities, linked, local])
+  const cities = local || (typeof remote === 'number' ? remote : 0)
+  const citiesNote = !cities && info.cities === 'api' && !soon
+    ? remote === 'loading' ? t('Chargement des villes…')
+      : linked ? t('Villes indisponibles pour l’instant') : t('Villes chargées depuis votre compte')
+    : ''
 
   const act = async (what: string, fn: () => Promise<unknown>, ok: string) => {
     setBusy(what)
@@ -120,6 +136,7 @@ function CarrierCard({ info, account, open, onOpen, onChange }: {
         {info.features.tracking && <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}><Wifi size={13} /> {t('Suivi en direct')}</span>}
         {info.features.labels && <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}><Printer size={13} /> {t('Tickets')}</span>}
         {cities > 0 && <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}><MapPin size={13} /> {t('{n} villes', { n: cities })}</span>}
+        {citiesNote && <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>{remote === 'loading' ? <Loader2 size={13} className="animate-spin" /> : <MapPin size={13} />} {citiesNote}</span>}
       </div>
 
       {account?.source === 'env' && (

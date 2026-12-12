@@ -218,7 +218,7 @@ export async function loadAccounts(admin: SupabaseClient): Promise<{ accounts: A
 export const isReady = (a: Account) => !!a.creds && a.enabled && !!adapterFor(a.id)
 
 /** Transporteur prêt à l'emploi (adaptateur + identifiants), ou message d'erreur */
-export async function getCarrier(admin: SupabaseClient, id: string):
+export async function getCarrier(admin: SupabaseClient, id: string, opts: { evenDisabled?: boolean } = {}):
   Promise<{ ok: true; adapter: CarrierAdapter; creds: Creds } | { ok: false; error: string }> {
   const info = carrierInfo(id)
   const adapter = adapterFor(id)
@@ -226,7 +226,7 @@ export async function getCarrier(admin: SupabaseClient, id: string):
   const { accounts } = await loadAccounts(admin)
   const acc = accounts.find(a => a.id === id)
   if (!acc?.creds) return { ok: false, error: `${info.name} n’est pas connecté : page Livraison` }
-  if (!acc.enabled) return { ok: false, error: `${info.name} est désactivé : page Livraison` }
+  if (!acc.enabled && !opts.evenDisabled) return { ok: false, error: `${info.name} est désactivé : page Livraison` }
   return { ok: true, adapter, creds: acc.creds }
 }
 
