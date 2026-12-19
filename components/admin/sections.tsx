@@ -66,7 +66,7 @@ export function Dashboard() {
         </dl>
       </Card>
 
-      <Card>
+      <Card hover="glow">
         <CardTitle title={t("Questions par jour")} hint={t(sum14 > 1 ? '{n} questions sur les 14 derniers jours (app, widget et WhatsApp).' : '{n} question sur les 14 derniers jours (app, widget et WhatsApp).', { n: sum14 })} />
         {sum14 === 0 ? (
           <p style={{ fontSize: '13.5px', color: MUTED, margin: 0 }}>{t("Aucune question pour l’instant. Partagez le chat ou installez le widget (onglet Widget) pour recevoir les premières.")}</p>
@@ -95,7 +95,7 @@ export function Dashboard() {
       </Card>
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 320px), 1fr))', gap: '20px' }}>
-        <Card>
+        <Card hover="glow">
           <CardTitle title={t("Questions sans réponse")} hint={t("Écrivez la réponse : l’assistant l’apprend et l’utilisera la prochaine fois.")} />
           {stats.unanswered.length === 0
             ? <p style={{ fontSize: '13.5px', color: MUTED, display: 'flex', alignItems: 'center', gap: '8px', margin: 0 }}><CircleCheck size={15} color="var(--nv-success)" /> {t("Toutes les questions récentes ont reçu une réponse.")}</p>
@@ -103,7 +103,7 @@ export function Dashboard() {
               <AnswerItem key={u.id} item={u} mode="unanswered" onDone={id => setStats(s => s && { ...s, unanswered: s.unanswered.filter(x => x.id !== id) })} />
             ))}</ul>}
         </Card>
-        <Card>
+        <Card hover="glow">
           <CardTitle title={t("Réponses jugées pas utiles")} hint={t("Corrigez la réponse : l’assistant répondra ainsi aux prochaines questions.")} />
           {stats.disliked.length === 0
             ? <p style={{ fontSize: '13.5px', color: MUTED, display: 'flex', alignItems: 'center', gap: '8px', margin: 0 }}><ThumbsUp size={15} color="var(--nv-success)" /> {t("Aucun avis négatif à traiter.")}</p>

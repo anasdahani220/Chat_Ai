@@ -26,9 +26,9 @@ export const ghostButton: React.CSSProperties = {
   background: 'var(--nv-sand-soft)', border: '1px solid var(--nv-sand-line)', color: SAND,
 }
 
-export function Card({ children, style }: { children: React.ReactNode; style?: React.CSSProperties }) {
+export function Card({ children, style, hover }: { children: React.ReactNode; style?: React.CSSProperties; hover?: 'lift' | 'glow' }) {
   return (
-    <section style={{ background: 'var(--nv-raise)', border: BORDER, borderRadius: '16px', padding: '20px', ...style }}>
+    <section className={hover ? `nv-hover-${hover}` : undefined} style={{ background: 'var(--nv-raise)', border: BORDER, borderRadius: '16px', padding: '20px', ...style }}>
       {children}
     </section>
   )

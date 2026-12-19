@@ -104,7 +104,7 @@ function CarrierCard({ info, account, open, onOpen, onChange }: {
         : <span style={pill('var(--nv-raise-2)', MUTED)}>{t('Non connecté')}</span>
 
   return (
-    <Card style={{ display: 'grid', gap: '14px', opacity: soon ? 0.62 : 1, borderColor: account?.isDefault && ready ? 'var(--nv-sand-line)' : undefined }}>
+    <Card hover={soon ? undefined : 'lift'} style={{ display: 'grid', gap: '14px', opacity: soon ? 0.62 : 1, borderColor: account?.isDefault && ready ? 'var(--nv-sand-line)' : undefined }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
         {info.logo ? (
           // Tuile claire dans les deux thèmes : les couleurs des logos restent lisibles
