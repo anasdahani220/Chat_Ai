@@ -1,8 +1,8 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { Check, KeyRound, Loader2, LogOut } from 'lucide-react'
+import { Check, KeyRound, Loader2, LogOut, Plus } from 'lucide-react'
 import { PageHeader, Page } from '@/components/app/AppShell'
 import { Card, CardTitle, LoadError, MUTED, Skeleton } from '@/components/admin/ui'
 import { createClient } from '@/lib/supabase/client'
@@ -10,7 +10,7 @@ import { authError } from '@/components/AuthShell'
 import { notify } from '@/lib/toast'
 import { locale, t } from '@/lib/i18n'
 
-type Profile = { full_name: string; email: string; created_at: string; last_sign_in_at: string | null }
+type Profile = { full_name: string; avatar_url?: string; email: string; created_at: string; last_sign_in_at: string | null }
 
 export default function ProfilePage() {
   const router = useRouter()
@@ -21,6 +21,8 @@ export default function ProfilePage() {
   const [pw, setPw] = useState({ next: '', confirm: '' })
   const [pwBusy, setPwBusy] = useState(false)
   const [pwError, setPwError] = useState('')
+  const [photoBusy, setPhotoBusy] = useState(false)
+  const fileRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
     fetch('/api/admin/profile').then(async r => {
@@ -29,6 +31,35 @@ export default function ProfilePage() {
       setP(data); setName(data.full_name)
     }).catch(e => setError(String(e.message || e)))
   }, [])
+
+  /** Recadre au carré et réduit à 256 px (JPEG) avant l'envoi : la photo reste légère */
+  const toSquare = (file: File) => new Promise<string>((resolve, reject) => {
+    const url = URL.createObjectURL(file)
+    const img = new Image()
+    img.onload = () => {
+      const s = Math.min(img.width, img.height), c = document.createElement('canvas')
+      c.width = c.height = 256
+      c.getContext('2d')!.drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, 256, 256)
+      URL.revokeObjectURL(url); resolve(c.toDataURL('image/jpeg', 0.86))
+    }
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('image')) }
+    img.src = url
+  })
+  const savePhoto = async (file: File | null) => {
+    setPhotoBusy(true)
+    try {
+      const avatar_url = file ? await toSquare(file) : ''
+      const r = await fetch('/api/admin/profile', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ avatar_url }) })
+      const data = await r.json().catch(() => ({}))
+      if (!r.ok) throw new Error(data.error || t('Enregistrement impossible'))
+      setP(x => x ? { ...x, avatar_url } : x)
+      notify.success(file ? t('Photo mise à jour') : t('Photo retirée'))
+      router.refresh() // met à jour la photo de la barre latérale
+    } catch (e) {
+      notify.error(e instanceof Error && e.message !== 'image' ? e.message : t('Image illisible : essayez un JPG, PNG ou WEBP.'))
+    }
+    setPhotoBusy(false)
+  }
 
   const saveName = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -63,10 +94,26 @@ export default function ProfilePage() {
         <div style={{ display: 'grid', gap: '20px', maxWidth: '680px' }}>
           <Card>
             <div style={{ display: 'flex', alignItems: 'center', gap: '16px', marginBottom: '22px' }}>
-              <span aria-hidden className="nv-avatar" style={{ width: '56px', height: '56px', fontSize: '22px' }}>{(p.full_name || p.email).charAt(0).toUpperCase()}</span>
+              <div style={{ position: 'relative', flexShrink: 0 }}>
+                <span aria-hidden className="nv-avatar" style={{ width: '72px', height: '72px', fontSize: '28px', overflow: 'hidden' }}>
+                  {p.avatar_url ? <img src={p.avatar_url} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : (p.full_name || p.email).charAt(0).toUpperCase()}
+                </span>
+                <button type="button" className="nv-avatar-plus" onClick={() => fileRef.current?.click()} disabled={photoBusy}
+                  aria-label={t('Changer la photo de profil')} title={t('Changer la photo de profil')}>
+                  {photoBusy ? <Loader2 size={14} className="animate-spin" /> : <Plus size={15} strokeWidth={2.6} />}
+                </button>
+                <input ref={fileRef} type="file" accept="image/png,image/jpeg,image/webp" hidden
+                  onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) savePhoto(f) }} />
+              </div>
               <div style={{ minWidth: 0 }}>
                 <div style={{ fontSize: '17px', fontWeight: 600 }}>{p.full_name || t('Sans nom')}</div>
                 <div style={{ fontSize: '13.5px', color: MUTED }}>{p.email} · {t('Administrateur')}</div>
+                {p.avatar_url && (
+                  <button type="button" onClick={() => savePhoto(null)} disabled={photoBusy}
+                    style={{ background: 'none', border: 'none', padding: 0, marginTop: '4px', cursor: 'pointer', fontSize: '12px', color: MUTED, textDecoration: 'underline', textUnderlineOffset: '3px' }}>
+                    {t('Retirer la photo')}
+                  </button>
+                )}
               </div>
             </div>
             <form onSubmit={saveName} style={{ display: 'grid', gap: '14px' }}>

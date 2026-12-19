@@ -6,9 +6,9 @@ import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'node:
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { CARRIERS, carrierCities, carrierInfo } from './catalog'
 import { digylogCities, digylogCreateParcel, digylogTest, digylogTrack } from '@/lib/digylog'
-import { ameexCreateParcel, ameexDeliveryNote, ameexTest, ameexTrack } from '@/lib/ameex'
-import { senditCities, senditCreateParcel, senditLabels, senditTest, senditTrack } from '@/lib/sendit'
-import { addParcel, compactTracking, createDeliveryNote, deliveryNoteLinks, envOzonCreds, findTracking, ozonError, trackParcel } from '@/lib/ozon'
+import { ameexCreateParcel, ameexTest, ameexTrack } from '@/lib/ameex'
+import { senditCities, senditCreateParcel, senditTest, senditTrack } from '@/lib/sendit'
+import { addParcel, compactTracking, envOzonCreds, findTracking, ozonError, trackParcel } from '@/lib/ozon'
 
 export type Creds = Record<string, string>
 type Res<T> = { ok: true; data: T } | { ok: false; error: string }
@@ -24,17 +24,11 @@ export type ParcelInput = {
   items?: { name: string; qty: number; ref?: string }[]
 }
 
-export type LabelLinks = { bon: string; a4: string; ticket10: string }
-
 export interface CarrierAdapter {
   /** Vérifie les identifiants sans créer de colis */
   test(c: Creds): Promise<Res<null>>
   createParcel(c: Creds, p: ParcelInput): Promise<Res<{ tracking: string }>>
   track(c: Creds, tracking: string): Promise<Res<unknown>>
-  /** Étiquettes pour plusieurs colis. ref = bon de livraison réutilisable (vide si les liens expirent) */
-  labels?(c: Creds, trackings: string[]): Promise<Res<{ ref: string; links: LabelLinks }>>
-  /** Liens d'un bon déjà créé (transporteurs dont les liens n'expirent pas) */
-  labelLinks?(ref: string): LabelLinks
   /** Villes chargées depuis le compte du transporteur : [id, nom] */
   cities?(c: Creds): Promise<Res<[string, string][]>>
 }
@@ -72,11 +66,6 @@ const ozon: CarrierAdapter = {
     const r = await trackParcel(ozonCreds(c), tracking)
     return r.ok ? { ok: true, data: compactTracking(r.data) } : r
   },
-  async labels(c, trackings) {
-    const r = await createDeliveryNote(ozonCreds(c), trackings)
-    return r.ok ? { ok: true, data: { ref: r.ref, links: deliveryNoteLinks(r.ref) } } : { ok: false, error: r.error }
-  },
-  labelLinks: deliveryNoteLinks,
 }
 
 /* ───────────── Sendit ───────────── */
@@ -94,21 +83,11 @@ const sendit: CarrierAdapter = {
     return r.ok ? { ok: true, data: { tracking: r.data.code } } : r
   },
   track: (c, tracking) => senditTrack(senditCreds(c), tracking),
-  async labels(c, trackings) {
-    const r = await senditLabels(senditCreds(c), trackings)
-    return r.ok ? { ok: true, data: { ref: '', links: { ticket10: r.data.ticket10, a4: r.data.a4, bon: r.data.a4 } } } : r
-  },
   cities: c => senditCities(senditCreds(c)),
 }
 
 /* ───────────── Ameex ───────────── */
 const ameexCreds = (c: Creds) => ({ apiId: c.apiId ?? '', apiKey: c.apiKey ?? '' })
-/** Pages d'impression Ameex servies par l'app (l'API exige les en-têtes d'authentification) */
-const ameexLinks = (ref: string): LabelLinks => {
-  const u = (kind: string) => `/api/admin/carriers/print?carrier=ameex&ref=${encodeURIComponent(ref)}&kind=${kind}`
-  return { ticket10: u('Label_100_100'), a4: u('Label_A4'), bon: u('Note') }
-}
-
 const ameex: CarrierAdapter = {
   test: c => ameexTest(ameexCreds(c)),
   async createParcel(c, p) {
@@ -119,21 +98,10 @@ const ameex: CarrierAdapter = {
     return r.ok ? { ok: true, data: { tracking: r.data.code } } : r
   },
   track: (c, tracking) => ameexTrack(ameexCreds(c), tracking),
-  async labels(c, trackings) {
-    const r = await ameexDeliveryNote(ameexCreds(c), trackings)
-    return r.ok ? { ok: true, data: { ref: r.data.ref, links: ameexLinks(r.data.ref) } } : r
-  },
-  labelLinks: ameexLinks,
 }
 
 /* ───────────── Digylog ───────────── */
 export const digylogCreds = (c: Creds) => ({ token: c.token ?? '', store: c.store ?? '', network: c.network ?? '' })
-/** Étiquettes Digylog servies par l'app (l'API exige le jeton) : ref = numéros de suivi séparés par des virgules */
-const digylogLinks = (ref: string): LabelLinks => {
-  const u = `/api/admin/carriers/print?carrier=digylog&ref=${encodeURIComponent(ref)}&kind=labels`
-  return { ticket10: u, a4: u, bon: u }
-}
-
 const digylog: CarrierAdapter = {
   test: c => digylogTest(digylogCreds(c)),
   async createParcel(c, p) {
@@ -144,11 +112,6 @@ const digylog: CarrierAdapter = {
     return r.ok ? { ok: true, data: { tracking: r.data.tracking } } : r
   },
   track: (c, tracking) => digylogTrack(digylogCreds(c), tracking),
-  async labels(_c, trackings) {
-    const ref = [...new Set(trackings)].join(',')
-    return { ok: true, data: { ref, links: digylogLinks(ref) } }
-  },
-  labelLinks: digylogLinks,
   cities: c => digylogCities(digylogCreds(c)),
 }
 

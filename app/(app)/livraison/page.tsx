@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
-import { Check, CircleAlert, Loader2, MapPin, Plug, Printer, Star, Trash2, Truck, Unplug, Wifi } from 'lucide-react'
+import { Check, CircleAlert, Loader2, MapPin, Plug, Star, Trash2, Truck, Unplug, Wifi } from 'lucide-react'
 import { PageHeader, Page } from '@/components/app/AppShell'
 import { Card, LoadError, MUTED, Skeleton } from '@/components/admin/ui'
 import { CARRIERS, carrierCities, type CarrierInfo } from '@/lib/carriers/catalog'
@@ -39,7 +39,7 @@ export default function DeliveryPage() {
 
   return (
     <Page>
-      <PageHeader title={t('Livraison')} hint={t('Connectez vos sociétés de livraison : expédition en un clic, suivi en direct dans les réponses de l’assistant et tickets.')} />
+      <PageHeader title={t('Livraison')} hint={t('Connectez vos sociétés de livraison : expédition en un clic, suivi en direct dans les réponses de l’assistant.')} />
 
       {tableMissing && (
         <Card style={{ marginBottom: '16px', display: 'flex', gap: '10px', alignItems: 'flex-start', fontSize: '13.5px' }}>
@@ -134,7 +134,6 @@ function CarrierCard({ info, account, open, onOpen, onChange }: {
       <div style={{ display: 'flex', gap: '14px', flexWrap: 'wrap', fontSize: '12.5px', color: MUTED }}>
         <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}><Truck size={13} /> {t('Expédition')}</span>
         {info.features.tracking && <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}><Wifi size={13} /> {t('Suivi en direct')}</span>}
-        {info.features.labels && <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}><Printer size={13} /> {t('Tickets')}</span>}
         {cities > 0 && <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}><MapPin size={13} /> {t('{n} villes', { n: cities })}</span>}
         {citiesNote && <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>{remote === 'loading' ? <Loader2 size={13} className="animate-spin" /> : <MapPin size={13} />} {citiesNote}</span>}
       </div>

@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { Archive, ArchiveRestore, Search, SlidersHorizontal, X, CheckCheck, Copy, ExternalLink, Pencil, FileText, Printer, Truck, MapPin, MessageCircle, Package, Phone, RefreshCw } from 'lucide-react'
+import { Archive, ArchiveRestore, Search, SlidersHorizontal, X, CheckCheck, Copy, ExternalLink, Pencil, Truck, MapPin, MessageCircle, Package, Phone, RefreshCw } from 'lucide-react'
 import { notify } from '@/lib/toast'
 import { ORDER_STATUS } from '@/lib/orders'
 import { guessOzonCity } from '@/lib/ozon-cities'
@@ -143,45 +143,7 @@ export default function OrdersTab() {
     notify.success(t('{n} expédiée : suivi {s}', { n: o.number, s: data.tracking_number }))
   }
 
-  type Links = { bon: string; a4: string; ticket10: string }
-  /** Crée (ou réutilise) le bon de livraison Ozon puis ouvre le PDF demandé dans un nouvel onglet */
-  const printTickets = async (list: Order[], format: keyof Links = 'ticket10') => {
-    const tab = window.open('', '_blank') // ouvert tout de suite pour éviter le blocage des pop-ups
-    setSending(list.length === 1 ? list[0].id : 'batch')
-    const r = await fetch('/api/admin/orders/ticket', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ids: list.map(o => o.id) }) })
-    const raw = await r.text()
-    let data: { error?: string; ref?: string; links?: Links; reused?: boolean; count?: number } = {}
-    try { data = JSON.parse(raw) } catch { data = { error: t('Réponse inattendue du serveur ({s})', { s: r.status }) } }
-    setSending('')
-    if (!r.ok || !data.links) { tab?.close(); return notify.error(data.error || t('Ticket impossible')) }
-    setOrders(all => all?.map(x => list.some(o => o.id === x.id) && x.tracking_number && !x.delivery_note_ref ? { ...x, delivery_note_ref: data.ref } : x) ?? null)
-    const url = data.links[format]
-    if (tab) tab.location.href = url; else window.open(url, '_blank')
-    if (!data.reused) notify.success((data.count ?? 0) > 1 ? t('Bon de livraison {r} créé ({n} colis)', { r: data.ref ?? '', n: data.count ?? 0 }) : t('Bon de livraison {r} créé', { r: data.ref ?? '' }))
-  }
-  /** Liens d'un bon de livraison déjà créé, selon le transporteur du colis */
-  const noteLinks = (o: Order): Links => {
-    const ref = o.delivery_note_ref ?? ''
-    if (shipper(o) === 'digylog') {
-      const u = `/api/admin/carriers/print?carrier=digylog&ref=${encodeURIComponent(ref)}&kind=labels`
-      return { ticket10: u, a4: u, bon: u }
-    }
-    if (shipper(o) === 'ameex') {
-      const u = (kind: string) => `/api/admin/carriers/print?carrier=ameex&ref=${encodeURIComponent(ref)}&kind=${kind}`
-      return { ticket10: u('Label_100_100'), a4: u('Label_A4'), bon: u('Note') }
-    }
-    const q = `dn-ref=${encodeURIComponent(ref)}`
-    return {
-      bon: `https://client.ozoneexpress.ma/pdf-delivery-note?${q}`,
-      a4: `https://client.ozoneexpress.ma/pdf-delivery-note-tickets?${q}`,
-      ticket10: `https://client.ozoneexpress.ma/pdf-delivery-note-tickets-4-4?${q}`,
-    }
-  }
   const shipper = (o: Order) => o.carrier || 'ozon' // colis d'avant la page Livraison : Ozon
-  const hasLabels = (o: Order) => !!carrierInfo(shipper(o))?.features.labels
-  // Un bon de livraison par transporteur : on regroupe ceux du premier transporteur concerné
-  const printable = (orders ?? []).filter(o => o.tracking_number && !o.delivery_note_ref && o.status === 'expediee' && hasLabels(o))
-  const toPrint = printable.filter(o => shipper(o) === (printable[0] && shipper(printable[0])))
 
   const showArchiveAll = filter === '' && (orders ?? []).some(o => o.status === 'livree')
   const counts = (orders ?? []).reduce<Record<string, number>>((acc, o) => ({ ...acc, [o.status]: (acc[o.status] ?? 0) + 1 }), {})
@@ -224,12 +186,6 @@ export default function OrdersTab() {
               <button onClick={() => archive((orders ?? []).filter(o => o.status === 'livree'), true)} disabled={sending === 'archive'}
                 style={{ ...ghostButton, height: '38px' }} title={t('Retire les commandes livrées de la liste (elles restent dans « Archivées »)')}>
                 <Archive size={14} /> {sending === 'archive' ? t('Archivage…') : t('Archiver les livrées ({n})', { n: (orders ?? []).filter(o => o.status === 'livree').length })}
-              </button>
-            )}
-            {toPrint.length > 0 && (
-              <button onClick={() => printTickets(toPrint)} disabled={sending === 'batch'} style={{ ...ghostButton, height: '38px' }}
-                title={t("Un seul bon de livraison pour tous les colis expédiés qui n'en ont pas encore")}>
-                <Printer size={14} /> {sending === 'batch' ? t('Création…') : t('Tickets ({n})', { n: toPrint.length })}
               </button>
             )}
             <button onClick={() => { setOrders(null); setVersion(v => v + 1) }} aria-label={t('Actualiser')} title={t('Actualiser')}
@@ -369,30 +325,6 @@ export default function OrdersTab() {
                 style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', fontSize: '11.5px', color: MUTED, textAlign: 'left', textDecoration: 'underline', textUnderlineOffset: '3px' }}>
                 {t('Colis déjà créé chez le transporteur ? Saisir son n° de suivi')}
               </button>
-            )}
-            {o.tracking_number && hasLabels(o) && ['expediee', 'livree', 'retournee'].includes(o.status) && (
-              <div style={{ display: 'grid', gap: '5px' }}>
-                {o.delivery_note_ref ? (
-                  <a href={noteLinks(o).ticket10} target="_blank" rel="noreferrer"
-                    style={{ ...ghostButton, justifyContent: 'center', textDecoration: 'none', padding: '8px 10px' }}>
-                    <Printer size={14} /> {t('Imprimer le ticket')}
-                  </a>
-                ) : (
-                  <button onClick={() => printTickets([o])} disabled={sending === o.id} style={{ ...ghostButton, justifyContent: 'center', padding: '8px 10px' }}>
-                    <Printer size={14} /> {sending === o.id ? t('Création du bon…') : t('Imprimer le ticket')}
-                  </button>
-                )}
-                {o.delivery_note_ref && (
-                  <div style={{ display: 'flex', gap: '12px', fontSize: '11.5px' }}>
-                    <a href={noteLinks(o).a4} target="_blank" rel="noreferrer" style={{ color: MUTED, display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-                      <FileText size={12} /> {t('Tickets A4')}
-                    </a>
-                    <a href={noteLinks(o).bon} target="_blank" rel="noreferrer" style={{ color: MUTED, display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-                      <FileText size={12} /> {t("Bon")} {o.delivery_note_ref}
-                    </a>
-                  </div>
-                )}
-              </div>
             )}
             {filter === 'archived' ? (
               <button onClick={() => archive([o], false)} disabled={sending === o.id} style={{ ...ghostButton, justifyContent: 'center', padding: '8px 10px' }}>

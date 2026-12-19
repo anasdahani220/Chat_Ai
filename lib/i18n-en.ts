@@ -601,4 +601,11 @@ export const EN: Record<string, string> = {
   "Ville de ramassage": "Pickup city",
   "Ex. Agadir ou 54": "E.g. Agadir or 54",
   "Ville où Sendit récupère vos colis : nom ou ID. Obligatoire si votre compte en a plusieurs.": "City where Sendit collects your parcels: name or ID. Required if your account has several.",
+  "Commandes passées par l’assistant : confirmation WhatsApp et expédition.": "Orders placed through the assistant: WhatsApp confirmation and shipping.",
+  "Connectez vos sociétés de livraison : expédition en un clic, suivi en direct dans les réponses de l’assistant.": "Connect your delivery companies: one-click shipping and live tracking in the assistant's answers.",
+  "Changer la photo de profil": "Change profile photo",
+  "Photo mise à jour": "Photo updated",
+  "Photo retirée": "Photo removed",
+  "Retirer la photo": "Remove photo",
+  "Image illisible : essayez un JPG, PNG ou WEBP.": "Unreadable image: try a JPG, PNG or WEBP.",
 }

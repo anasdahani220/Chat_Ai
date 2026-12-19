@@ -26,7 +26,7 @@ export const NAV = [
 const isActive = (path: string, href: string) => href === '/' ? path === '/' : path === href || path.startsWith(href + '/')
 
 /** Cadre de l'application : barre latérale (pages en haut, compte en bas) et zone de contenu */
-export default function AppShell({ name, email, children }: { name: string; email: string; children: React.ReactNode }) {
+export default function AppShell({ name, email, avatar = '', children }: { name: string; email: string; avatar?: string; children: React.ReactNode }) {
   const pathname = usePathname()
   const router = useRouter()
   const [menuOpen, setMenuOpen] = useState(false)
@@ -125,7 +125,7 @@ export default function AppShell({ name, email, children }: { name: string; emai
           )}
           <button type="button" className="nv-account" onClick={() => setMenuOpen(o => !o)} aria-haspopup="menu" aria-expanded={menuOpen} data-open={menuOpen}
             aria-label={collapsed ? `Compte : ${name || email}` : undefined} data-tip={collapsed && !menuOpen ? (name || email) : undefined}>
-            <span aria-hidden className="nv-avatar">{initial}</span>
+            <span aria-hidden className="nv-avatar" style={{ overflow: 'hidden' }}>{avatar ? <img src={avatar} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : initial}</span>
             <span className="nv-nav-label" style={{ flex: 1, minWidth: 0, display: 'grid', textAlign: 'left' }}>
               <span style={{ fontSize: '13px', fontWeight: 500, color: 'var(--nv-text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{name || t('Mon compte')}</span>
               <span style={{ fontSize: '12px', color: 'var(--nv-text-3)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{email}</span>

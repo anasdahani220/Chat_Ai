@@ -15,7 +15,7 @@ export type CarrierInfo = {
   status: 'available' | 'soon'
   fields: CarrierField[]
   help?: string                      // où trouver les identifiants
-  features: { tracking: boolean; labels: boolean }
+  features: { tracking: boolean }
   /** 'static' : liste intégrée à l'app ; 'api' : chargée depuis le compte du transporteur */
   cities: 'static' | 'api'
 }
@@ -28,7 +28,7 @@ export const CARRIERS: CarrierInfo[] = [
       { key: 'apiKey', label: 'Clé API', secret: true, placeholder: 'Clé de votre compte Ozon' },
     ],
     help: 'Ozon › Paramètres › Mon compte.',
-    features: { tracking: true, labels: true },
+    features: { tracking: true },
     cities: 'static',
   },
   {
@@ -39,7 +39,7 @@ export const CARRIERS: CarrierInfo[] = [
       { key: 'pickupDistrictId', label: 'Ville de ramassage', optional: true, placeholder: 'Ex. Agadir ou 54', hint: 'Ville où Sendit récupère vos colis : nom ou ID. Obligatoire si votre compte en a plusieurs.' },
     ],
     help: 'Sendit › Modifier profil › Intégration API › Générer un accès développeur.',
-    features: { tracking: true, labels: true },
+    features: { tracking: true },
     cities: 'api',
   },
   {
@@ -49,11 +49,11 @@ export const CARRIERS: CarrierInfo[] = [
       { key: 'apiKey', label: 'API Key', secret: true, placeholder: 'Clé API Ameex' },
     ],
     help: 'Ameex › Développeur / API.',
-    features: { tracking: true, labels: true },
+    features: { tracking: true },
     cities: 'static',
   },
-  { id: 'forcelog', name: 'ForceLog', site: 'forcelog.ma', status: 'soon', fields: [], features: { tracking: true, labels: false }, cities: 'api' },
-  { id: 'cathedis', name: 'Cathedis', site: 'cathedis.delivery', status: 'soon', fields: [], features: { tracking: true, labels: true }, cities: 'api' },
+  { id: 'forcelog', name: 'ForceLog', site: 'forcelog.ma', status: 'soon', fields: [], features: { tracking: true }, cities: 'api' },
+  { id: 'cathedis', name: 'Cathedis', site: 'cathedis.delivery', status: 'soon', fields: [], features: { tracking: true }, cities: 'api' },
   {
     id: 'digylog', name: 'Digylog', site: 'digylog.com', logo: '/carriers/digylog.png', status: 'available',
     fields: [
@@ -62,7 +62,7 @@ export const CARRIERS: CarrierInfo[] = [
       { key: 'network', label: 'Réseau de livraison (ID, facultatif)', optional: true, placeholder: 'Ex. 1', hint: 'Laissez vide pour utiliser le premier réseau de votre compte.' },
     ],
     help: 'Digylog › Paramétrage › API.',
-    features: { tracking: true, labels: true },
+    features: { tracking: true },
     cities: 'api',
   },
 ]
