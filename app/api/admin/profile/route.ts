@@ -7,8 +7,8 @@ const MAX_AVATAR = 160_000 // caractères : une photo 256 px en JPEG fait ~20 ko
 export async function GET() {
   const ctx = await requireAdmin()
   if (!ctx) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
-  let { data, error } = await ctx.admin.from('profiles').select('full_name, avatar_url').eq('id', ctx.user.id).maybeSingle()
-  if (error) ({ data } = await ctx.admin.from('profiles').select('full_name').eq('id', ctx.user.id).maybeSingle()) // colonne avatar_url pas encore créée
+  const full = await ctx.admin.from('profiles').select('full_name, avatar_url').eq('id', ctx.user.id).maybeSingle()
+  const data = full.error ? (await ctx.admin.from('profiles').select('full_name').eq('id', ctx.user.id).maybeSingle()).data : full.data // colonne avatar_url pas encore créée
   return NextResponse.json({ full_name: data?.full_name ?? '', avatar_url: (data as { avatar_url?: string } | null)?.avatar_url ?? '', email: ctx.user.email, created_at: ctx.user.created_at, last_sign_in_at: ctx.user.last_sign_in_at })
 }
 
