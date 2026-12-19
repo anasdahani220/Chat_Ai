@@ -278,7 +278,7 @@ export default function OrdersTab() {
       )}
 
       {visible.map(o => (
-        <Card key={o.id} style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1.4fr) minmax(0, 1fr) 270px', gap: '20px', alignItems: 'start' }}>
+        <Card key={o.id} hover="glow" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1.4fr) minmax(0, 1fr) 270px', gap: '20px', alignItems: 'start' }}>
           <div style={{ display: 'grid', gap: '6px', minWidth: 0 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
               <span style={{ fontWeight: 700, color: SAND }}>{o.number}</span>

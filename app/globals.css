@@ -501,8 +501,8 @@ a { text-underline-offset: 3px; }
 :root { --nv-ease-out: cubic-bezier(0.23, 1, 0.32, 1); }
 @keyframes nv-rise { from { opacity: 0; transform: translateY(8px) } to { opacity: 1; transform: none } }
 @keyframes nv-pop-scale { from { opacity: 0; transform: scale(0.94) } to { opacity: 1; transform: none } }
-.nv-enter { animation: nv-rise .28s var(--nv-ease-out) both; }
-.nv-stagger > * { animation: nv-rise .3s var(--nv-ease-out) both; }
+.nv-enter { animation: nv-rise .28s var(--nv-ease-out) backwards; }
+.nv-stagger > * { animation: nv-rise .3s var(--nv-ease-out) backwards; }
 .nv-stagger > :nth-child(2) { animation-delay: 45ms; } .nv-stagger > :nth-child(3) { animation-delay: 90ms; }
 .nv-stagger > :nth-child(4) { animation-delay: 135ms; } .nv-stagger > :nth-child(5) { animation-delay: 180ms; }
 .nv-stagger > :nth-child(n+6) { animation-delay: 225ms; }
@@ -516,3 +516,12 @@ a { text-underline-offset: 3px; }
   .nv-enter, .nv-stagger > *, .nv-msg-in, .nv-pop-in { animation: none; }
   .nv-btn:active, .nv-icon-btn:active, .nv-send:active, .nv-filter:active, .nv-chip:active, .nv-tab:active, .nv-suggestion:active { transform: none; }
 }
+
+/* Survol des cartes : appareils avec souris seulement, léger et rapide */
+@media (hover: hover) {
+  .nv-hover-lift, .nv-hover-glow, .nv-stat { transition: transform .2s var(--nv-ease-out), border-color .2s var(--nv-ease-out), background-color .2s var(--nv-ease-out), box-shadow .2s var(--nv-ease-out); }
+  .nv-hover-lift:hover { transform: translateY(-3px); border-color: var(--nv-sand-line) !important; background: var(--nv-raise-2) !important; box-shadow: 0 12px 28px var(--nv-shadow); }
+  .nv-hover-glow:hover { border-color: var(--nv-sand-line) !important; background: var(--nv-raise-2) !important; }
+  .nv-stat:hover { background: var(--nv-raise); }
+}
+@media (prefers-reduced-motion: reduce) { .nv-hover-lift:hover { transform: none; } }
