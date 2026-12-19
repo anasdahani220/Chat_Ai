@@ -8,7 +8,7 @@ export default function AuthShell({ title, subtitle, children, footer }: {
 }) {
   return (
     <main className="nv-shell" style={{ alignItems: 'center', justifyContent: 'center', padding: '24px 16px', overflowY: 'auto' }}>
-      <div style={{
+      <div className="nv-pop-in" style={{
         width: '100%', maxWidth: '400px', padding: '32px 28px', borderRadius: '20px',
         background: 'var(--nv-menu-bg)', border: '1px solid var(--nv-line-strong)', boxShadow: '0 24px 60px var(--nv-shadow)',
       }}>

@@ -218,7 +218,7 @@ a { text-underline-offset: 3px; }
   border: 1px solid transparent; cursor: pointer; white-space: nowrap;
   transition: background-color .18s var(--nv-ease), border-color .18s var(--nv-ease), color .18s var(--nv-ease), transform .12s var(--nv-ease);
 }
-.nv-btn:active:not(:disabled) { transform: translateY(1px); }
+.nv-btn:active:not(:disabled) { transform: scale(0.97); }
 .nv-btn:disabled { opacity: .45; cursor: not-allowed; }
 .nv-btn-primary { background: var(--nv-sand); color: var(--nv-ink); }
 .nv-btn-primary:hover:not(:disabled) { background: var(--nv-sand-hi); }
@@ -496,3 +496,23 @@ a { text-underline-offset: 3px; }
 }
 
 .nv-tester { height: calc(100dvh - 61px); }
+
+/* Mouvement : ease-out fort, transform et opacité seulement, moins de 300 ms, jamais sur les actions clavier ni les tableaux fréquents */
+:root { --nv-ease-out: cubic-bezier(0.23, 1, 0.32, 1); }
+@keyframes nv-rise { from { opacity: 0; transform: translateY(8px) } to { opacity: 1; transform: none } }
+@keyframes nv-pop-scale { from { opacity: 0; transform: scale(0.94) } to { opacity: 1; transform: none } }
+.nv-enter { animation: nv-rise .28s var(--nv-ease-out) both; }
+.nv-stagger > * { animation: nv-rise .3s var(--nv-ease-out) both; }
+.nv-stagger > :nth-child(2) { animation-delay: 45ms; } .nv-stagger > :nth-child(3) { animation-delay: 90ms; }
+.nv-stagger > :nth-child(4) { animation-delay: 135ms; } .nv-stagger > :nth-child(5) { animation-delay: 180ms; }
+.nv-stagger > :nth-child(n+6) { animation-delay: 225ms; }
+.nv-msg-in { animation: nv-rise .24s var(--nv-ease-out) both; }
+.nv-pop-in { animation: nv-pop-scale .3s var(--nv-ease-out) both; }
+/* Retour au toucher sur les boutons, pastilles et onglets */
+.nv-icon-btn, .nv-send, .nv-filter, .nv-chip, .nv-tab, .nv-suggestion { transition-property: background-color, border-color, color, opacity, transform; }
+.nv-icon-btn:active:not(:disabled), .nv-send:active:not(:disabled), .nv-filter:active, .nv-chip:active, .nv-tab:active { transform: scale(0.95); }
+.nv-suggestion:active { transform: scale(0.98); }
+@media (prefers-reduced-motion: reduce) {
+  .nv-enter, .nv-stagger > *, .nv-msg-in, .nv-pop-in { animation: none; }
+  .nv-btn:active, .nv-icon-btn:active, .nv-send:active, .nv-filter:active, .nv-chip:active, .nv-tab:active, .nv-suggestion:active { transform: none; }
+}

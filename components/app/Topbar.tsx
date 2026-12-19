@@ -75,7 +75,7 @@ function Notifications() {
       <button type="button" className="nv-icon-btn nv-top-btn" onClick={() => { setOpen(o => !o); if (!open) load() }}
         aria-haspopup="dialog" aria-expanded={open} aria-label={total ? t('Notifications ({n} à traiter)', { n: total }) : t('Notifications')} title={t('Notifications')}>
         <Bell size={18} />
-        {total > 0 && <span className="nv-badge nv-num" aria-hidden>{total > 99 ? '99+' : total}</span>}
+        {total > 0 && <span key={total} className="nv-badge nv-num" aria-hidden>{total > 99 ? '99+' : total}</span>}
       </button>
       {open && (
         <div className="nv-menu nv-pop" role="dialog" aria-label={t('Notifications')} style={{ width: 'min(360px, calc(100vw - 24px))', right: 0 }}>
@@ -280,7 +280,8 @@ const TOPBAR_CSS = `
 .nv-search-btn .nv-kbd { margin-left: auto; }
 .nv-kbd { display: inline-flex; align-items: center; height: 20px; padding: 0 6px; border-radius: 5px; font: 500 11px/1 var(--font-inter), system-ui, sans-serif; color: var(--nv-text-2); background: var(--nv-raise-2); border: 1px solid var(--nv-line-strong); }
 .nv-top-btn { position: relative; width: 38px; height: 38px; }
-.nv-badge { position: absolute; top: 3px; right: 2px; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 999px; background: var(--nv-danger); color: #fff; font-size: 10.5px; font-weight: 700; display: flex; align-items: center; justify-content: center; border: 2px solid var(--nv-ink); }
+@keyframes nv-badge-pop { 0% { transform: scale(0.6) } 60% { transform: scale(1.15) } 100% { transform: none } }
+.nv-badge { animation: nv-badge-pop .28s cubic-bezier(0.23, 1, 0.32, 1); position: absolute; top: 3px; right: 2px; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 999px; background: var(--nv-danger); color: #fff; font-size: 10.5px; font-weight: 700; display: flex; align-items: center; justify-content: center; border: 2px solid var(--nv-ink); }
 .nv-pop { position: absolute; top: calc(100% + 8px); z-index: 60; animation: nv-pop-in .16s var(--nv-ease); }
 @keyframes nv-pop-in { from { opacity: 0; transform: translateY(-4px) } to { opacity: 1; transform: none } }
 .nv-seg { display: inline-flex; align-items: center; height: 38px; padding: 3px; border-radius: 10px; border: 1px solid var(--nv-line-strong); background: var(--nv-raise); }
@@ -297,7 +298,7 @@ const TOPBAR_CSS = `
   .nv-search-btn { margin-left: 0; width: 38px; padding: 0; justify-content: center; }
   .nv-seg [aria-hidden] { display: none; }
 }
-@media (prefers-reduced-motion: reduce) { .nv-pop, .nv-palette { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .nv-pop, .nv-palette, .nv-badge { animation: none; } }
 @media (max-width: 640px) { .nv-kbd.nv-hide-sm { display: none; } }
 `
 
