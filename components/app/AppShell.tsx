@@ -91,7 +91,7 @@ export default function AppShell({ name, email, children }: { name: string; emai
         <div className="nv-side-head" style={{ display: 'flex', alignItems: 'center' }}>
           <Link href="/" aria-label={t("Porterly, tableau de bord")} className="nv-brand" style={{ position: 'relative', display: 'block', flex: '1 1 0%', minWidth: 0, height: 44, overflow: 'hidden' }}>
             <PorterlyFull height={30} className="nv-brand-full" style={{ position: 'absolute', left: 0, top: '50%', transform: 'translateY(-50%)' }} />
-            <PorterlyMark size={36} className="nv-brand-mark" style={{ position: 'absolute', left: 0, top: '50%', transform: 'translateY(-50%)', opacity: 0 }} />
+            <PorterlyMark size={34} className="nv-brand-mark" style={{ position: 'absolute', left: 0, top: '50%', transform: 'translateY(-50%)', opacity: 0 }} />
           </Link>
           <button type="button" className="nv-icon-btn nv-only-mobile" style={{ marginLeft: 'auto' }} onClick={() => setDrawer(false)} aria-label={t("Fermer le menu")}><X size={18} /></button>
           <button type="button" className="nv-icon-btn nv-collapse-btn" onClick={toggle} aria-expanded={!collapsed} aria-controls="nv-nav"
