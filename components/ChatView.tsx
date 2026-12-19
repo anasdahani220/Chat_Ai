@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import { PorterlyTile } from '@/components/PorterlyLogo'
 import Composer from '@/components/Composer'
 import { PackageSearch, ShoppingBag, Truck, RotateCcw } from 'lucide-react'
 import { useChatContext } from '@/lib/ChatContext'
@@ -219,7 +220,7 @@ export default function ChatView({ sessionId }: ChatViewProps) {
 
         const lastIsStreamingAssistant = isLoading && messages[messages.length - 1]?.role === 'assistant'
         const avatar = (
-            <img src="/logo.png" alt="" aria-hidden style={{ width: '30px', height: '30px', borderRadius: '50%', flexShrink: 0, marginTop: '2px' }} />
+            <PorterlyTile size={30} style={{ flexShrink: 0, marginTop: '2px' }} />
         )
 
         return (
@@ -236,7 +237,7 @@ export default function ChatView({ sessionId }: ChatViewProps) {
 
                         {!loadingMessages && messages.length === 0 && !isLoading && (
                             <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', paddingTop: 'min(12vh, 96px)', gap: '6px', textAlign: 'center' }}>
-                                <img src="/logo.png" alt="" aria-hidden style={{ width: '56px', height: '56px', borderRadius: '16px', marginBottom: '14px' }} />
+                                <PorterlyTile size={56} style={{ marginBottom: '14px' }} />
                                 <h2 style={{ fontSize: '24px', fontWeight: 650, letterSpacing: '-0.02em', margin: 0, color: 'var(--nv-text)', textWrap: 'balance' }}>
                                     Bonjour{userName ? ` ${userName}` : ''}, {(welcome.charAt(0).toLowerCase() + welcome.slice(1)).replace(/ ([?!:;])/g, '\u00a0$1')}
                                 </h2>
