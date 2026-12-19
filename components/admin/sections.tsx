@@ -1,5 +1,6 @@
 'use client'
 
+import QuestionsChart from './QuestionsChart'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { confirmToast } from '@/lib/toast'
 import { CircleAlert, CircleCheck, FileText, Loader2, ThumbsUp, Trash2, Upload } from 'lucide-react'
@@ -47,7 +48,6 @@ export function Dashboard() {
     { label: t('Clients'), value: tot.users.toLocaleString(locale()), sub: tot.appUsers !== undefined ? perChannel(tot.appUsers, tot.widgetVisitors ?? 0, tot.waContacts ?? 0) : undefined },
     { label: t('Satisfaction'), value: tot.satisfaction === null ? t('Pas encore d’avis') : `${tot.satisfaction} %`, sub: tot.likes + tot.dislikes ? t('{l} utiles · {d} pas utiles', { l: tot.likes, d: tot.dislikes }) : undefined },
   ]
-  const max = Math.max(1, ...stats.perDay.map(d => d.count))
   const today = new Date().toISOString().slice(0, 10)
   const sum14 = stats.perDay.reduce((a, d) => a + d.count, 0)
 
@@ -71,26 +71,7 @@ export function Dashboard() {
         {sum14 === 0 ? (
           <p style={{ fontSize: '13.5px', color: MUTED, margin: 0 }}>{t("Aucune question pour l’instant. Partagez le chat ou installez le widget (onglet Widget) pour recevoir les premières.")}</p>
         ) : (
-          <div role="img" aria-label={t('Questions par jour : {list}', { list: stats.perDay.map(d => `${d.day.slice(8, 10)}/${d.day.slice(5, 7)} ${d.count}`).join(', ') })}
-            style={{ display: 'flex', alignItems: 'flex-end', gap: '6px', height: '170px', borderBottom: BORDER }}>
-            {stats.perDay.map(d => (
-              <div key={d.day} title={t('{date} : {n} question(s)', { date: `${d.day.slice(8, 10)}/${d.day.slice(5, 7)}`, n: d.count })}
-                style={{ flex: 1, minWidth: 0, height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-end', gap: '6px' }}>
-                <span className="nv-num" style={{ fontSize: '11.5px', color: MUTED }}>{d.count || ''}</span>
-                <div style={{ width: '100%', maxWidth: '32px', height: `${(d.count / max) * 120}px`, minHeight: d.count ? '4px' : '0',
-                  background: d.day === today ? SAND : 'rgba(216,203,179,0.45)', borderRadius: '6px 6px 0 0' }} />
-              </div>
-            ))}
-          </div>
-        )}
-        {sum14 > 0 && (
-          <div style={{ display: 'flex', gap: '6px', marginTop: '6px' }} aria-hidden>
-            {stats.perDay.map(d => (
-              <span key={d.day} className="nv-num nv-axis" style={{ flex: 1, minWidth: 0, overflow: 'hidden', textAlign: 'center', fontSize: '11px', color: d.day === today ? SAND : MUTED }}>
-                {d.day === today ? <><span className="nv-hide-sm">{t('Auj.')}</span><span className="nv-show-sm">{d.day.slice(8, 10)}</span></> : <><span className="nv-hide-sm">{d.day.slice(8, 10)}/{d.day.slice(5, 7)}</span><span className="nv-show-sm">{d.day.slice(8, 10)}</span></>}
-              </span>
-            ))}
-          </div>
+          <QuestionsChart data={stats.perDay} today={today} />
         )}
       </Card>
 
