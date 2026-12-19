@@ -1,4 +1,4 @@
-# Nova Store : système visuel
+# Porterly : système visuel (plateforme ; la boutique garde sa marque, ex. Nova Store)
 
 Monde : **charbon et sable**, sombre, chaud, sobre. Interface de travail (mode Operate) :
 la marque vit dans les détails précis, pas dans la décoration. Les jetons sont dans

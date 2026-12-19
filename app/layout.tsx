@@ -11,10 +11,9 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "Nova Store Assistant",
-  description: "Assistant de service client basé sur le RAG pour la boutique en ligne Nova Store",
+  title: "Porterly",
+  description: "Porterly — l'assistant IA des boutiques COD : réponses clients, commandes confirmées sur WhatsApp, livraison",
   icons: {
-    icon: "/logo.png",
   },
 };
 

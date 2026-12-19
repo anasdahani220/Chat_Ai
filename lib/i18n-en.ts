@@ -249,7 +249,7 @@ export const EN: Record<string, string> = {
   "Notifications": "Notifications",
   "Notifications ({n} à traiter)": "Notifications ({n} to review)",
   "Nouveau mot de passe": "New password",
-  "Nova Store, tableau de bord": "Nova Store, dashboard",
+  "Porterly, tableau de bord": "Porterly, dashboard",
   "Numéro WhatsApp": "WhatsApp number",
   "Numéro de suivi enregistré": "Tracking number saved",
   "N° de suivi": "Tracking no.",

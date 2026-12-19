@@ -1,4 +1,4 @@
-# Nova Store Assistant
+# Porterly (assistant IA pour boutiques COD)
 
 Assistant IA de service client pour une boutique e-commerce marocaine, basé sur le RAG (Retrieval-Augmented Generation). Il répond aux questions des clients (livraison, paiement, retours, produits) uniquement à partir de la base de connaissances de la boutique.
 

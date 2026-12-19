@@ -298,9 +298,6 @@ const TOPBAR_CSS = `
   .nv-seg [aria-hidden] { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .nv-pop, .nv-palette { animation: none; } }
-/* Logos clairs sur fond clair : on les assombrit en gardant la teinte du badge */
-:root[data-theme="light"] .nv-brand-full,
-:root[data-theme="light"] .nv-brand-mark { filter: invert(1) hue-rotate(180deg) saturate(1.4); }
 @media (max-width: 640px) { .nv-kbd.nv-hide-sm { display: none; } }
 `
 
