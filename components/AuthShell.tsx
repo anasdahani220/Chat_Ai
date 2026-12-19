@@ -1,19 +1,18 @@
 'use client'
+import { PorterlyFull } from '@/components/PorterlyLogo'
 import { t } from '@/lib/i18n'
-import { useLogoFilter } from '@/lib/theme'
 
 /** Cadre commun des pages de connexion et d'inscription */
 export default function AuthShell({ title, subtitle, children, footer }: {
   title: string; subtitle: string; children: React.ReactNode; footer: React.ReactNode
 }) {
-  const logoFilter = useLogoFilter()
   return (
     <main className="nv-shell" style={{ alignItems: 'center', justifyContent: 'center', padding: '24px 16px', overflowY: 'auto' }}>
       <div style={{
         width: '100%', maxWidth: '400px', padding: '32px 28px', borderRadius: '20px',
         background: 'var(--nv-menu-bg)', border: '1px solid var(--nv-line-strong)', boxShadow: '0 24px 60px var(--nv-shadow)',
       }}>
-        <img src="/logo-full.png" alt="Nova Store" style={{ width: '180px', height: 'auto', display: 'block', margin: '0 auto 28px', filter: logoFilter }} />
+        <div style={{ display: 'flex', justifyContent: 'center', margin: '0 0 28px' }}><PorterlyFull height={40} /></div>
         <h1 style={{ fontSize: '22px', fontWeight: 650, letterSpacing: '-0.02em', textAlign: 'center', margin: '0 0 6px', color: 'var(--nv-text)' }}>{title}</h1>
         <p style={{ fontSize: '14px', textAlign: 'center', margin: '0 0 28px', color: 'var(--nv-text-2)' }}>{subtitle}</p>
         {children}

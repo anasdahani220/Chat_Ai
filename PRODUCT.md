@@ -1,4 +1,4 @@
-# Nova Store Assistant
+# Porterly (assistant IA pour boutiques COD)
 
 ## What it is
 Assistant de service client IA pour une boutique e-commerce marocaine (paiement à la livraison).

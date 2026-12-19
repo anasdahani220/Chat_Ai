@@ -7,9 +7,9 @@ import {
   BookOpen, ChevronsUpDown, FlaskConical, LayoutDashboard, LogOut, Menu, MessagesSquare, Package,
   PanelLeftClose, PanelLeftOpen, Radio, ShoppingBag, SlidersHorizontal, UserRound, Truck, X, } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
+import { PorterlyFull, PorterlyMark } from '@/components/PorterlyLogo'
 import { t } from '@/lib/i18n'
 import Topbar from './Topbar'
-import { useLogoFilter } from '@/lib/theme'
 
 export const NAV = [
   { href: '/', label: 'Tableau de bord', icon: LayoutDashboard },
@@ -28,7 +28,6 @@ const isActive = (path: string, href: string) => href === '/' ? path === '/' : p
 /** Cadre de l'application : barre latérale (pages en haut, compte en bas) et zone de contenu */
 export default function AppShell({ name, email, children }: { name: string; email: string; children: React.ReactNode }) {
   const pathname = usePathname()
-  const logoFilter = useLogoFilter()
   const router = useRouter()
   const [menuOpen, setMenuOpen] = useState(false)
   const [drawer, setDrawer] = useState(false)
@@ -90,9 +89,9 @@ export default function AppShell({ name, email, children }: { name: string; emai
     <div className="nv-app">
       <aside className="nv-sidebar" data-open={drawer} data-collapsed={collapsed} data-ready={ready} aria-label={t("Navigation principale")} style={{ display: 'flex', flexDirection: 'column' }}>
         <div className="nv-side-head" style={{ display: 'flex', alignItems: 'center' }}>
-          <Link href="/" aria-label={t("Nova Store, tableau de bord")} className="nv-brand" style={{ position: 'relative', display: 'block', flex: '1 1 0%', minWidth: 0, height: 44, overflow: 'hidden' }}>
-            <img src="/logo-full.png" alt="" className="nv-brand-full" width={160} height={27} style={{ position: 'absolute', left: 0, top: '50%', transform: 'translateY(-50%)', width: 160, height: 'auto', filter: logoFilter }} />
-            <img src="/logo.png" alt="" className="nv-brand-mark" width={36} height={36} style={{ position: 'absolute', left: 0, top: '50%', transform: 'translateY(-50%)', width: 36, height: 36, opacity: 0, borderRadius: 10, filter: logoFilter }} />
+          <Link href="/" aria-label={t("Porterly, tableau de bord")} className="nv-brand" style={{ position: 'relative', display: 'block', flex: '1 1 0%', minWidth: 0, height: 44, overflow: 'hidden' }}>
+            <PorterlyFull height={30} className="nv-brand-full" style={{ position: 'absolute', left: 0, top: '50%', transform: 'translateY(-50%)' }} />
+            <PorterlyMark size={36} className="nv-brand-mark" style={{ position: 'absolute', left: 0, top: '50%', transform: 'translateY(-50%)', opacity: 0 }} />
           </Link>
           <button type="button" className="nv-icon-btn nv-only-mobile" style={{ marginLeft: 'auto' }} onClick={() => setDrawer(false)} aria-label={t("Fermer le menu")}><X size={18} /></button>
           <button type="button" className="nv-icon-btn nv-collapse-btn" onClick={toggle} aria-expanded={!collapsed} aria-controls="nv-nav"
