@@ -55,7 +55,7 @@ export default function DeliveryPage() {
               <p style={{ margin: '0 0 14px', fontSize: '13px', color: MUTED }}>
                 {connected ? t('{n} transporteur(s) connecté(s).', { n: connected }) : t('Aucun transporteur connecté pour l’instant.')}
               </p>
-              <div style={{ display: 'grid', gap: '16px', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', alignItems: 'start' }}>
+              <div className="nv-stagger" style={{ display: 'grid', gap: '16px', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', alignItems: 'start' }}>
                 {CARRIERS.filter(c => c.status === 'available').map(c => (
                   <CarrierCard key={c.id} info={c} account={byId.get(c.id)} open={open === c.id}
                     onOpen={() => setOpen(open === c.id ? '' : c.id)} onChange={() => { setOpen(''); load() }} />

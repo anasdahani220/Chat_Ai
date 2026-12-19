@@ -55,7 +55,7 @@ export function Dashboard() {
     <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: '20px' }}>
       {/* Chiffres clés : une seule bande, chiffres en couleur de texte, l'accent reste pour les actions */}
       <Card style={{ padding: 0 }}>
-        <dl style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 160px), 1fr))', margin: 0 }}>
+        <dl className="nv-stagger" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 160px), 1fr))', margin: 0 }}>
           {stats4.map((k, i) => (
             <div key={k.label} style={{ padding: '18px 20px', borderLeft: i ? BORDER : 'none' }} className="nv-stat">
               <dt style={{ fontSize: '13px', color: MUTED }}>{k.label}</dt>

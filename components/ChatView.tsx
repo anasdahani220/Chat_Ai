@@ -237,14 +237,14 @@ export default function ChatView({ sessionId }: ChatViewProps) {
 
                         {!loadingMessages && messages.length === 0 && !isLoading && (
                             <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', paddingTop: 'min(12vh, 96px)', gap: '6px', textAlign: 'center' }}>
-                                <PorterlyTile size={56} style={{ marginBottom: '14px' }} />
+                                <PorterlyTile size={56} className="nv-pop-in" style={{ marginBottom: '14px' }} />
                                 <h2 style={{ fontSize: '24px', fontWeight: 650, letterSpacing: '-0.02em', margin: 0, color: 'var(--nv-text)', textWrap: 'balance' }}>
                                     Bonjour{userName ? ` ${userName}` : ''}, {(welcome.charAt(0).toLowerCase() + welcome.slice(1)).replace(/ ([?!:;])/g, '\u00a0$1')}
                                 </h2>
                                 <p style={{ margin: '0 0 26px', fontSize: '14px', color: 'var(--nv-text-2)', maxWidth: '46ch' }}>
                                     Livraison, produits, commandes, retours : je réponds à partir des informations de la boutique.
                                 </p>
-                                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))', gap: '10px', width: '100%', maxWidth: '600px' }}>
+                                <div className="nv-stagger" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))', gap: '10px', width: '100%', maxWidth: '600px' }}>
                                     {SUGGESTIONS.map(({ icon: Icon, text }) => (
                                         <button key={text} type="button" className="nv-suggestion" onClick={() => handleMessages(t(text))}>
                                             <Icon size={16} /> {t(text)}
@@ -256,7 +256,7 @@ export default function ChatView({ sessionId }: ChatViewProps) {
 
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '22px' }}>
                             {messages.map((msg, i) => msg.role === 'user' ? (
-                                <div key={msg.id || i} style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                                <div key={msg.id || i} className="nv-msg-in" style={{ display: 'flex', justifyContent: 'flex-end' }}>
                                     <div style={{
                                         maxWidth: 'min(78%, 560px)', padding: '10px 16px', borderRadius: '18px 18px 6px 18px',
                                         background: 'var(--nv-sand-soft)', border: '1px solid rgba(216,203,179,0.2)',
@@ -266,7 +266,7 @@ export default function ChatView({ sessionId }: ChatViewProps) {
                                     </div>
                                 </div>
                             ) : (
-                                <div key={msg.id || i} style={{ display: 'flex', gap: '12px', alignItems: 'flex-start' }}>
+                                <div key={msg.id || i} className="nv-msg-in" style={{ display: 'flex', gap: '12px', alignItems: 'flex-start' }}>
                                     {avatar}
                                     <div style={{ flex: 1, minWidth: 0, fontSize: '14.5px', color: 'var(--nv-text)', overflowWrap: 'anywhere' }}>
                                         {msg.content === ERROR_TEXT ? (

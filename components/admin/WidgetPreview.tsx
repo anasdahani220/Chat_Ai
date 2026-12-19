@@ -153,7 +153,7 @@ export default function WidgetPreview({ icon, position, shopName, label, customI
             style={{
               width: '60px', height: '60px', borderRadius: '50%', border: `2px solid ${SAND}`, background: CHARCOAL,
               cursor: 'pointer', padding: 0, overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center',
-              boxShadow: '0 8px 24px rgba(0,0,0,0.35)',
+              boxShadow: '0 8px 24px rgba(0,0,0,0.35)', animation: 'nv-pop-scale .3s cubic-bezier(0.23, 1, 0.32, 1) both',
             }}
             dangerouslySetInnerHTML={{ __html: widgetIconHtml(icon, '', '#D8CBB3', customIcon) }}
           />
@@ -163,6 +163,7 @@ export default function WidgetPreview({ icon, position, shopName, label, customI
           <div onClick={() => setOpen(true)} style={{ cursor: 'pointer', maxWidth: '240px', whiteSpace: 'normal',
             position: 'absolute', bottom: '96px', zIndex: 3, ...side, padding: '8px 12px', borderRadius: '10px',
             background: CHARCOAL, color: 'white', fontSize: '12px', boxShadow: '0 8px 20px rgba(0,0,0,0.25)',
+            animation: 'nv-rise .28s cubic-bezier(0.23, 1, 0.32, 1) .12s both',
           }}>
             {label}
           </div>
