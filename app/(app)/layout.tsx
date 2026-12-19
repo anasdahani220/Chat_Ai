@@ -11,6 +11,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   if (!user) redirect('/login')
   const ctx = await requireAdmin()
   if (!ctx) return <NoAccess email={user.email ?? ''} />
-  const { data: profile } = await ctx.admin.from('profiles').select('full_name').eq('id', user.id).maybeSingle()
-  return <AppShell name={profile?.full_name ?? ''} email={user.email ?? ''}>{children}</AppShell>
+  let { data: profile } = await ctx.admin.from('profiles').select('full_name, avatar_url').eq('id', user.id).maybeSingle()
+  if (!profile) ({ data: profile } = await ctx.admin.from('profiles').select('full_name').eq('id', user.id).maybeSingle() as { data: typeof profile }) // colonne avatar_url pas encore créée
+  return <AppShell name={profile?.full_name ?? ''} email={user.email ?? ''} avatar={(profile as { avatar_url?: string | null } | null)?.avatar_url ?? ''}>{children}</AppShell>
 }

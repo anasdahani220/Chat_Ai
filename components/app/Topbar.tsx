@@ -295,11 +295,13 @@ const TOPBAR_CSS = `
 @media (max-width: 900px) {
   .nv-topbar { padding: 0 12px; gap: 6px; }
   .nv-topbar-title { display: block; flex: 1; min-width: 0; }
-  .nv-search-btn { margin-left: 0; width: 38px; padding: 0; justify-content: center; }
+  .nv-search-btn { margin-left: 0; width: min(240px, 34vw); padding: 0 12px; justify-content: flex-start; gap: 8px; flex-shrink: 1; min-width: 38px; }
+  .nv-search-btn span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  .nv-search-btn .nv-kbd { display: none; }
   .nv-seg [aria-hidden] { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .nv-pop, .nv-palette, .nv-badge { animation: none; } }
-@media (max-width: 640px) { .nv-kbd.nv-hide-sm { display: none; } }
+@media (max-width: 640px) { .nv-kbd.nv-hide-sm { display: none; } .nv-search-btn { width: 38px; padding: 0; justify-content: center; } .nv-search-btn span { display: none; } }
 `
 
 /* ───────────── Barre du haut ───────────── */

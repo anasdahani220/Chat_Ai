@@ -6,7 +6,7 @@ import { t } from '@/lib/i18n'
 export default function OrdersPage() {
   return (
     <Page>
-      <PageHeader title={t("Commandes")} hint={t("Commandes passées par l’assistant : confirmation WhatsApp, expédition et tickets.")} />
+      <PageHeader title={t("Commandes")} hint={t("Commandes passées par l’assistant : confirmation WhatsApp et expédition.")} />
       <OrdersTab />
     </Page>
   )
