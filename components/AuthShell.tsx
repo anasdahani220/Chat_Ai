@@ -10,7 +10,7 @@ export default function AuthShell({ title, subtitle, children, footer }: {
     <main className="nv-shell" style={{ alignItems: 'center', justifyContent: 'center', padding: '24px 16px', overflowY: 'auto' }}>
       <div className="nv-pop-in" style={{
         width: '100%', maxWidth: '400px', padding: '32px 28px', borderRadius: '20px',
-        background: 'var(--nv-card)', boxShadow: 'var(--nv-card-shadow-hover), 0 24px 60px var(--nv-shadow)',
+        background: 'var(--nv-menu-bg)', boxShadow: 'var(--nv-card-shadow-hover), 0 24px 60px var(--nv-shadow)',
       }}>
         <div style={{ display: 'flex', justifyContent: 'center', margin: '0 0 28px' }}><PorterlyFull height={40} /></div>
         <h1 style={{ fontSize: '22px', fontWeight: 650, letterSpacing: '-0.02em', textAlign: 'center', margin: '0 0 6px', color: 'var(--nv-text)' }}>{title}</h1>
