@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { CircleAlert, CircleCheck, Loader2, RotateCcw, Save } from 'lucide-react'
 import { DEFAULT_REFUSAL, refusalMessage } from '@/lib/prompt'
-import { BORDER, Card, CardTitle, Field, MUTED, Skeleton, inputStyle } from './ui'
+import { Card, CardTitle, Field, MUTED, Skeleton, inputStyle } from './ui'
 import { t } from '@/lib/i18n'
 
 /** Rejoue une courte mise en évidence quand `value` change (l'aperçu « réagit » à la saisie) */
@@ -134,7 +134,7 @@ export default function SettingsTab() {
         <CardTitle title={t("Aperçu")} hint={t("Mis à jour pendant la saisie.")} />
         <h3 style={{ fontSize: '13px', fontWeight: 500, color: MUTED, margin: 0 }}>{t("Écran d’accueil du chat")}</h3>
         <div key={`w${welcomeFlash}`} className={welcomeFlash ? 'nv-flash' : undefined}
-          style={{ padding: '26px 18px 22px', borderRadius: '14px', background: 'var(--nv-ink)', border: BORDER, textAlign: 'center', display: 'grid', justifyItems: 'center', gap: '8px' }}>
+          style={{ padding: '26px 18px 22px', borderRadius: '14px', background: 'var(--nv-ink)', textAlign: 'center', display: 'grid', justifyItems: 'center', gap: '8px' }}>
           <img src="/logo.png" alt="" aria-hidden style={{ width: '40px', height: '40px', borderRadius: '12px' }} />
           <div aria-live="polite" style={{ fontSize: '18px', fontWeight: 650, letterSpacing: '-0.01em', textWrap: 'balance' }}>
             Bonjour Anas, {(welcome.charAt(0).toLowerCase() + welcome.slice(1)).replace(/ ([?!:;])/g, '\u00a0$1')}
@@ -143,7 +143,7 @@ export default function SettingsTab() {
         </div>
 
         <h3 style={{ fontSize: '13px', fontWeight: 500, color: MUTED, margin: '8px 0 0' }}>{t("Réponse quand l’information est absente")}</h3>
-        <div style={{ padding: '16px', borderRadius: '14px', background: 'var(--nv-ink)', border: BORDER, display: 'grid', gap: '12px' }}>
+        <div style={{ padding: '16px', borderRadius: '14px', background: 'var(--nv-ink)', display: 'grid', gap: '12px' }}>
           <div style={{ alignSelf: 'end', justifySelf: 'end', maxWidth: '85%', padding: '8px 12px', borderRadius: '14px 14px 4px 14px', background: 'var(--nv-sand-soft)', border: '1px solid rgba(216,203,179,0.2)', fontSize: '13.5px' }}>
             Vous livrez le dimanche ?
           </div>

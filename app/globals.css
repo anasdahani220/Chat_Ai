@@ -161,6 +161,11 @@
   --nv-warning: #E8C26A;
   --nv-info: #8FB8E8;
   --nv-shadow: rgba(0, 0, 0, 0.45);
+  /* Cartes : surface teintée + ombre douce, sans bordure */
+  --nv-card: #262624;
+  --nv-card-hover: #2C2C29;
+  --nv-card-shadow: 0 1px 0 rgba(255, 255, 255, 0.045) inset, 0 14px 28px -18px rgba(0, 0, 0, 0.7);
+  --nv-card-shadow-hover: 0 1px 0 rgba(255, 255, 255, 0.07) inset, 0 22px 38px -18px rgba(0, 0, 0, 0.85);
 }
 
 /* Thème clair : sable et blanc cassé, texte charbon. L'accent devient un bronze lisible (≥ 4,5:1). */
@@ -188,6 +193,10 @@
   --nv-tooltip-bg: #1E1E1C;
   --nv-glow: rgba(122, 95, 51, 0.10);
   --nv-shadow: rgba(60, 45, 20, 0.16);
+  --nv-card: #FFFDF9;
+  --nv-card-hover: #FFFFFF;
+  --nv-card-shadow: 0 1px 2px rgba(60, 45, 20, 0.07), 0 14px 30px -18px rgba(60, 45, 20, 0.28);
+  --nv-card-shadow-hover: 0 2px 4px rgba(60, 45, 20, 0.08), 0 22px 40px -18px rgba(60, 45, 20, 0.34);
 }
 :root[data-theme="light"] { color-scheme: light; }
 :root[data-theme="light"] ::selection { background: rgba(122, 95, 51, 0.25); color: inherit; }
@@ -285,11 +294,11 @@ a { text-underline-offset: 3px; }
 /* Suggestions de l'écran d'accueil */
 .nv-suggestion {
   display: flex; align-items: flex-start; gap: 10px; padding: 14px 16px; border-radius: var(--nv-radius);
-  background: var(--nv-raise); border: 1px solid var(--nv-line); color: var(--nv-text-2); font-size: 13.5px;
+  background: var(--nv-card); border: none; box-shadow: var(--nv-card-shadow); color: var(--nv-text-2); font-size: 13.5px;
   line-height: 1.45; text-align: left; cursor: pointer;
-  transition: background-color .18s var(--nv-ease), border-color .18s var(--nv-ease), color .18s var(--nv-ease), transform .18s var(--nv-ease);
+  transition: background-color .18s var(--nv-ease), box-shadow .18s var(--nv-ease), color .18s var(--nv-ease), transform .18s var(--nv-ease);
 }
-.nv-suggestion:hover { background: var(--nv-raise-2); border-color: var(--nv-sand-line); color: var(--nv-text); transform: translateY(-1px); }
+.nv-suggestion:hover { background: var(--nv-card-hover); box-shadow: var(--nv-card-shadow-hover); color: var(--nv-text); transform: translateY(-2px); }
 .nv-suggestion svg { color: var(--nv-sand); flex-shrink: 0; margin-top: 1px; }
 
 /* Zone de saisie */
@@ -519,9 +528,9 @@ a { text-underline-offset: 3px; }
 
 /* Survol des cartes : appareils avec souris seulement, léger et rapide */
 @media (hover: hover) {
-  .nv-hover-lift, .nv-hover-glow, .nv-stat { transition: transform .2s var(--nv-ease-out), border-color .2s var(--nv-ease-out), background-color .2s var(--nv-ease-out), box-shadow .2s var(--nv-ease-out); }
-  .nv-hover-lift:hover { transform: translateY(-3px); border-color: var(--nv-sand-line) !important; background: var(--nv-raise-2) !important; box-shadow: 0 12px 28px var(--nv-shadow); }
-  .nv-hover-glow:hover { border-color: var(--nv-sand-line) !important; background: var(--nv-raise-2) !important; }
+  .nv-hover-lift, .nv-hover-glow, .nv-stat { transition: transform .2s var(--nv-ease-out), background-color .2s var(--nv-ease-out), box-shadow .2s var(--nv-ease-out); }
+  .nv-hover-lift:hover { transform: translateY(-3px); background: var(--nv-card-hover) !important; box-shadow: var(--nv-card-shadow-hover) !important; }
+  .nv-hover-glow:hover { background: var(--nv-card-hover) !important; box-shadow: var(--nv-card-shadow-hover) !important; }
   .nv-stat:hover { background: var(--nv-raise); }
 }
 @media (prefers-reduced-motion: reduce) { .nv-hover-lift:hover { transform: none; } }
