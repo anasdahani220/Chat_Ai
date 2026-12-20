@@ -95,14 +95,15 @@ export default function ProfilePage() {
           <Card>
             <div style={{ display: 'flex', alignItems: 'center', gap: '16px', marginBottom: '22px' }}>
               <div style={{ position: 'relative', flexShrink: 0 }}>
+                {/* Styles 100 % en ligne : le CSS du serveur de dev peut être périmé */}
                 <button type="button" onClick={() => fileRef.current?.click()} disabled={photoBusy}
                   aria-label={t('Changer la photo de profil')} title={t('Changer la photo de profil')}
-                  className="nv-avatar nv-avatar-btn" style={{ width: '72px', height: '72px', fontSize: '28px', position: 'relative', border: 0, padding: 0, cursor: photoBusy ? 'default' : 'pointer' }}>
-                  {p.avatar_url ? <img src={p.avatar_url} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : (p.full_name || p.email).charAt(0).toUpperCase()}
-                  <span aria-hidden className="nv-avatar-badge">
-                    {photoBusy ? <Loader2 size={13} className="animate-spin" /> : <Plus size={15} strokeWidth={2.8} />}
-                  </span>
+                  style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '72px', height: '72px', borderRadius: '50%', overflow: 'hidden', border: 0, padding: 0, background: 'var(--nv-sand, #D8CBB3)', color: 'var(--nv-ink, #1E1E1C)', fontSize: '28px', fontWeight: 700, cursor: photoBusy ? 'default' : 'pointer', opacity: photoBusy ? 0.85 : 1 }}>
+                  {p.avatar_url ? <img src={p.avatar_url} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} /> : (p.full_name || p.email).charAt(0).toUpperCase()}
                 </button>
+                <span aria-hidden style={{ position: 'absolute', right: '8px', bottom: '8px', width: '24px', height: '24px', borderRadius: '50%', display: 'grid', placeItems: 'center', background: '#1E1E1C', color: '#D8CBB3', boxShadow: '0 0 0 2px #F7F3EC, 0 2px 6px rgba(0,0,0,.4)', pointerEvents: 'none' }}>
+                  {photoBusy ? <Loader2 size={13} className="animate-spin" /> : <Plus size={15} strokeWidth={2.8} />}
+                </span>
                 <input ref={fileRef} type="file" accept="image/png,image/jpeg,image/webp" hidden
                   onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) savePhoto(f) }} />
               </div>

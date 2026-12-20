@@ -535,13 +535,3 @@ a { text-underline-offset: 3px; }
 }
 @media (prefers-reduced-motion: reduce) { .nv-hover-lift:hover { transform: none; } }
 
-/* Photo de profil cliquable */
-.nv-avatar-btn { overflow: visible !important; }
-.nv-avatar-btn > img { border-radius: 50%; }
-.nv-avatar-btn:active { transform: scale(0.97); }
-.nv-avatar-btn:disabled { opacity: .85; }
-/* Pastille « + » dans le cercle (en bas à droite), sans bande sombre */
-.nv-avatar-badge { position: absolute; right: 8px; bottom: 8px; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center;
-  background: #1E1E1C; color: #D8CBB3; box-shadow: 0 0 0 2px #F7F3EC, 0 2px 6px rgba(0,0,0,.4); transition: transform .16s var(--nv-ease-out); }
-.nv-avatar-btn:hover .nv-avatar-badge { transform: scale(1.12); }
-@media (prefers-reduced-motion: reduce) { .nv-avatar-btn:hover .nv-avatar-badge { transform: none; } }
