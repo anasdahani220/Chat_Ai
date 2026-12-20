@@ -626,4 +626,5 @@ export const EN: Record<string, string> = {
   "Je veux commander un sac": "I want to order a bag",
   "Trop de requêtes, réessayez dans quelques minutes.": "Too many requests, try again in a few minutes.",
   "Désolé, une erreur est survenue. Réessayez.": "Sorry, something went wrong. Try again.",
+  "mode administrateur : sans limite": "admin mode: no limit",
 }
