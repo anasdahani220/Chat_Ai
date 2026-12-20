@@ -93,8 +93,6 @@ export async function POST(req: NextRequest) {
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) return new Response('Unauthorized', { status: 401 })
 
-    // 1-4. Récupération : documents, références produits, catalogue, paramètres
-    const { context, sources, settings } = await retrieveContext(supabase, message)
     const assistantMessageId = crypto.randomUUID()
 
     // 3. Load the most recent 10 messages, then put them back in chronological order
@@ -112,6 +110,9 @@ export async function POST(req: NextRequest) {
     if (!last || last.role !== 'user' || last.content !== message) {
       history.push({ role: 'user', content: message, created_at: new Date().toISOString() })
     }
+
+    // 1-4. Récupération : documents, références produits (aussi ceux cités plus haut), catalogue, paramètres
+    const { context, sources, settings } = await retrieveContext(supabase, message, history.slice(0, -1))
 
     // 4. Stream the response
     const result = streamText({

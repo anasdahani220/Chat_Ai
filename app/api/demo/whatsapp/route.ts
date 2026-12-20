@@ -77,7 +77,7 @@ export async function POST(req: NextRequest) {
 
     let confirmation: { number: string; text: string } | null = null
     const demo: DemoCtx = { phone, onOrder: o => { confirmation = { number: o.number, text: orderConfirmationText(o) } } }
-    const { context, settings } = await retrieveContext(admin, text)
+    const { context, settings } = await retrieveContext(admin, text, turns.slice(0, -1))
     const result = await generateText({
       model: chatModel(),
       ...chatOptions(),

@@ -16,13 +16,14 @@ export async function loadSettings(supabase: SupabaseClient): Promise<ShopSettin
  * Produits utiles pour la question : références citées (NV-201), mots du nom du produit,
  * ou tout le catalogue (50 produits max.) si la question porte sur les produits ou les prix.
  */
-export async function findProducts(supabase: SupabaseClient, question: string): Promise<Product[]> {
+export async function findProducts(supabase: SupabaseClient, question: string, conversation = ''): Promise<Product[]> {
   const { data } = await supabase.from('products').select('ref, name, price, colors, sizes, description, in_stock').order('ref')
   const products = (data || []) as Product[]
   if (!products.length) return []
 
   const q = normalize(question)
-  const refs = new Set([...question.matchAll(/\bNV-?(\d+)\b/gi)].map(m => `NV-${m[1]}`))
+  // Références citées dans la question ou plus haut dans la conversation (les mots-clés restent ceux de la question)
+  const refs = new Set([...`${conversation}\n${question}`.matchAll(/\bNV-?(\d+)\b/gi)].map(m => `NV-${m[1]}`))
   const words = q.split(/[^a-z0-9]+/).filter(w => w.length > 3 && !STOP.has(w))
 
   const matched = products.filter(p =>

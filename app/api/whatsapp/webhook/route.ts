@@ -98,7 +98,7 @@ async function handle(admin: SupabaseClient, m: WaMessage) {
     const { data: recent } = await admin.from('whatsapp_messages').select('role, content')
       .eq('phone', phone).order('created_at', { ascending: false }).limit(10)
     const history = (recent ?? []).reverse().map(r => ({ role: r.role as 'user' | 'assistant', content: r.content }))
-    const { context, settings } = await retrieveContext(admin, text)
+    const { context, settings } = await retrieveContext(admin, text, history.slice(0, -1))
     const result = await generateText({
       model: chatModel(),
       ...chatOptions(),
