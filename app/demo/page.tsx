@@ -116,10 +116,10 @@ export default function DemoPage() {
             </div>
           </header>
 
-          <div style={{ flex: 1, overflowY: 'auto', padding: '14px 12px', display: 'flex', flexDirection: 'column', gap: '6px' }}>
-            <div style={{ alignSelf: 'center', background: BAR, color: SUB, fontSize: '11.5px', padding: '4px 10px', borderRadius: '8px', margin: '2px 0 8px' }}>{t('Aujourd’hui')}</div>
+          <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '14px 12px', display: 'flex', flexDirection: 'column', gap: '6px' }}>
+            <div style={{ flexShrink: 0, alignSelf: 'center', background: BAR, color: SUB, fontSize: '11.5px', padding: '4px 10px', borderRadius: '8px', margin: '2px 0 8px' }}>{t('Aujourd’hui')}</div>
             {msgs.length === 0 && (
-              <div style={{ display: 'grid', gap: '8px', justifyItems: 'start', marginTop: '4px' }}>
+              <div style={{ flexShrink: 0, display: 'grid', gap: '8px', justifyItems: 'start', marginTop: '4px' }}>
                 <div style={{ background: IN, padding: '9px 12px', borderRadius: '4px 12px 12px 12px', maxWidth: '88%', lineHeight: 1.45 }}>
                   {t('Bonjour ! Je suis l’assistant de Nova Store. Comment puis-je vous aider ?')}
                 </div>
@@ -132,7 +132,7 @@ export default function DemoPage() {
             {msgs.map(m => {
               const mine = m.role === 'user'
               return (
-                <div key={m.id} style={{ alignSelf: mine ? 'flex-end' : 'flex-start', maxWidth: '86%', background: mine ? OUT : IN, borderRadius: mine ? '12px 4px 12px 12px' : '4px 12px 12px 12px', overflow: 'hidden' }}>
+                <div key={m.id} style={{ flexShrink: 0, alignSelf: mine ? 'flex-end' : 'flex-start', maxWidth: '86%', background: mine ? OUT : IN, borderRadius: mine ? '12px 4px 12px 12px' : '4px 12px 12px 12px', overflow: 'hidden' }}>
                   <div style={{ padding: '7px 10px 4px 11px', whiteSpace: 'pre-wrap', wordBreak: 'break-word', lineHeight: 1.42 }}>{rich(m.text)}</div>
                   <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: '4px', padding: '0 9px 5px', fontSize: '11px', color: SUB }}>
                     {m.time}{mine && <CheckCheck size={14} color={LINK} />}
@@ -152,11 +152,11 @@ export default function DemoPage() {
               )
             })}
             {busy && (
-              <div aria-label={t('écrit…')} style={{ alignSelf: 'flex-start', background: IN, borderRadius: '4px 12px 12px 12px', padding: '11px 14px', display: 'flex', gap: '4px' }}>
+              <div aria-label={t('écrit…')} style={{ flexShrink: 0, alignSelf: 'flex-start', background: IN, borderRadius: '4px 12px 12px 12px', padding: '11px 14px', display: 'flex', gap: '4px' }}>
                 {[0, 1, 2].map(i => <span key={i} className="nv-typing-dot" style={{ width: '6px', height: '6px', borderRadius: '50%', background: SUB, display: 'block', animation: `nv-typing 1.1s ${i * 0.15}s infinite ease-in-out` }} />)}
               </div>
             )}
-            <div ref={endRef} />
+            <div ref={endRef} style={{ flexShrink: 0, height: 1 }} />
           </div>
 
           <form onSubmit={e => { e.preventDefault(); send() }} style={{ display: 'flex', gap: '8px', padding: '10px 10px 12px', background: BG }}>
