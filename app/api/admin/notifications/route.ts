@@ -13,7 +13,7 @@ export async function GET() {
   const since = new Date(Date.now() - 30 * 86400000).toISOString()
 
   const [orders, shop, msgs] = await Promise.all([
-    db.from('orders').select('number, customer_name, total, created_at').eq('status', 'en_attente').order('created_at', { ascending: false }).limit(20),
+    db.from('orders').select('number, customer_name, total, created_at').eq('status', 'en_attente').neq('source', 'demo').order('created_at', { ascending: false }).limit(20),
     db.from('shop_settings').select('*').eq('id', 1).maybeSingle(),
     db.from('messages').select('id, session_id, role, content, created_at, feedback, resolved_at').gte('created_at', since).order('created_at', { ascending: false }).limit(2000),
   ])

@@ -29,10 +29,10 @@ type OrderForWa = {
   items: { name: string; qty: number; color?: string; size?: string }[]
 }
 
-/** Message de confirmation COD avec deux boutons (Confirmer / Annuler) */
-export function sendOrderConfirmation(to: string, o: OrderForWa, shop = 'Nova Store') {
+/** Texte du message de confirmation COD (réutilisé par la démo publique) */
+export function orderConfirmationText(o: OrderForWa, shop = 'Nova Store'): string {
   const lines = o.items.map(i => `• ${i.qty} × ${i.name}${[i.color, i.size].filter(Boolean).length ? ` (${[i.color, i.size].filter(Boolean).join(', ')})` : ''}`)
-  const body = [
+  return [
     `Bonjour ${o.customer_name},`,
     `Merci pour votre commande *${o.number}* chez ${shop} :`,
     ...lines,
@@ -41,6 +41,11 @@ export function sendOrderConfirmation(to: string, o: OrderForWa, shop = 'Nova St
     '',
     'Confirmez-vous la commande ?',
   ].join('\n')
+}
+
+/** Message de confirmation COD avec deux boutons (Confirmer / Annuler) */
+export function sendOrderConfirmation(to: string, o: OrderForWa, shop = 'Nova Store') {
+  const body = orderConfirmationText(o, shop)
   return send(to, {
     type: 'interactive',
     interactive: {
