@@ -47,7 +47,8 @@ export async function proxy(request: NextRequest) {  // 👈 renamed to proxy
   // Not logged in → redirect to login
   if (!user && !isAuthPage) {
     const url = request.nextUrl.clone()
-    url.pathname = '/login'
+    // Page d'accueil pour un visiteur : la démo publique (la connexion reste sur /login)
+    url.pathname = path === '/' ? '/demo' : '/login'
     return NextResponse.redirect(url)
   }
 
