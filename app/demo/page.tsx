@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import Link from 'next/link'
 import { ArrowUp, Check, CheckCheck, ShieldCheck } from 'lucide-react'
 import { PorterlyFull } from '@/components/PorterlyLogo'
 import { getLang, t } from '@/lib/i18n'
@@ -123,6 +124,13 @@ export default function DemoPage() {
             <ShieldCheck size={15} style={{ marginTop: '1px', flexShrink: 0 }} />
             {t('Simulation : aucun vrai message WhatsApp n’est envoyé et aucun numéro n’est demandé. Démo limitée à 6 messages par visiteur.')}
           </p>
+          <div style={{ marginTop: '28px', paddingTop: '22px', borderTop: '1px solid var(--nv-line, rgba(255,255,255,.1))' }}>
+            <div style={{ fontSize: '15px', fontWeight: 600 }}>{t('Envie de votre propre assistant ?')}</div>
+            <div style={{ display: 'flex', gap: '10px', marginTop: '12px', flexWrap: 'wrap' }}>
+              <Link href="/register" style={{ padding: '10px 16px', borderRadius: '10px', background: 'var(--nv-sand, #D8CBB3)', color: 'var(--nv-ink, #1E1E1C)', fontSize: '14px', fontWeight: 600, textDecoration: 'none' }}>{t('Créer un compte')}</Link>
+              <Link href="/login" style={{ padding: '10px 16px', borderRadius: '10px', border: '1px solid var(--nv-line, rgba(255,255,255,.18))', color: 'var(--nv-text, #fff)', fontSize: '14px', fontWeight: 600, textDecoration: 'none' }}>{t('Se connecter')}</Link>
+            </div>
+          </div>
         </section>
 
         <section aria-label={t('Simulateur WhatsApp')} style={{ flex: '0 1 380px', width: '100%', maxWidth: '380px', height: 'min(700px, calc(100vh - 56px))', minHeight: '520px', display: 'flex', flexDirection: 'column', background: BG, borderRadius: '30px', overflow: 'hidden', boxShadow: '0 0 0 1px rgba(255,255,255,.1), 0 30px 70px rgba(0,0,0,.45)', color: TEXT, fontSize: '14.5px' }}>

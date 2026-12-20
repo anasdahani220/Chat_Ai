@@ -1,4 +1,6 @@
 'use client'
+import Link from 'next/link'
+import { Sparkles } from 'lucide-react'
 import { PorterlyFull } from '@/components/PorterlyLogo'
 import { t } from '@/lib/i18n'
 
@@ -17,6 +19,16 @@ export default function AuthShell({ title, subtitle, children, footer }: {
         <p style={{ fontSize: '14px', textAlign: 'center', margin: '0 0 28px', color: 'var(--nv-text-2)' }}>{subtitle}</p>
         {children}
         <p style={{ fontSize: '14px', textAlign: 'center', margin: '24px 0 0', color: 'var(--nv-text-2)' }}>{footer}</p>
+        {/* Démo publique : accessible sans compte (styles en ligne : résiste à un CSS périmé) */}
+        <Link href="/demo" style={{
+          display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '2px', marginTop: '18px', padding: '11px 14px', borderRadius: '12px', textAlign: 'center',
+          border: '1px solid var(--nv-sand-line, rgba(216,203,179,.35))', background: 'var(--nv-raise)', color: 'var(--nv-text)', textDecoration: 'none',
+        }}>
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', fontSize: '14px', fontWeight: 600 }}>
+            <Sparkles size={16} color="var(--nv-sand)" /> {t('Essayer la démo en direct')}
+          </span>
+          <span style={{ fontSize: '12.5px', color: 'var(--nv-text-2)' }}>{t('sans compte')}</span>
+        </Link>
       </div>
     </main>
   )

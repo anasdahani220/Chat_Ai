@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { CircleAlert, CircleCheck, Copy, Globe, MessageCircle } from 'lucide-react'
+import { CircleAlert, CircleCheck, Copy, ExternalLink, Globe, MessageCircle, Sparkles } from 'lucide-react'
 import { PageHeader, Page } from '@/components/app/AppShell'
 import WidgetTab from '@/components/admin/WidgetTab'
 import { Card, CardTitle, LoadError, MUTED, Skeleton } from '@/components/admin/ui'
@@ -12,7 +12,7 @@ import { t } from '@/lib/i18n'
 type Status = {
   whatsapp: { configured: boolean; verifyTokenSet: boolean; signatureCheck: boolean; phoneIdEnd: string; messages: number; lastMessageAt: string | null }
 }
-type View = 'widget' | 'whatsapp'
+type View = 'widget' | 'whatsapp' | 'demo'
 
 function State({ ok, children }: { ok: boolean; children: React.ReactNode }) {
   return (
@@ -43,6 +43,7 @@ export default function ChannelsPage() {
   const tabs: { key: View; label: string; icon: typeof Globe }[] = [
     { key: 'widget', label: t('Widget du site'), icon: Globe },
     { key: 'whatsapp', label: 'WhatsApp', icon: MessageCircle },
+    { key: 'demo', label: t('Démo publique'), icon: Sparkles },
   ]
 
   return (
@@ -64,7 +65,22 @@ export default function ChannelsPage() {
           : tablist
       })()}
 
-      {view !== 'widget' && (error ? <LoadError message={error} /> : !status ? <Skeleton h={220} r={16} /> : view === 'whatsapp' ? (
+      {view === 'demo' && (
+        <div style={{ display: 'grid', gap: '20px', maxWidth: '760px' }}>
+          <Card>
+            <CardTitle title={t("Démo publique")} hint={t("Une page sans compte où vos visiteurs testent l’assistant dans un faux WhatsApp : aucun vrai message envoyé, 6 messages par visiteur.")} />
+            <div style={{ display: 'flex', gap: '8px', minWidth: 0, flexWrap: 'wrap' }}>
+              <code style={{ flex: '1 1 260px', minWidth: 0, padding: '11px 12px', borderRadius: '10px', fontSize: '12.5px', background: 'var(--nv-code-bg)', color: 'var(--nv-sand)', overflowX: 'auto', whiteSpace: 'nowrap' }}>{origin}/demo</code>
+              <button type="button" className="nv-btn nv-btn-soft" style={{ height: '40px' }} onClick={() => copy(`${origin}/demo`)}><Copy size={14} /> {t("Copier")}</button>
+              <a href="/demo" target="_blank" rel="noopener noreferrer" className="nv-btn nv-btn-soft" style={{ height: '40px', textDecoration: 'none' }}><ExternalLink size={14} /> {t("Ouvrir")}</a>
+            </div>
+            <p style={{ margin: '12px 0 0', fontSize: '12.5px', color: MUTED }}>
+              {t("Partagez ce lien (LinkedIn, e-mail…). Connecté en administrateur, vous testez sans limite.")}
+            </p>
+          </Card>
+        </div>
+      )}
+      {view === 'whatsapp' && (error ? <LoadError message={error} /> : !status ? <Skeleton h={220} r={16} /> : view === 'whatsapp' ? (
         <div style={{ display: 'grid', gap: '20px', maxWidth: '760px' }}>
           <Card>
             <CardTitle title={t("WhatsApp Business")} hint={t("L’assistant répond aux messages et envoie la confirmation des commandes avec les boutons Confirmer / Annuler.")} />

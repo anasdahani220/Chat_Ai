@@ -627,4 +627,11 @@ export const EN: Record<string, string> = {
   "Trop de requêtes, réessayez dans quelques minutes.": "Too many requests, try again in a few minutes.",
   "Désolé, une erreur est survenue. Réessayez.": "Sorry, something went wrong. Try again.",
   "mode administrateur : sans limite": "admin mode: no limit",
+  "Essayer la démo en direct": "Try the live demo",
+  "sans compte": "No account needed",
+  "Envie de votre propre assistant ?": "Want your own assistant?",
+  "Démo publique": "Public demo",
+  "Une page sans compte où vos visiteurs testent l’assistant dans un faux WhatsApp : aucun vrai message envoyé, 6 messages par visiteur.": "A page with no account where visitors try the assistant in a simulated WhatsApp: no real message sent, 6 messages per visitor.",
+  "Partagez ce lien (LinkedIn, e-mail…). Connecté en administrateur, vous testez sans limite.": "Share this link (LinkedIn, email…). Logged in as admin, you can test without a limit.",
+  "Ouvrir": "Open",
 }
