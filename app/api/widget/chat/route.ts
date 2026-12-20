@@ -37,13 +37,12 @@ export async function POST(req: NextRequest) {
       remaining = d.remaining
     }
 
-    const { context, sources, settings } = await retrieveContext(admin, message)
-
     const turns: Turn[] = (Array.isArray(history) ? history : [])
       .filter((t: Turn) => (t?.role === 'user' || t?.role === 'assistant') && typeof t.content === 'string')
       .slice(-10)
       .map((t: Turn) => ({ role: t.role, content: t.content.slice(0, 2000) }))
     turns.push({ role: 'user', content: message })
+    const { context, sources, settings } = await retrieveContext(admin, message, turns.slice(0, -1))
 
     const page = typeof pageUrl === 'string' ? pageUrl.slice(0, 500) : null
     const result = streamText({
