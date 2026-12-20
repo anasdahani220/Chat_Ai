@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { ArrowUp, Check, CheckCheck, ShieldCheck } from 'lucide-react'
 import { PorterlyFull } from '@/components/PorterlyLogo'
-import { t } from '@/lib/i18n'
+import { getLang, t } from '@/lib/i18n'
 
 /** Démo publique : simulateur WhatsApp (aucun vrai message, numéro fictif, 6 messages par visiteur) */
 
@@ -12,6 +12,18 @@ type Msg = { id: number; role: 'user' | 'assistant'; text: string; time: string;
 
 // Couleurs du simulateur (fixes, quel que soit le thème de la page)
 const BG = '#0B141A', BAR = '#202C33', IN = '#202C33', OUT = '#005C4B', TEXT = '#E9EDEF', SUB = '#8696A0', LINK = '#53BDEB', GREEN = '#00A884'
+
+/** Langue des réponses fixes (confirmation, boutons) : celle du dernier message du client, sinon celle de la page */
+const EN_WORDS = /\b(the|i|want|my|please|order|yes|no|black|quantity|colou?r|how|what|which|you|is|are|to|a|an|have|this|one|name|city|address|hello|hi|thanks|bags?)\b/gi
+const FR_WORDS = /\b(le|la|les|je|veux|ma|mon|commande|oui|non|noir|quantité|couleur|comment|quel|quels|quelle|est|sont|un|une|des|ce|nom|ville|adresse|bonjour|salut|merci|sac|sacs|avez|vous)\b/gi
+function replyLang(lastUserText: string | undefined): 'fr' | 'en' {
+  if (lastUserText) {
+    const en = (lastUserText.match(EN_WORDS) || []).length, fr = (lastUserText.match(FR_WORDS) || []).length
+    if (en > fr) return 'en'
+    if (fr > en) return 'fr'
+  }
+  return getLang() === 'en' ? 'en' : 'fr'
+}
 
 const now = () => new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
 
@@ -38,16 +50,18 @@ export default function DemoPage() {
   const [left, setLeft] = useState<number | null>(null)
   const [blocked, setBlocked] = useState(false)
   const [unlimited, setUnlimited] = useState(false)
+  const [lang, setLang] = useState<'fr' | 'en'>('fr')
+  const L = (fr: string, en: string) => (lang === 'en' ? en : fr)
   const endRef = useRef<HTMLDivElement>(null)
   const idRef = useRef(1)
   const vid = useRef('')
-  useEffect(() => { vid.current = visitorId() }, [])
+  useEffect(() => { vid.current = visitorId(); setLang(getLang() === 'en' ? 'en' : 'fr') }, [])
   useEffect(() => { endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' }) }, [msgs, busy])
 
   const add = (m: Omit<Msg, 'id' | 'time'>) => setMsgs(prev => [...prev, { ...m, id: idRef.current++, time: now() }])
 
   const call = async (body: Record<string, unknown>) => {
-    const res = await fetch('/api/demo/whatsapp', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ visitorId: vid.current, ...body }) })
+    const res = await fetch('/api/demo/whatsapp', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ visitorId: vid.current, lang, ...body }) })
     if (res.status === 429) {
       const txt = await res.text()
       if (/limite de la démo/i.test(txt)) setBlocked(true)
@@ -60,12 +74,14 @@ export default function DemoPage() {
   const send = async (text?: string) => {
     const message = (text ?? input).trim()
     if (!message || busy || blocked) return
+    const msgLang = replyLang(message)
+    setLang(msgLang)
     const history = msgs.filter(m => !m.confirm).map(m => ({ role: m.role, content: m.text })).slice(-10)
     add({ role: 'user', text: message })
     setInput('')
     setBusy(true)
     try {
-      const r = await call({ message, history })
+      const r = await call({ message, history, lang: msgLang })
       if (r.unlimited) setUnlimited(true)
       else if (typeof r.remaining === 'number') { setLeft(r.remaining); if (r.remaining === 0) setBlocked(true) }
       add({ role: 'assistant', text: r.reply })
@@ -78,7 +94,7 @@ export default function DemoPage() {
   const answer = async (m: Msg, action: 'confirm' | 'cancel') => {
     if (!m.confirm || m.confirm.state !== 'pending' || busy) return
     setMsgs(prev => prev.map(x => x.id === m.id ? { ...x, confirm: { ...x.confirm!, state: action === 'confirm' ? 'confirmed' : 'cancelled' } } : x))
-    add({ role: 'user', text: action === 'confirm' ? t('Confirmer') : t('Annuler') })
+    add({ role: 'user', text: action === 'confirm' ? L('Confirmer', 'Confirm') : L('Annuler', 'Cancel') })
     setBusy(true)
     try { add({ role: 'assistant', text: (await call({ action, number: m.confirm.number })).reply }) }
     catch (e) { add({ role: 'assistant', text: e instanceof Error ? e.message : t('Désolé, une erreur est survenue. Réessayez.') }) }
@@ -145,9 +161,9 @@ export default function DemoPage() {
                         ? (['confirm', 'cancel'] as const).map((a, i) => (
                           <button key={a} type="button" onClick={() => answer(m, a)} disabled={busy}
                             style={{ display: 'block', width: '100%', background: 'transparent', border: 0, borderTop: i ? '1px solid rgba(255,255,255,.1)' : 0, color: LINK, fontSize: '14.5px', fontWeight: 500, padding: '10px', cursor: 'pointer', fontFamily: 'inherit' }}>
-                            {a === 'confirm' ? t('Confirmer') : t('Annuler')}
+                            {a === 'confirm' ? L('Confirmer', 'Confirm') : L('Annuler', 'Cancel')}
                           </button>))
-                        : <div style={{ padding: '9px', textAlign: 'center', color: SUB, fontSize: '13px' }}>{m.confirm.state === 'confirmed' ? t('Commande confirmée') : t('Commande annulée')}</div>}
+                        : <div style={{ padding: '9px', textAlign: 'center', color: SUB, fontSize: '13px' }}>{m.confirm.state === 'confirmed' ? L('Commande confirmée', 'Order confirmed') : L('Commande annulée', 'Order cancelled')}</div>}
                     </div>
                   )}
                 </div>
