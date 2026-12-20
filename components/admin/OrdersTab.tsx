@@ -362,7 +362,7 @@ export default function OrdersTab() {
 type Filters = { status: string; source: string; period: string; from: string; to: string; min: string; max: string; sort: string }
 const NO_FILTERS: Filters = { status: '', source: '', period: '', from: '', to: '', min: '', max: '', sort: 'new' }
 
-const SOURCES: [string, string][] = [['chat', 'App'], ['widget', 'Widget du site'], ['whatsapp', 'WhatsApp'], ['admin', 'Ajout manuel']]
+const SOURCES: [string, string][] = [['chat', 'App'], ['widget', 'Widget du site'], ['whatsapp', 'WhatsApp'], ['admin', 'Ajout manuel'], ['demo', 'Démo']]
 const PERIODS: [string, string][] = [['today', 'Aujourd’hui'], ['7', '7 derniers jours'], ['30', '30 derniers jours'], ['custom', 'Dates précises']]
 const SORTS: [string, string][] = [['new', 'Plus récentes'], ['old', 'Plus anciennes'], ['high', 'Montant décroissant'], ['low', 'Montant croissant']]
 

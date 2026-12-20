@@ -18,8 +18,9 @@ export async function POST(req: NextRequest) {
   if (!await validCity(carrier, c.adapter, c.creds, city)) return NextResponse.json({ error: `Ville ${carrierName(carrier)} inconnue` }, { status: 400 })
 
   const { data: o } = await ctx.admin.from('orders')
-    .select('number, customer_name, phone, city, address, total, items, status, tracking_number').eq('id', id).maybeSingle()
+    .select('number, customer_name, phone, city, address, total, items, status, tracking_number, source').eq('id', id).maybeSingle()
   if (!o) return NextResponse.json({ error: 'Commande introuvable' }, { status: 404 })
+  if (o.source === 'demo') return NextResponse.json({ error: 'Commande de démonstration : elle ne peut pas être expédiée' }, { status: 400 })
   if (o.status !== 'confirmee') return NextResponse.json({ error: 'Seules les commandes confirmées peuvent être expédiées' }, { status: 400 })
   if (o.tracking_number) return NextResponse.json({ error: `Déjà expédiée (${o.tracking_number})` }, { status: 400 })
 

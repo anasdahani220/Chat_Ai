@@ -54,7 +54,13 @@ const summary = (o: OrderRow) => ({
 const COLS_OLD = 'number, status, total, shipping, city, tracking_number, created_at, items'
 const COLS = 'number, status, total, shipping, city, tracking_number, created_at, items, carrier'
 
-export function agentTools(admin: SupabaseClient, source: 'chat' | 'widget' | 'whatsapp') {
+/** Démo publique : numéro fictif imposé au visiteur, commandes « demo » uniquement, aucun envoi WhatsApp ni transporteur */
+export type DemoCtx = {
+  phone: string
+  onOrder?: (o: { number: string; customer_name: string; city: string; address: string; total: number; shipping: number; items: { name: string; qty: number; color?: string; size?: string }[] }) => void
+}
+
+export function agentTools(admin: SupabaseClient, source: 'chat' | 'widget' | 'whatsapp' | 'demo', demo?: DemoCtx) {
   return {
     suivre_commande: tool({
       description: "Donne l'état d'une commande. Demande au client son numéro de téléphone (et son numéro de commande s'il l'a).",
@@ -63,13 +69,15 @@ export function agentTools(admin: SupabaseClient, source: 'chat' | 'widget' | 'w
         numero_commande: z.string().optional().describe('Ex. NV-CMD-10003'),
       }),
       execute: async ({ telephone, numero_commande }) => {
-        const phone = normalizePhone(telephone)
+        const phone = demo ? demo.phone : normalizePhone(telephone)
         if (!phone) return { erreur: 'Numéro de téléphone invalide. Format attendu : 06XXXXXXXX ou 07XXXXXXXX.' }
         let q = admin.from('orders').select(COLS).eq('phone', phone).order('created_at', { ascending: false }).limit(3)
+        if (demo) q = q.eq('source', 'demo')
         if (numero_commande) q = q.eq('number', orderNumber(numero_commande))
         let { data, error } = await q
         if (error) { // colonne « carrier » absente (step6 pas exécuté)
           let q2 = admin.from('orders').select(COLS_OLD).eq('phone', phone).order('created_at', { ascending: false }).limit(3)
+          if (demo) q2 = q2.eq('source', 'demo')
           if (numero_commande) q2 = q2.eq('number', orderNumber(numero_commande))
           ;({ data, error } = await q2 as unknown as { data: typeof data; error: typeof error })
         }
@@ -78,7 +86,7 @@ export function agentTools(admin: SupabaseClient, source: 'chat' | 'widget' | 'w
         const commandes = await Promise.all((data as unknown as OrderRow[]).map(async o => {
           const base = summary(o)
           // Suivi en direct chez le transporteur quand le colis est expédié
-          if (o.tracking_number && o.status === 'expediee') {
+          if (!demo && o.tracking_number && o.status === 'expediee') {
             const c = await getCarrier(admin, o.carrier || 'ozon')
             if (c.ok) {
               const t = await c.adapter.track(c.creds, o.tracking_number)
@@ -108,7 +116,7 @@ export function agentTools(admin: SupabaseClient, source: 'chat' | 'widget' | 'w
         confirme_par_client: z.literal(true).describe('true seulement si le client a validé le récapitulatif'),
       }),
       execute: async ({ nom, telephone, ville, adresse, articles }) => {
-        const phone = normalizePhone(telephone)
+        const phone = demo ? demo.phone : normalizePhone(telephone)
         if (!phone) return { erreur: 'Numéro de téléphone invalide. Format attendu : 06XXXXXXXX ou 07XXXXXXXX.' }
         const refs = [...new Set(articles.map(a => a.ref.trim().toUpperCase()))]
         const { data: products } = await admin.from('products').select('ref, name, price, colors, sizes, in_stock').in('ref', refs)
@@ -128,7 +136,17 @@ export function agentTools(admin: SupabaseClient, source: 'chat' | 'widget' | 'w
           items, subtotal, shipping, total: subtotal + shipping, source,
         }).select('number, total, shipping').single()
         if (error || !data) return { erreur: "La commande n'a pas pu être enregistrée." }
-        const wa = await sendOrderConfirmation(phone, { number: data.number, customer_name: nom.trim(), city: ville.trim(), address: adresse.trim(), total: Number(data.total), shipping: Number(data.shipping), items })
+        const confirmation = { number: data.number, customer_name: nom.trim(), city: ville.trim(), address: adresse.trim(), total: Number(data.total), shipping: Number(data.shipping), items }
+        if (demo) {
+          // Démo : jamais d'envoi réel ; la page affiche elle-même le message avec ses boutons
+          await admin.from('orders').update({ whatsapp_sent_at: new Date().toISOString() }).eq('number', data.number)
+          demo.onOrder?.(confirmation)
+          return {
+            ok: true, numero: data.number, sous_total_dh: subtotal, livraison_dh: Number(data.shipping), total_dh: Number(data.total),
+            prochaine_etape: 'Un message de confirmation avec les boutons « Confirmer » et « Annuler » vient d’apparaître dans la conversation : le client doit appuyer sur « Confirmer ». Paiement en espèces à la livraison.',
+          }
+        }
+        const wa = await sendOrderConfirmation(phone, confirmation)
         if (wa.ok) await admin.from('orders').update({ whatsapp_sent_at: new Date().toISOString() }).eq('number', data.number)
         return {
           ok: true, numero: data.number, sous_total_dh: subtotal, livraison_dh: Number(data.shipping), total_dh: Number(data.total),
@@ -142,22 +160,24 @@ export function agentTools(admin: SupabaseClient, source: 'chat' | 'widget' | 'w
     confirmer_commande: tool({
       description: 'Le client confirme sa commande en attente (confirmation du paiement à la livraison).',
       inputSchema: z.object({ telephone: z.string(), numero_commande: z.string() }),
-      execute: ({ telephone, numero_commande }) => setStatus(admin, telephone, numero_commande, 'confirmee', ['en_attente']),
+      execute: ({ telephone, numero_commande }) => setStatus(admin, demo ? demo.phone : telephone, numero_commande, 'confirmee', ['en_attente'], !!demo),
     }),
 
     annuler_commande: tool({
       description: "Annule une commande qui n'est pas encore expédiée, à la demande explicite du client.",
       inputSchema: z.object({ telephone: z.string(), numero_commande: z.string() }),
-      execute: ({ telephone, numero_commande }) => setStatus(admin, telephone, numero_commande, 'annulee', ['en_attente', 'confirmee']),
+      execute: ({ telephone, numero_commande }) => setStatus(admin, demo ? demo.phone : telephone, numero_commande, 'annulee', ['en_attente', 'confirmee'], !!demo),
     }),
   }
 }
 
-async function setStatus(admin: SupabaseClient, telephone: string, numero: string, status: string, allowed: string[]) {
+async function setStatus(admin: SupabaseClient, telephone: string, numero: string, status: string, allowed: string[], demoOnly = false) {
   const phone = normalizePhone(telephone)
   if (!phone) return { erreur: 'Numéro de téléphone invalide.' }
   const number = orderNumber(numero)
-  const { data: order } = await admin.from('orders').select('status').eq('number', number).eq('phone', phone).maybeSingle()
+  let q = admin.from('orders').select('status').eq('number', number).eq('phone', phone)
+  if (demoOnly) q = q.eq('source', 'demo')
+  const { data: order } = await q.maybeSingle()
   if (!order) return { erreur: 'Commande introuvable pour ce numéro de téléphone.' }
   if (!allowed.includes(order.status)) return { erreur: `Impossible : la commande est « ${ORDER_STATUS[order.status]} ».` }
   const { error } = await admin.from('orders').update({ status, updated_at: new Date().toISOString() }).eq('number', number)
