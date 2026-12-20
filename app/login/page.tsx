@@ -7,7 +7,8 @@ import { Loader2 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import AuthShell, { authError } from '@/components/AuthShell'
 import GoogleButton, { OrDivider } from '@/components/GoogleButton'
-import { t } from '@/lib/i18n'
+import { getLang, t } from '@/lib/i18n'
+import { contactLink } from '@/lib/contact'
 
 export default function LoginPage() {
   const [email, setEmail] = useState('')
@@ -42,7 +43,7 @@ export default function LoginPage() {
     <AuthShell
       title={t("Connexion")}
       subtitle={t("Espace de gestion de l’assistant de la boutique.")}
-      footer={<>{t("Pas encore de compte ?")} <Link href="/register" style={{ color: 'var(--nv-sand)', fontWeight: 500 }}>{t("Créer un compte")}</Link></>}
+      footer={<>{t("Envie de cet assistant pour votre boutique ?")} <a href={contactLink(getLang() === 'en' ? 'en' : 'fr')} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--nv-sand)', fontWeight: 500 }}>{t("Me contacter sur WhatsApp")}</a></>}
     >
       <GoogleButton onError={setError} />
       <OrDivider />

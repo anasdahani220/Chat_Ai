@@ -634,4 +634,6 @@ export const EN: Record<string, string> = {
   "Une page sans compte où vos visiteurs testent l’assistant dans un faux WhatsApp : aucun vrai message envoyé, 6 messages par visiteur.": "A page with no account where visitors try the assistant in a simulated WhatsApp: no real message sent, 6 messages per visitor.",
   "Partagez ce lien (LinkedIn, e-mail…). Connecté en administrateur, vous testez sans limite.": "Share this link (LinkedIn, email…). Logged in as admin, you can test without a limit.",
   "Ouvrir": "Open",
+  "Envie de cet assistant pour votre boutique ?": "Want this assistant for your shop?",
+  "Me contacter sur WhatsApp": "Contact me on WhatsApp",
 }

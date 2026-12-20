@@ -2,9 +2,10 @@
 
 import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
-import { ArrowUp, Check, CheckCheck, ShieldCheck } from 'lucide-react'
+import { ArrowUp, Check, CheckCheck, MessageCircle, ShieldCheck } from 'lucide-react'
 import { PorterlyFull } from '@/components/PorterlyLogo'
 import { getLang, t } from '@/lib/i18n'
+import { contactLink } from '@/lib/contact'
 
 /** Démo publique : simulateur WhatsApp (aucun vrai message, numéro fictif, 6 messages par visiteur) */
 
@@ -125,10 +126,10 @@ export default function DemoPage() {
             {t('Simulation : aucun vrai message WhatsApp n’est envoyé et aucun numéro n’est demandé. Démo limitée à 6 messages par visiteur.')}
           </p>
           <div style={{ marginTop: '28px', paddingTop: '22px', borderTop: '1px solid var(--nv-line, rgba(255,255,255,.1))' }}>
-            <div style={{ fontSize: '15px', fontWeight: 600 }}>{t('Envie de votre propre assistant ?')}</div>
-            <div style={{ display: 'flex', gap: '10px', marginTop: '12px', flexWrap: 'wrap' }}>
-              <Link href="/register" style={{ padding: '10px 16px', borderRadius: '10px', background: 'var(--nv-sand, #D8CBB3)', color: 'var(--nv-ink, #1E1E1C)', fontSize: '14px', fontWeight: 600, textDecoration: 'none' }}>{t('Créer un compte')}</Link>
-              <Link href="/login" style={{ padding: '10px 16px', borderRadius: '10px', border: '1px solid var(--nv-line, rgba(255,255,255,.18))', color: 'var(--nv-text, #fff)', fontSize: '14px', fontWeight: 600, textDecoration: 'none' }}>{t('Se connecter')}</Link>
+            <div style={{ fontSize: '15px', fontWeight: 600 }}>{t('Envie de cet assistant pour votre boutique ?')}</div>
+            <div style={{ display: 'flex', gap: '14px', marginTop: '12px', flexWrap: 'wrap', alignItems: 'center' }}>
+              <a href={contactLink(getLang() === 'en' ? 'en' : 'fr')} target="_blank" rel="noopener noreferrer" style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '10px 16px', borderRadius: '10px', background: 'var(--nv-sand, #D8CBB3)', color: 'var(--nv-ink, #1E1E1C)', fontSize: '14px', fontWeight: 600, textDecoration: 'none' }}><MessageCircle size={16} /> {t('Me contacter sur WhatsApp')}</a>
+              <Link href="/login" style={{ fontSize: '13.5px', color: 'var(--nv-text-2, rgba(255,255,255,.66))', textDecoration: 'underline', textUnderlineOffset: '3px' }}>{t('Se connecter')}</Link>
             </div>
           </div>
         </section>
