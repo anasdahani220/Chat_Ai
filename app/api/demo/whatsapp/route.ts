@@ -8,7 +8,7 @@ import { demoConsume } from '@/lib/demo'
 import { ORDER_STATUS } from '@/lib/orders'
 import { buildSystemPrompt } from '@/lib/prompt'
 import { retrieveContext } from '@/lib/rag'
-import { createAdminClient } from '@/lib/supabase/admin'
+import { createAdminClient, requireAdmin } from '@/lib/supabase/admin'
 import { orderConfirmationText } from '@/lib/whatsapp'
 import { rateLimited } from '@/lib/widget'
 
@@ -66,8 +66,10 @@ export async function POST(req: NextRequest) {
       if (pending) return NextResponse.json({ reply: await setStatus(admin, phone, pending.number, YES.test(text) ? 'confirmee' : 'annulee') })
     }
 
-    // Quota de la démo : toujours appliqué sur cette page publique (même sans DEMO_MODE)
-    const d = await demoConsume(admin, visitorId, ip)
+    // Quota de la démo : toujours appliqué sur cette page publique (même sans DEMO_MODE).
+    // Seul un administrateur connecté (rôle « admin » vérifié côté serveur) peut tester sans limite.
+    const unlimited = !!(await requireAdmin())
+    const d = unlimited ? { ok: true as const, remaining: null } : await demoConsume(admin, visitorId, ip)
     if (!d.ok) return new Response(d.message, { status: 429 })
 
     const turns: Turn[] = (Array.isArray(history) ? history : [])
@@ -88,7 +90,7 @@ export async function POST(req: NextRequest) {
       stopWhen: stepCountIs(5),
     })
     const reply = result.text.replace(/\*\*(.+?)\*\*/g, '*$1*').replace(/^#+\s*/gm, '').trim() || 'Désolé, je n’ai pas compris. Pouvez-vous reformuler ?'
-    return NextResponse.json({ reply, remaining: d.remaining, confirmation })
+    return NextResponse.json({ reply, remaining: d.remaining, unlimited, confirmation })
   } catch (e) {
     console.error('Demo WhatsApp error:', e)
     return new Response('Erreur du serveur', { status: 500 })

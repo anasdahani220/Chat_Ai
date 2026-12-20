@@ -37,6 +37,7 @@ export default function DemoPage() {
   const [busy, setBusy] = useState(false)
   const [left, setLeft] = useState<number | null>(null)
   const [blocked, setBlocked] = useState(false)
+  const [unlimited, setUnlimited] = useState(false)
   const endRef = useRef<HTMLDivElement>(null)
   const idRef = useRef(1)
   const vid = useRef('')
@@ -53,7 +54,7 @@ export default function DemoPage() {
       throw new Error(txt.length < 140 ? txt : t('Trop de requêtes, réessayez dans quelques minutes.'))
     }
     if (!res.ok) throw new Error(t('Désolé, une erreur est survenue. Réessayez.'))
-    return res.json() as Promise<{ reply: string; remaining?: number; confirmation?: { number: string; text: string } | null }>
+    return res.json() as Promise<{ reply: string; remaining?: number | null; unlimited?: boolean; confirmation?: { number: string; text: string } | null }>
   }
 
   const send = async (text?: string) => {
@@ -65,7 +66,8 @@ export default function DemoPage() {
     setBusy(true)
     try {
       const r = await call({ message, history })
-      if (typeof r.remaining === 'number') { setLeft(r.remaining); if (r.remaining === 0) setBlocked(true) }
+      if (r.unlimited) setUnlimited(true)
+      else if (typeof r.remaining === 'number') { setLeft(r.remaining); if (r.remaining === 0) setBlocked(true) }
       add({ role: 'assistant', text: r.reply })
       if (r.confirmation) add({ role: 'assistant', text: r.confirmation.text, confirm: { number: r.confirmation.number, state: 'pending' } })
     } catch (e) {
@@ -112,7 +114,7 @@ export default function DemoPage() {
             <img src="/logo.png" alt="" style={{ width: '38px', height: '38px', borderRadius: '50%', objectFit: 'cover' }} />
             <div style={{ flex: 1, minWidth: 0 }}>
               <div style={{ fontWeight: 600, fontSize: '15.5px' }}>Nova Store</div>
-              <div style={{ fontSize: '12px', color: SUB }}>{busy ? t('écrit…') : left !== null ? t('{n} messages restants', { n: left }) : t('en ligne')}</div>
+              <div style={{ fontSize: '12px', color: SUB }}>{busy ? t('écrit…') : unlimited ? t('mode administrateur : sans limite') : left !== null ? t('{n} messages restants', { n: left }) : t('en ligne')}</div>
             </div>
           </header>
 
