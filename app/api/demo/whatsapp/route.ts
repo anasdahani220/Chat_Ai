@@ -27,12 +27,19 @@ function fakePhone(visitorId: string): string {
   return normalizePhone('06' + String(n).padStart(8, '0'))!
 }
 
-async function setStatus(admin: SupabaseClient, phone: string, number: string, status: 'confirmee' | 'annulee') {
+type Lang = 'fr' | 'en'
+const STATUS_EN: Record<string, string> = { en_attente: 'pending', confirmee: 'confirmed', annulee: 'cancelled', expediee: 'shipped', livree: 'delivered', retournee: 'returned' }
+
+async function setStatus(admin: SupabaseClient, phone: string, number: string, status: 'confirmee' | 'annulee', lang: Lang = 'fr') {
+  const en = lang === 'en'
   const { data: order } = await admin.from('orders').select('status').eq('number', number).eq('phone', phone).eq('source', 'demo').maybeSingle()
-  if (!order) return `Je ne trouve pas la commande ${number}.`
+  if (!order) return en ? `I can't find order ${number}.` : `Je ne trouve pas la commande ${number}.`
   const allowed = status === 'confirmee' ? ['en_attente'] : ['en_attente', 'confirmee']
-  if (!allowed.includes(order.status)) return `La commande ${number} est déjà : ${ORDER_STATUS[order.status]}.`
+  if (!allowed.includes(order.status)) return en ? `Order ${number} is already: ${STATUS_EN[order.status] ?? order.status}.` : `La commande ${number} est déjà : ${ORDER_STATUS[order.status]}.`
   await admin.from('orders').update({ status, updated_at: new Date().toISOString() }).eq('number', number).eq('source', 'demo')
+  if (en) return status === 'confirmee'
+    ? `Thank you! Your order ${number} is confirmed. It will be prepared and shipped soon. Payment in cash on delivery.`
+    : `Your order ${number} has been cancelled.`
   return status === 'confirmee'
     ? `Merci ! Votre commande ${number} est confirmée. Elle sera préparée et expédiée rapidement. Paiement en espèces à la livraison.`
     : `Votre commande ${number} a bien été annulée.`
@@ -40,7 +47,8 @@ async function setStatus(admin: SupabaseClient, phone: string, number: string, s
 
 export async function POST(req: NextRequest) {
   try {
-    const { message, action, number, visitorId, history } = await req.json()
+    const { message, action, number, visitorId, history, lang: askedLang } = await req.json()
+    const lang: Lang = askedLang === 'en' ? 'en' : 'fr'
     if (typeof visitorId !== 'string' || !UUID.test(visitorId)) return new Response('Visiteur invalide', { status: 400 })
     const ip = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'local'
     if (rateLimited(`demo:${visitorId}`, 40) || rateLimited(`demoip:${ip}`, 120)) return new Response('Trop de requêtes, réessayez dans quelques minutes.', { status: 429 })
@@ -53,7 +61,7 @@ export async function POST(req: NextRequest) {
     // Boutons « Confirmer / Annuler » du message de confirmation : pas d'IA, pas de quota
     if (action === 'confirm' || action === 'cancel') {
       if (typeof number !== 'string' || !/^NV-CMD-\d+$/.test(number)) return new Response('Commande invalide', { status: 400 })
-      return NextResponse.json({ reply: await setStatus(admin, phone, number, action === 'confirm' ? 'confirmee' : 'annulee') })
+      return NextResponse.json({ reply: await setStatus(admin, phone, number, action === 'confirm' ? 'confirmee' : 'annulee', lang) })
     }
 
     if (typeof message !== 'string' || !message.trim() || message.length > 500) return new Response('Message invalide (500 caractères max.)', { status: 400 })
@@ -63,13 +71,13 @@ export async function POST(req: NextRequest) {
     if (text.length < 40 && (YES.test(text) || NO.test(text))) {
       const { data: pending } = await admin.from('orders').select('number').eq('phone', phone).eq('source', 'demo').eq('status', 'en_attente')
         .order('created_at', { ascending: false }).limit(1).maybeSingle()
-      if (pending) return NextResponse.json({ reply: await setStatus(admin, phone, pending.number, YES.test(text) ? 'confirmee' : 'annulee') })
+      if (pending) return NextResponse.json({ reply: await setStatus(admin, phone, pending.number, YES.test(text) ? 'confirmee' : 'annulee', lang) })
     }
 
     // Quota de la démo : toujours appliqué sur cette page publique (même sans DEMO_MODE).
     // Seul un administrateur connecté (rôle « admin » vérifié côté serveur) peut tester sans limite.
     const unlimited = !!(await requireAdmin())
-    const d = unlimited ? { ok: true as const, remaining: null } : await demoConsume(admin, visitorId, ip)
+    const d = unlimited ? { ok: true as const, remaining: null } : await demoConsume(admin, visitorId, ip, lang)
     if (!d.ok) return new Response(d.message, { status: 429 })
 
     const turns: Turn[] = (Array.isArray(history) ? history : [])
@@ -78,7 +86,7 @@ export async function POST(req: NextRequest) {
     turns.push({ role: 'user', content: text })
 
     let confirmation: { number: string; text: string } | null = null
-    const demo: DemoCtx = { phone, onOrder: o => { confirmation = { number: o.number, text: orderConfirmationText(o) } } }
+    const demo: DemoCtx = { phone, onOrder: o => { confirmation = { number: o.number, text: orderConfirmationText(o, undefined, lang) } } }
     const { context, settings } = await retrieveContext(admin, text, turns.slice(0, -1))
     const result = await generateText({
       model: chatModel(),

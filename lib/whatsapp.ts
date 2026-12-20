@@ -30,8 +30,19 @@ type OrderForWa = {
 }
 
 /** Texte du message de confirmation COD (réutilisé par la démo publique) */
-export function orderConfirmationText(o: OrderForWa, shop = 'Nova Store'): string {
+export function orderConfirmationText(o: OrderForWa, shop = 'Nova Store', lang: 'fr' | 'en' = 'fr'): string {
   const lines = o.items.map(i => `• ${i.qty} × ${i.name}${[i.color, i.size].filter(Boolean).length ? ` (${[i.color, i.size].filter(Boolean).join(', ')})` : ''}`)
+  if (lang === 'en') {
+    return [
+      `Hello ${o.customer_name},`,
+      `Thank you for your order *${o.number}* at ${shop}:`,
+      ...lines,
+      `Total to pay on delivery: *${Number(o.total)} DH*${Number(o.shipping) ? ` (delivery ${Number(o.shipping)} DH included)` : ' (free delivery)'}`,
+      `Address: ${o.address}, ${o.city}`,
+      '',
+      'Do you confirm the order?',
+    ].join('\n')
+  }
   return [
     `Bonjour ${o.customer_name},`,
     `Merci pour votre commande *${o.number}* chez ${shop} :`,
