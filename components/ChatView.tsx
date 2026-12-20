@@ -5,7 +5,7 @@ import { PorterlyTile } from '@/components/PorterlyLogo'
 import Composer from '@/components/Composer'
 import { PackageSearch, ShoppingBag, Truck, RotateCcw } from 'lucide-react'
 import { useChatContext } from '@/lib/ChatContext'
-import { useRouter } from 'next/navigation'
+import { usePathname } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { Message, Source } from '@/lib/types'
 import MessageFooter from '@/components/MessageFooter'
@@ -51,8 +51,17 @@ export default function ChatView({ sessionId }: ChatViewProps) {
     const [loadingMessages, setLoadingMessages] = useState(false)
     const [welcome, setWelcome] = useState(t('Comment puis-je vous aider ?'))
     const messagesEndRef = useRef<HTMLDivElement>(null)
-    const router = useRouter()
+    const pathname = usePathname()
+    const createdSession = useRef<string | undefined>(undefined)
     const supabase = createClient()
+
+    // Retour sur /tester (nouveau test) alors qu'un test créé sur place est affiché : repartir de zéro
+    useEffect(() => {
+        if (!sessionId && pathname === '/tester' && createdSession.current) {
+            createdSession.current = undefined
+            setMessages([])
+        }
+    }, [pathname, sessionId])
 
     // Load messages from Supabase when sessionId changes
     useEffect(() => {
@@ -89,7 +98,7 @@ export default function ChatView({ sessionId }: ChatViewProps) {
     }, [messages, isLoading])
 
     const handleMessages = async (message: string) => {
-        let currentSessionId = sessionId
+        let currentSessionId = sessionId ?? createdSession.current
 
         // If on home page (no session yet), create one first
         if (!currentSessionId) {
@@ -111,7 +120,9 @@ export default function ChatView({ sessionId }: ChatViewProps) {
 
             currentSessionId = newSession.id
             setSessions(prev => [newSession, ...prev])
-            router.push(`/tester/${currentSessionId}`)
+            // Pas de router.push : changer de page démonterait ChatView et perdrait la réponse en cours de flux
+            createdSession.current = currentSessionId
+            window.history.replaceState(null, '', `/tester/${currentSessionId}`)
         }
 
         // Save user message to DB
