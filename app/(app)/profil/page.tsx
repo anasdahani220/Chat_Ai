@@ -95,12 +95,13 @@ export default function ProfilePage() {
           <Card>
             <div style={{ display: 'flex', alignItems: 'center', gap: '16px', marginBottom: '22px' }}>
               <div style={{ position: 'relative', flexShrink: 0 }}>
-                <span aria-hidden className="nv-avatar" style={{ width: '72px', height: '72px', fontSize: '28px', overflow: 'hidden' }}>
+                <button type="button" onClick={() => fileRef.current?.click()} disabled={photoBusy}
+                  aria-label={t('Changer la photo de profil')} title={t('Changer la photo de profil')}
+                  className="nv-avatar nv-avatar-btn" style={{ width: '72px', height: '72px', fontSize: '28px', overflow: 'hidden', position: 'relative', border: 0, padding: 0, cursor: photoBusy ? 'default' : 'pointer' }}>
                   {p.avatar_url ? <img src={p.avatar_url} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : (p.full_name || p.email).charAt(0).toUpperCase()}
-                </span>
-                <button type="button" className="nv-avatar-plus" onClick={() => fileRef.current?.click()} disabled={photoBusy}
-                  aria-label={t('Changer la photo de profil')} title={t('Changer la photo de profil')}>
-                  {photoBusy ? <Loader2 size={14} className="animate-spin" /> : <Plus size={15} strokeWidth={2.6} />}
+                  <span aria-hidden style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: '26px', display: 'grid', placeItems: 'center', background: 'rgba(30,30,28,0.62)', color: '#F7F3EC' }}>
+                    {photoBusy ? <Loader2 size={14} className="animate-spin" /> : <Plus size={16} strokeWidth={2.6} />}
+                  </span>
                 </button>
                 <input ref={fileRef} type="file" accept="image/png,image/jpeg,image/webp" hidden
                   onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) savePhoto(f) }} />
