@@ -97,10 +97,10 @@ export default function ProfilePage() {
               <div style={{ position: 'relative', flexShrink: 0 }}>
                 <button type="button" onClick={() => fileRef.current?.click()} disabled={photoBusy}
                   aria-label={t('Changer la photo de profil')} title={t('Changer la photo de profil')}
-                  className="nv-avatar nv-avatar-btn" style={{ width: '72px', height: '72px', fontSize: '28px', overflow: 'hidden', position: 'relative', border: 0, padding: 0, cursor: photoBusy ? 'default' : 'pointer' }}>
+                  className="nv-avatar nv-avatar-btn" style={{ width: '72px', height: '72px', fontSize: '28px', position: 'relative', border: 0, padding: 0, cursor: photoBusy ? 'default' : 'pointer' }}>
                   {p.avatar_url ? <img src={p.avatar_url} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : (p.full_name || p.email).charAt(0).toUpperCase()}
-                  <span aria-hidden style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: '26px', display: 'grid', placeItems: 'center', background: 'rgba(30,30,28,0.62)', color: '#F7F3EC' }}>
-                    {photoBusy ? <Loader2 size={14} className="animate-spin" /> : <Plus size={16} strokeWidth={2.6} />}
+                  <span aria-hidden className="nv-avatar-badge">
+                    {photoBusy ? <Loader2 size={13} className="animate-spin" /> : <Plus size={15} strokeWidth={2.8} />}
                   </span>
                 </button>
                 <input ref={fileRef} type="file" accept="image/png,image/jpeg,image/webp" hidden
