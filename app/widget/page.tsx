@@ -30,6 +30,7 @@ export default function WidgetPage() {
   const [busy, setBusy] = useState(false)
   const [cfg, setCfg] = useState({ shop_name: 'Nova Store', welcome_message: 'Comment puis-je vous aider ?', enabled: true })
   const [pageUrl, setPageUrl] = useState('')
+  const [demoLeft, setDemoLeft] = useState<number | null>(null)
   const endRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -62,6 +63,8 @@ export default function WidgetPage() {
         body: JSON.stringify({ message, visitorId: visitorId(), history, pageUrl }),
       })
       if (!res.ok || !res.body) throw new Error(await res.text())
+      const left = res.headers.get('x-demo-remaining')
+      if (left !== null) setDemoLeft(Number(left))
       let sources: Source[] = []
       try { sources = JSON.parse(decodeURIComponent(res.headers.get('x-sources') || '%5B%5D')) } catch { sources = [] }
       const reader = res.body.getReader()
@@ -95,6 +98,7 @@ export default function WidgetPage() {
           <div style={{ fontWeight: 600 }}>{cfg.shop_name}</div>
           <div style={{ fontSize: '12px', color: SAND, display: 'flex', alignItems: 'center', gap: '6px' }}>
             <span style={{ width: '7px', height: '7px', borderRadius: '50%', background: '#4ade80' }} /> Assistant en ligne
+            {demoLeft !== null && <span style={{ color: 'rgba(255,255,255,0.6)' }}>· Démo : {demoLeft} message{demoLeft > 1 ? 's' : ''} restant{demoLeft > 1 ? 's' : ''}</span>}
           </div>
         </div>
         <button aria-label="Fermer" onClick={() => window.parent.postMessage({ type: 'nova-widget-close' }, '*')}

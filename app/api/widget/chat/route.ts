@@ -2,6 +2,7 @@ import { NextRequest } from 'next/server'
 import { stepCountIs, streamText } from 'ai'
 import { AGENT_INSTRUCTIONS, agentTools } from '@/lib/agent'
 import { chatModel, chatOptions } from '@/lib/ai'
+import { demoConsume, demoMode } from '@/lib/demo'
 import { buildSystemPrompt } from '@/lib/prompt'
 import { retrieveContext } from '@/lib/rag'
 import { createAdminClient } from '@/lib/supabase/admin'
@@ -28,6 +29,13 @@ export async function POST(req: NextRequest) {
     const cfg = await loadWidgetConfig(admin)
     if (!cfg.widget_enabled) return new Response('Le widget est désactivé.', { status: 403 })
     if (!isAllowedPage(pageUrl, cfg.widget_allowed_domains)) return new Response('Site non autorisé.', { status: 403 })
+
+    let remaining: number | null = null
+    if (demoMode()) {
+      const d = await demoConsume(admin, visitorId, ip)
+      if (!d.ok) return new Response(d.message, { status: 429 })
+      remaining = d.remaining
+    }
 
     const { context, sources, settings } = await retrieveContext(admin, message)
 
@@ -56,7 +64,10 @@ export async function POST(req: NextRequest) {
     })
 
     return result.toTextStreamResponse({
-      headers: { 'x-sources': encodeURIComponent(JSON.stringify(sources)) },
+      headers: {
+        'x-sources': encodeURIComponent(JSON.stringify(sources)),
+        ...(remaining !== null ? { 'x-demo-remaining': String(remaining) } : {}),
+      },
     })
   } catch (error) {
     console.error('Widget API error:', error)
