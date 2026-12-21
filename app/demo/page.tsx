@@ -2,9 +2,10 @@
 
 import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
-import { ArrowUp, Check, CheckCheck, MessageCircle, ShieldCheck } from 'lucide-react'
+import { ArrowUp, Check, CheckCheck, Languages, MessageCircle, Moon, ShieldCheck, Sun } from 'lucide-react'
 import { PorterlyFull } from '@/components/PorterlyLogo'
-import { getLang, t } from '@/lib/i18n'
+import { getLang, t, useI18n } from '@/lib/i18n'
+import { useTheme } from '@/lib/theme'
 import { contactLink } from '@/lib/contact'
 
 /** Démo publique : simulateur WhatsApp (aucun vrai message, numéro fictif, 6 messages par visiteur) */
@@ -14,6 +15,29 @@ type Msg = { id: number; role: 'user' | 'assistant'; text: string; time: string;
 
 // Couleurs du simulateur : sombres (thème sombre) ou claires façon WhatsApp (thème clair), voir le bloc <style> en bas
 const BG = 'var(--wa-bg)', BAR = 'var(--wa-bar)', IN = 'var(--wa-in)', OUT = 'var(--wa-out)', TEXT = 'var(--wa-text)', SUB = 'var(--wa-sub)', LINK = 'var(--wa-link)', GREEN = '#00A884'
+
+/** Langue + thème, en haut à droite (styles en ligne : indépendants du CSS de l'administration) */
+function DemoControls() {
+  const { lang, setLang } = useI18n()
+  const { theme, setPref } = useTheme()
+  const box = { display: 'inline-flex', alignItems: 'center', height: '36px', borderRadius: '10px', background: 'var(--nv-raise, rgba(255,255,255,.06))', border: '1px solid var(--nv-line, rgba(255,255,255,.12))', color: 'var(--nv-text, #fff)' } as const
+  return (
+    <div style={{ position: 'absolute', top: '16px', right: '16px', display: 'flex', gap: '8px', zIndex: 5 }}>
+      <button type="button" onClick={() => setPref(theme === 'light' ? 'dark' : 'light')} aria-label={t('Thème')} title={t('Thème')}
+        style={{ ...box, width: '36px', justifyContent: 'center', cursor: 'pointer', padding: 0 }}>
+        {theme === 'light' ? <Sun size={17} /> : <Moon size={17} />}
+      </button>
+      <div role="group" aria-label={t('Langue de l’interface')} style={{ ...box, padding: '3px', gap: '2px' }}>
+        <Languages size={15} aria-hidden style={{ margin: '0 4px 0 6px', color: 'var(--nv-text-3, #999)' }} />
+        {(['fr', 'en'] as const).map(l => (
+          <button key={l} type="button" lang={l} aria-pressed={lang === l} aria-label={l === 'fr' ? 'Français' : 'English'} onClick={() => setLang(l)}
+            style={{ height: '28px', padding: '0 9px', borderRadius: '7px', border: 0, cursor: 'pointer', fontSize: '12.5px', fontWeight: 600, fontFamily: 'inherit',
+              background: lang === l ? 'var(--nv-sand, #D8CBB3)' : 'transparent', color: lang === l ? 'var(--nv-ink, #1E1E1C)' : 'var(--nv-text-2, #bbb)' }}>{l.toUpperCase()}</button>
+        ))}
+      </div>
+    </div>
+  )
+}
 
 /** Langue des réponses fixes (confirmation, boutons) : celle du dernier message du client, sinon celle de la page */
 const EN_WORDS = /\b(the|i|want|my|please|order|yes|no|black|quantity|colou?r|how|what|which|you|is|are|to|a|an|have|this|one|name|city|address|hello|hi|thanks|bags?)\b/gi
@@ -106,7 +130,8 @@ export default function DemoPage() {
   const suggestions = [t('Quels sacs avez-vous en noir ?'), t('Combien coûte la livraison à Agadir ?'), t('Je veux commander un sac')]
 
   return (
-    <main style={{ minHeight: '100vh', background: 'var(--nv-ink, #1E1E1C)', color: 'var(--nv-text, #fff)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '28px 20px', boxSizing: 'border-box' }}>
+    <main style={{ minHeight: '100vh', background: 'var(--nv-ink, #1E1E1C)', color: 'var(--nv-text, #fff)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '28px 20px', boxSizing: 'border-box', position: 'relative' }}>
+      <DemoControls />
       <div style={{ display: 'flex', gap: '56px', alignItems: 'center', flexWrap: 'wrap', justifyContent: 'center', maxWidth: '980px', width: '100%' }}>
         <section style={{ flex: '1 1 320px', maxWidth: '440px' }}>
           <PorterlyFull height={30} />
