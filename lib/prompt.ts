@@ -53,9 +53,9 @@ export const DEFAULT_SETTINGS: ShopSettings = {
 export const DEFAULT_REFUSAL = "Je n'ai pas cette information. Contactez notre service client {whatsapp} {horaires}."
 
 /** Message affiché quand l'information est absente (personnalisable par la boutique) */
-export function refusalMessage(s: ShopSettings): string {
+export function refusalMessage(s: ShopSettings, withNumber = 'sur WhatsApp au', bare = 'sur WhatsApp'): string {
   const template = s.refusal_message?.trim() || DEFAULT_REFUSAL
-  const whatsapp = s.whatsapp ? `sur WhatsApp au ${s.whatsapp}` : 'sur WhatsApp'
+  const whatsapp = s.whatsapp ? `${withNumber} ${s.whatsapp}` : bare
   return template.replaceAll('{whatsapp}', whatsapp).replaceAll('{horaires}', s.opening_hours || '').replace(/\s+([.,])/g, '$1').replace(/\s*([!?;:])(?=\s|$)/g, '\u00a0$1').replace(/\s{2,}/g, ' ').trim()
 }
 
