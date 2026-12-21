@@ -109,7 +109,7 @@ export default function ChannelsPage() {
             </div>
             {origin.includes('localhost') && (
               <p style={{ margin: '10px 0 0', fontSize: '12.5px', color: MUTED }}>
-                En local, Meta ne peut pas joindre localhost : utilisez l’adresse de votre tunnel Cloudflare à la place, ou l’adresse Vercel une fois déployé.
+                {t('En local, Meta ne peut pas joindre localhost : utilisez l’adresse de votre tunnel Cloudflare à la place, ou l’adresse Vercel une fois déployé.')}
               </p>
             )}
           </Card>
