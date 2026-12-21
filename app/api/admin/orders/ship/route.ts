@@ -20,7 +20,9 @@ export async function POST(req: NextRequest) {
   const { data: o } = await ctx.admin.from('orders')
     .select('number, customer_name, phone, city, address, total, items, status, tracking_number, source').eq('id', id).maybeSingle()
   if (!o) return NextResponse.json({ error: 'Commande introuvable' }, { status: 404 })
-  if (o.source === 'demo') return NextResponse.json({ error: 'Commande de démonstration : elle ne peut pas être expédiée' }, { status: 400 })
+  // Exception ponctuelle (enregistrement vidéo) : ALLOW_DEMO_SHIP=NV-CMD-10018,… dans .env.local autorise ces commandes démo précises
+  const allowedDemo = (process.env.ALLOW_DEMO_SHIP || '').split(',').map(x => x.trim()).filter(Boolean)
+  if (o.source === 'demo' && !allowedDemo.includes(o.number)) return NextResponse.json({ error: 'Commande de démonstration : elle ne peut pas être expédiée' }, { status: 400 })
   if (o.status !== 'confirmee') return NextResponse.json({ error: 'Seules les commandes confirmées peuvent être expédiées' }, { status: 400 })
   if (o.tracking_number) return NextResponse.json({ error: `Déjà expédiée (${o.tracking_number})` }, { status: 400 })
 
