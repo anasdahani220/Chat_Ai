@@ -69,7 +69,8 @@ export default function WidgetTab({ tabs }: { tabs?: ReactNode }) {
   const [icon, setIcon] = useState<WidgetIconKey>('logo')
   const [position, setPosition] = useState<WidgetPosition>('right')
   const [label, setLabel] = useState(DEFAULT_WIDGET_LABEL)
-  const labelShown = label === DEFAULT_WIDGET_LABEL ? t(label) : label
+  const flat = (v: string) => v.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '')
+  const labelShown = flat(label) === flat(DEFAULT_WIDGET_LABEL) ? t(DEFAULT_WIDGET_LABEL) : label
   const [customIcon, setCustomIcon] = useState('')
   const fileRef = useRef<HTMLInputElement>(null)
   const [shopName, setShopName] = useState(t('Nova Store'))
