@@ -636,4 +636,6 @@ export const EN: Record<string, string> = {
   "Ouvrir": "Open",
   "Envie de cet assistant pour votre boutique ?": "Want this assistant for your shop?",
   "Me contacter sur WhatsApp": "Contact me on WhatsApp",
+  "En local, Meta ne peut pas joindre localhost : utilisez l’adresse de votre tunnel Cloudflare à la place, ou l’adresse Vercel une fois déployé.": "Locally, Meta can't reach localhost: use your Cloudflare tunnel address instead, or the Vercel address once deployed.",
+  "Écrivez un message…": "Type a message…",
 }

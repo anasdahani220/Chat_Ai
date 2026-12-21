@@ -12,8 +12,8 @@ import { contactLink } from '@/lib/contact'
 type Confirm = { number: string; state: 'pending' | 'confirmed' | 'cancelled' }
 type Msg = { id: number; role: 'user' | 'assistant'; text: string; time: string; confirm?: Confirm }
 
-// Couleurs du simulateur (fixes, quel que soit le thème de la page)
-const BG = '#0B141A', BAR = '#202C33', IN = '#202C33', OUT = '#005C4B', TEXT = '#E9EDEF', SUB = '#8696A0', LINK = '#53BDEB', GREEN = '#00A884'
+// Couleurs du simulateur : sombres (thème sombre) ou claires façon WhatsApp (thème clair), voir le bloc <style> en bas
+const BG = 'var(--wa-bg)', BAR = 'var(--wa-bar)', IN = 'var(--wa-in)', OUT = 'var(--wa-out)', TEXT = 'var(--wa-text)', SUB = 'var(--wa-sub)', LINK = 'var(--wa-link)', GREEN = '#00A884'
 
 /** Langue des réponses fixes (confirmation, boutons) : celle du dernier message du client, sinon celle de la page */
 const EN_WORDS = /\b(the|i|want|my|please|order|yes|no|black|quantity|colou?r|how|what|which|you|is|are|to|a|an|have|this|one|name|city|address|hello|hi|thanks|bags?)\b/gi
@@ -134,7 +134,7 @@ export default function DemoPage() {
           </div>
         </section>
 
-        <section aria-label={t('Simulateur WhatsApp')} style={{ flex: '0 1 380px', width: '100%', maxWidth: '380px', height: 'min(700px, calc(100vh - 56px))', minHeight: '520px', display: 'flex', flexDirection: 'column', background: BG, borderRadius: '30px', overflow: 'hidden', boxShadow: '0 0 0 1px rgba(255,255,255,.1), 0 30px 70px rgba(0,0,0,.45)', color: TEXT, fontSize: '14.5px' }}>
+        <section className="nv-wa" aria-label={t('Simulateur WhatsApp')} style={{ flex: '0 1 380px', width: '100%', maxWidth: '380px', height: 'min(700px, calc(100vh - 56px))', minHeight: '520px', display: 'flex', flexDirection: 'column', background: BG, borderRadius: '30px', overflow: 'hidden', boxShadow: '0 0 0 1px var(--wa-sep), 0 30px 70px var(--wa-shadow)', color: TEXT, fontSize: '14.5px' }}>
           <header style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '14px 16px', background: BAR }}>
             <img src="/logo.png" alt="" style={{ width: '38px', height: '38px', borderRadius: '50%', objectFit: 'cover' }} />
             <div style={{ flex: 1, minWidth: 0 }}>
@@ -152,7 +152,7 @@ export default function DemoPage() {
                 </div>
                 {suggestions.map(s => (
                   <button key={s} type="button" onClick={() => send(s)} disabled={busy}
-                    style={{ background: 'transparent', color: LINK, border: `1px solid ${LINK}55`, borderRadius: '16px', padding: '7px 13px', fontSize: '13.5px', cursor: 'pointer', textAlign: 'left', fontFamily: 'inherit' }}>{s}</button>
+                    style={{ background: 'transparent', color: LINK, border: '1px solid var(--wa-link-line)', borderRadius: '16px', padding: '7px 13px', fontSize: '13.5px', cursor: 'pointer', textAlign: 'left', fontFamily: 'inherit' }}>{s}</button>
                 ))}
               </div>
             )}
@@ -169,7 +169,7 @@ export default function DemoPage() {
                       {m.confirm.state === 'pending'
                         ? (['confirm', 'cancel'] as const).map((a, i) => (
                           <button key={a} type="button" onClick={() => answer(m, a)} disabled={busy}
-                            style={{ display: 'block', width: '100%', background: 'transparent', border: 0, borderTop: i ? '1px solid rgba(255,255,255,.1)' : 0, color: LINK, fontSize: '14.5px', fontWeight: 500, padding: '10px', cursor: 'pointer', fontFamily: 'inherit' }}>
+                            style={{ display: 'block', width: '100%', background: 'transparent', border: 0, borderTop: i ? '1px solid var(--wa-sep)' : 0, color: LINK, fontSize: '14.5px', fontWeight: 500, padding: '10px', cursor: 'pointer', fontFamily: 'inherit' }}>
                             {a === 'confirm' ? L('Confirmer', 'Confirm') : L('Annuler', 'Cancel')}
                           </button>))
                         : <div style={{ padding: '9px', textAlign: 'center', color: SUB, fontSize: '13px' }}>{m.confirm.state === 'confirmed' ? L('Commande confirmée', 'Order confirmed') : L('Commande annulée', 'Order cancelled')}</div>}
@@ -188,7 +188,7 @@ export default function DemoPage() {
 
           <form onSubmit={e => { e.preventDefault(); send() }} style={{ display: 'flex', gap: '8px', padding: '10px 10px 12px', background: BG }}>
             <input className="nv-demo-input" value={input} onChange={e => setInput(e.target.value)} maxLength={500} disabled={blocked}
-              placeholder={blocked ? t('Démo terminée — merci !') : t('Message')} aria-label={t('Message')}
+              placeholder={blocked ? t('Démo terminée — merci !') : t('Écrivez un message…')} aria-label={t('Message')}
               style={{ flex: 1, minWidth: 0, background: IN, color: TEXT, border: 0, borderRadius: '22px', padding: '11px 16px', fontSize: '15px', outline: 'none', fontFamily: 'inherit' }} />
             <button type="submit" disabled={busy || blocked || !input.trim()} aria-label={t('Envoyer')}
               style={{ width: '44px', height: '44px', borderRadius: '50%', border: 0, background: GREEN, color: '#fff', display: 'grid', placeItems: 'center', cursor: 'pointer', opacity: busy || blocked || !input.trim() ? 0.5 : 1, flexShrink: 0 }}>
@@ -197,7 +197,7 @@ export default function DemoPage() {
           </form>
         </section>
       </div>
-      <style>{`.nv-demo-input::placeholder { color: #8696A0; opacity: 1 } @keyframes nv-typing { 0%, 60%, 100% { transform: translateY(0); opacity: .5 } 30% { transform: translateY(-4px); opacity: 1 } } @media (prefers-reduced-motion: reduce) { .nv-typing-dot { animation: none !important } }`}</style>
+      <style>{`.nv-wa{--wa-bg:#0B141A;--wa-bar:#202C33;--wa-in:#202C33;--wa-out:#005C4B;--wa-text:#E9EDEF;--wa-sub:#8696A0;--wa-link:#53BDEB;--wa-link-line:#53BDEB55;--wa-sep:rgba(255,255,255,.1);--wa-shadow:rgba(0,0,0,.45)} :root[data-theme="light"] .nv-wa{--wa-bg:#EFEAE2;--wa-bar:#F0F2F5;--wa-in:#FFFFFF;--wa-out:#D9FDD3;--wa-text:#111B21;--wa-sub:#667781;--wa-link:#027EB5;--wa-link-line:#027EB566;--wa-sep:rgba(0,0,0,.1);--wa-shadow:rgba(60,45,20,.22)} .nv-demo-input::placeholder { color: var(--wa-sub); opacity: 1 } @keyframes nv-typing { 0%, 60%, 100% { transform: translateY(0); opacity: .5 } 30% { transform: translateY(-4px); opacity: 1 } } @media (prefers-reduced-motion: reduce) { .nv-typing-dot { animation: none !important } }`}</style>
     </main>
   )
 }

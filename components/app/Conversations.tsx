@@ -24,7 +24,7 @@ type OrderRef = { number: string; status: string; total: number; created_at: str
 export const CHANNELS: Record<Channel, { label: string; icon: typeof Globe; color: string }> = {
   wa: { label: 'WhatsApp', icon: MessageCircle, color: 'var(--nv-success)' },
   web: { label: 'Site', icon: Globe, color: 'var(--nv-info)' },
-  app: { label: 'App', icon: Smartphone, color: '#D8CBB3' },
+  app: { label: 'App', icon: Smartphone, color: 'var(--nv-sand)' },
 }
 
 /** « il y a 5 min », « hier », « 04/12 » */
