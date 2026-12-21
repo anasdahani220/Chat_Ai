@@ -49,7 +49,8 @@ export default function ChatView({ sessionId }: ChatViewProps) {
     const [messages, setMessages] = useState<Message[]>([])
     const [isLoading, setIsLoading] = useState(false)
     const [loadingMessages, setLoadingMessages] = useState(false)
-    const [welcome, setWelcome] = useState(t('Comment puis-je vous aider ?'))
+    const [welcome, setWelcome] = useState('Comment puis-je vous aider ?')
+    const shownWelcome = welcome === 'Comment puis-je vous aider ?' ? t(welcome) : welcome
     const messagesEndRef = useRef<HTMLDivElement>(null)
     const pathname = usePathname()
     const createdSession = useRef<string | undefined>(undefined)
@@ -250,10 +251,10 @@ export default function ChatView({ sessionId }: ChatViewProps) {
                             <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', paddingTop: 'min(12vh, 96px)', gap: '6px', textAlign: 'center' }}>
                                 <PorterlyTile size={56} className="nv-pop-in" style={{ marginBottom: '14px' }} />
                                 <h2 style={{ fontSize: '24px', fontWeight: 650, letterSpacing: '-0.02em', margin: 0, color: 'var(--nv-text)', textWrap: 'balance' }}>
-                                    Bonjour{userName ? ` ${userName}` : ''}, {(welcome.charAt(0).toLowerCase() + welcome.slice(1)).replace(/ ([?!:;])/g, '\u00a0$1')}
+                                    {t('Bonjour')}{userName ? ` ${userName}` : ''}, {(shownWelcome.charAt(0).toLowerCase() + shownWelcome.slice(1)).replace(/ ([?!:;])/g, '\u00a0$1')}
                                 </h2>
                                 <p style={{ margin: '0 0 26px', fontSize: '14px', color: 'var(--nv-text-2)', maxWidth: '46ch' }}>
-                                    Livraison, produits, commandes, retours : je réponds à partir des informations de la boutique.
+                                    {t('Livraison, produits, commandes, retours : je réponds à partir des informations de la boutique.')}
                                 </p>
                                 <div className="nv-stagger" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))', gap: '10px', width: '100%', maxWidth: '600px' }}>
                                     {SUGGESTIONS.map(({ icon: Icon, text }) => (

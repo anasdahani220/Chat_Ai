@@ -638,4 +638,13 @@ export const EN: Record<string, string> = {
   "Me contacter sur WhatsApp": "Contact me on WhatsApp",
   "En local, Meta ne peut pas joindre localhost : utilisez l’adresse de votre tunnel Cloudflare à la place, ou l’adresse Vercel une fois déployé.": "Locally, Meta can't reach localhost: use your Cloudflare tunnel address instead, or the Vercel address once deployed.",
   "Écrivez un message…": "Type a message…",
+  "du lundi au samedi, de 9h à 19h": "Monday to Saturday, 9am to 7pm",
+  "Je n'ai pas cette information. Contactez notre service client {whatsapp} {horaires}.": "I don't have this information. Please contact our customer service {whatsapp} {horaires}.",
+  "sur WhatsApp au": "on WhatsApp at",
+  "sur WhatsApp": "on WhatsApp",
+  "Vous livrez le dimanche ?": "Do you deliver on Sundays?",
+  "Bonjour": "Hello",
+  "Assistant en ligne": "Online assistant",
+  "Livraison, produits, commandes, retours : je réponds à partir des informations de la boutique.": "Delivery, products, orders, returns: I answer from the shop's information.",
+  "Besoin d’aide ? Discutons !": "Need help? Let’s chat!",
 }

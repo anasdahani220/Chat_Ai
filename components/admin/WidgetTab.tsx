@@ -69,6 +69,7 @@ export default function WidgetTab({ tabs }: { tabs?: ReactNode }) {
   const [icon, setIcon] = useState<WidgetIconKey>('logo')
   const [position, setPosition] = useState<WidgetPosition>('right')
   const [label, setLabel] = useState(DEFAULT_WIDGET_LABEL)
+  const labelShown = label === DEFAULT_WIDGET_LABEL ? t(label) : label
   const [customIcon, setCustomIcon] = useState('')
   const fileRef = useRef<HTMLInputElement>(null)
   const [shopName, setShopName] = useState(t('Nova Store'))
@@ -161,7 +162,7 @@ export default function WidgetTab({ tabs }: { tabs?: ReactNode }) {
           </div>
 
           <Field label={position === 'center' ? t('Texte de la barre (placeholder)') : t('Texte au-dessus de la bulle')} hint={position === 'center' ? t('En position Centre, la bulle devient une barre de saisie.') : t('Laissez vide pour ne rien afficher.')}>
-            <input value={label} onChange={e => setLabel(e.target.value)} maxLength={80} placeholder={DEFAULT_WIDGET_LABEL} style={inputStyle} />
+            <input value={labelShown} onChange={e => setLabel(e.target.value)} maxLength={80} placeholder={t(DEFAULT_WIDGET_LABEL)} style={inputStyle} />
           </Field>
 
           <div style={{ display: 'grid', gap: '10px' }}>
@@ -240,7 +241,7 @@ export default function WidgetTab({ tabs }: { tabs?: ReactNode }) {
           <span style={{ fontSize: '15px', fontWeight: 600 }}>{t("Aperçu en direct")}</span>
           <span style={{ fontSize: '12px', color: MUTED }}>{t("Votre site avec la bulle. Cliquez dessus pour ouvrir le vrai widget.")}</span>
         </div>
-        <div style={{ flex: 1, minHeight: 0 }}><WidgetPreview icon={icon} position={position} shopName={shopName} label={label} customIcon={customIcon} /></div>
+        <div style={{ flex: 1, minHeight: 0 }}><WidgetPreview icon={icon} position={position} shopName={shopName} label={labelShown} customIcon={customIcon} /></div>
       </div>
     </div>
   )

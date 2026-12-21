@@ -153,7 +153,7 @@ export default function WidgetPreview({ icon, position, shopName, label, customI
             style={{
               width: '60px', height: '60px', borderRadius: '50%', border: `2px solid ${SAND}`, background: CHARCOAL,
               cursor: 'pointer', padding: 0, overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center',
-              boxShadow: '0 8px 24px rgba(0,0,0,0.35)', animation: 'nv-pop-scale .3s cubic-bezier(0.23, 1, 0.32, 1) both',
+              boxShadow: '0 8px 24px rgba(0,0,0,0.35)', animation: 'nv-pop-scale .3s cubic-bezier(0.23, 1, 0.32, 1) backwards, nova-bob 2.6s ease-in-out .3s infinite',
             }}
             dangerouslySetInnerHTML={{ __html: widgetIconHtml(icon, '', '#D8CBB3', customIcon) }}
           />
