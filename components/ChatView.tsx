@@ -316,7 +316,7 @@ export default function ChatView({ sessionId }: ChatViewProps) {
                     <div style={{ maxWidth: '720px', margin: t('0 auto') }}>
                         <Composer onSend={handleMessages} busy={isLoading} />
                         <p style={{ margin: '8px 0 0', textAlign: 'center', fontSize: '11.5px', color: 'var(--nv-text-3)' }}>
-                            Réponses générées par IA à partir des documents de la boutique. Vérifiez les informations importantes.
+                            {t('Réponses générées par IA à partir des documents de la boutique. Vérifiez les informations importantes.')}
                         </p>
                     </div>
                 </div>

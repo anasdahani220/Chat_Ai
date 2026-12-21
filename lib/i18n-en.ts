@@ -647,4 +647,5 @@ export const EN: Record<string, string> = {
   "Assistant en ligne": "Online assistant",
   "Livraison, produits, commandes, retours : je réponds à partir des informations de la boutique.": "Delivery, products, orders, returns: I answer from the shop's information.",
   "Besoin d’aide ? Discutons !": "Need help? Let’s chat!",
+  "Réponses générées par IA à partir des documents de la boutique. Vérifiez les informations importantes.": "AI-generated answers based on the shop’s documents. Please verify important information.",
 }
