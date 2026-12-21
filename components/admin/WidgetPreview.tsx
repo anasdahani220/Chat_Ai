@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { ArrowUp, Lock, Search, ShoppingBag, User } from 'lucide-react'
+import { t } from '@/lib/i18n'
 import { useTheme } from '@/lib/theme'
 import { widgetIconHtml, type WidgetIconKey, type WidgetPosition } from '@/lib/widget-icons'
 
@@ -62,6 +63,7 @@ export default function WidgetPreview({ icon, position, shopName, label, customI
     <div style={{ height: '100%', minHeight: 0, display: 'flex', flexDirection: 'column', borderRadius: '16px', overflow: 'hidden', border: `1px solid ${P.frame}`, boxShadow: P.shadow }}>
       <style>{`
         @keyframes nova-bob { 0%, 100% { transform: translateY(0) } 50% { transform: translateY(-10px) } }
+        .nova-preview-input::placeholder { color: rgba(255,255,255,.6); opacity: 1 }
         @keyframes nova-pop { from { opacity: 0; transform: translateY(12px) scale(.97) } to { opacity: 1; transform: none } }
         .nova-preview-bubble { animation: nova-bob 2.6s ease-in-out infinite; transition: filter .2s }
         .nova-preview-bubble:hover { animation-play-state: paused; filter: brightness(1.15) }
@@ -137,8 +139,8 @@ export default function WidgetPreview({ icon, position, shopName, label, customI
           }}>
             <span style={{ width: '36px', height: '36px', flexShrink: 0, borderRadius: '50%', overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1px solid rgba(216,203,179,0.3)' }}
               dangerouslySetInnerHTML={{ __html: widgetIconHtml(icon, '', SAND, customIcon).replace('width="28" height="28"', 'width="20" height="20"') }} />
-            <input value={question} onChange={e => setQuestion(e.target.value)} placeholder={label.trim() || 'Posez votre question…'}
-              aria-label="Posez votre question" style={{ flex: 1, minWidth: 0, background: 'transparent', border: 'none', outline: 'none', color: 'white', fontSize: '14px' }} />
+            <input className="nova-preview-input" value={question} onChange={e => setQuestion(e.target.value)} placeholder={label.trim() || t('Posez votre question…')}
+              aria-label={t('Posez votre question…')} style={{ flex: 1, minWidth: 0, background: 'transparent', border: 'none', outline: 'none', color: 'white', fontSize: '14px' }} />
             <button type="submit" aria-label="Envoyer" style={{ width: '36px', height: '36px', flexShrink: 0, borderRadius: '50%', border: 'none', background: SAND, color: CHARCOAL, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
               <ArrowUp size={17} />
             </button>
