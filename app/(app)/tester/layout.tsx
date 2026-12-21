@@ -19,7 +19,7 @@ function History() {
         </button>
       </div>
       <h2 style={{ fontSize: '12px', fontWeight: 600, color: 'var(--nv-text-3)', margin: '6px 24px 6px' }}>{t("Tests précédents")}</h2>
-      <ul style={{ listStyle: 'none', margin: 0, padding: '0 12px 12px', display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: '2px', overflowY: 'auto', flex: 1 }}>
+      <ul style={{ listStyle: 'none', margin: 0, padding: '0 12px 12px', display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gridAutoRows: 'max-content', alignContent: 'start', gap: '2px', overflowY: 'auto', flex: 1 }}>
         {sessions.length === 0 && <li style={{ fontSize: '13px', color: 'var(--nv-text-3)', padding: '8px 12px' }}>{t("Aucun test pour l’instant.")}</li>}
         {sessions.map(s => (
           <li key={s.id} className="nv-session" data-active={active === s.id}>
