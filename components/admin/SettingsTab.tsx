@@ -31,6 +31,11 @@ type Settings = {
   refusal_message: string
 }
 
+const FR_WELCOME = 'Comment puis-je vous aider ?'
+const FR_HOURS = 'du lundi au samedi, de 9h à 19h'
+/** Valeur par défaut (vide ou texte français d'origine) → affichée dans la langue de l'interface */
+const shown = (v: string, fr: string) => (!v.trim() || v === fr ? t(fr) : v)
+
 const EMPTY: Settings = { shop_name: '', welcome_message: '', whatsapp: '', opening_hours: '', extra_instructions: '', refusal_message: '' }
 
 export default function SettingsTab() {
@@ -63,9 +68,10 @@ export default function SettingsTab() {
 
   if (!s) return <div style={{ display: 'grid', gap: '12px' }} aria-busy="true"><Skeleton h={320} r={16} /></div>
   const set = (k: keyof Settings) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => { setMsg(null); setS({ ...s, [k]: e.target.value }) }
-  const refusal = refusalMessage(s)
   const dirty = !!saved && (Object.keys(EMPTY) as (keyof Settings)[]).some(k => s[k] !== saved[k])
-  const welcome = s.welcome_message.trim() || t('Comment puis-je vous aider ?')
+  const welcome = shown(s.welcome_message, FR_WELCOME)
+  const hours = shown(s.opening_hours, FR_HOURS)
+  const refusalShown = refusalMessage({ ...s, opening_hours: hours, refusal_message: !s.refusal_message || s.refusal_message === DEFAULT_REFUSAL ? t(DEFAULT_REFUSAL) : s.refusal_message }, t('sur WhatsApp au'), t('sur WhatsApp'))
   const insert = (token: string) => {
     const el = refusalRef.current
     const base = s.refusal_message || DEFAULT_REFUSAL
@@ -82,14 +88,14 @@ export default function SettingsTab() {
           <input value={s.shop_name} onChange={set('shop_name')} style={inputStyle} />
         </Field>
         <Field label={t("Message d’accueil")} hint={t("Affiché après « Bonjour [prénom], » sur l’écran d’accueil du chat.")}>
-          <input value={s.welcome_message} onChange={set('welcome_message')} style={inputStyle} />
+          <input value={welcome} onChange={set('welcome_message')} style={inputStyle} />
         </Field>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '14px' }}>
           <Field label={t("Numéro WhatsApp")} hint={t("Ex. +212 6 00 00 00 00")}>
             <input value={s.whatsapp} onChange={set('whatsapp')} style={inputStyle} />
           </Field>
           <Field label={t("Horaires du service client")} hint={t("Ex. du lundi au samedi, de 9h à 19h")}>
-            <input value={s.opening_hours} onChange={set('opening_hours')} style={inputStyle} />
+            <input value={hours} onChange={set('opening_hours')} style={inputStyle} />
           </Field>
         </div>
         <div>
@@ -102,7 +108,7 @@ export default function SettingsTab() {
             )}
           </div>
           <textarea id="refusal" ref={refusalRef} value={s.refusal_message} onChange={set('refusal_message')} rows={3} maxLength={500}
-            placeholder={DEFAULT_REFUSAL} style={{ ...inputStyle, resize: 'vertical', marginTop: '6px', lineHeight: 1.5 }} aria-describedby="refusal-hint" />
+            placeholder={t(DEFAULT_REFUSAL)} style={{ ...inputStyle, resize: 'vertical', marginTop: '6px', lineHeight: 1.5 }} aria-describedby="refusal-hint" />
           <div id="refusal-hint" style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap', marginTop: '6px', fontSize: '12.5px', color: MUTED }}>
             {t('Insérer :')}
             {PLACEHOLDERS.map(p => (
@@ -137,21 +143,21 @@ export default function SettingsTab() {
           style={{ padding: '26px 18px 22px', borderRadius: '14px', background: 'var(--nv-ink)', textAlign: 'center', display: 'grid', justifyItems: 'center', gap: '8px' }}>
           <img src="/logo.png" alt="" aria-hidden style={{ width: '40px', height: '40px', borderRadius: '12px' }} />
           <div aria-live="polite" style={{ fontSize: '18px', fontWeight: 650, letterSpacing: '-0.01em', textWrap: 'balance' }}>
-            Bonjour Anas, {(welcome.charAt(0).toLowerCase() + welcome.slice(1)).replace(/ ([?!:;])/g, '\u00a0$1')}
+            {t('Bonjour')} Anas, {(welcome.charAt(0).toLowerCase() + welcome.slice(1)).replace(/ ([?!:;])/g, '\u00a0$1')}
           </div>
-          <div style={{ fontSize: '12.5px', color: MUTED }}>{s.shop_name || t('Votre boutique')} · Assistant en ligne</div>
+          <div style={{ fontSize: '12.5px', color: MUTED }}>{s.shop_name || t('Votre boutique')} · {t('Assistant en ligne')}</div>
         </div>
 
         <h3 style={{ fontSize: '13px', fontWeight: 500, color: MUTED, margin: '8px 0 0' }}>{t("Réponse quand l’information est absente")}</h3>
         <div style={{ padding: '16px', borderRadius: '14px', background: 'var(--nv-ink)', display: 'grid', gap: '12px' }}>
           <div style={{ alignSelf: 'end', justifySelf: 'end', maxWidth: '85%', padding: '8px 12px', borderRadius: '14px 14px 4px 14px', background: 'var(--nv-sand-soft)', border: '1px solid rgba(216,203,179,0.2)', fontSize: '13.5px' }}>
-            Vous livrez le dimanche ?
+            {t('Vous livrez le dimanche ?')}
           </div>
           <div style={{ display: 'flex', gap: '10px', alignItems: 'flex-start' }}>
             <img src="/logo.png" alt="" aria-hidden style={{ width: '26px', height: '26px', borderRadius: '50%', flexShrink: 0 }} />
             <div key={`r${refusalFlash}`} className={refusalFlash ? 'nv-flash' : undefined} aria-live="polite"
               style={{ padding: '10px 12px', borderRadius: '14px 14px 14px 4px', background: 'var(--nv-raise-2)', border: '1px solid var(--nv-line)', fontSize: '13.5px', lineHeight: 1.55 }}>
-              {refusal}
+              {refusalShown}
             </div>
           </div>
           <p style={{ margin: 0, fontSize: '12px', color: MUTED }}>{t("L’assistant traduit ce message si le client écrit en darija ou en arabe.")}</p>
