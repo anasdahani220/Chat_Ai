@@ -4,7 +4,7 @@
  * interrogé) et les modifications sont ignorées. Retirer la variable (et redémarrer) = vraies données.
  */
 export const FAKE = process.env.NEXT_PUBLIC_FAKE_DATA === '1'
-export const FAKE_NAME = 'Adel'
+export const FAKE_NAME = 'Anas'
 export const FAKE_EMAIL = 'demo@porterly.app'
 
 const ago = (min: number) => new Date(Date.now() - min * 60000).toISOString()
@@ -45,7 +45,7 @@ const CONVS = [
     msg('b1', 'user', 'Combien coûte la livraison à Agadir ?', 60), msg('b2', 'assistant', 'La livraison à Agadir coûte 30 DH, délai estimé 2 à 3 jours ouvrés. Elle est gratuite dès 400 DH.', 59)] },
   { id: 'wa:212600000002', channel: 'wa', contact: '0600000002', min: 130, unanswered: false, disliked: false, msgs: [
     msg('c1', 'user', 'Bonjour, ma commande est où ?', 140), msg('c2', 'assistant', 'Votre commande NV-CMD-10013 est confirmée et sera expédiée demain.', 139)] },
-  { id: 'app:s-demo-1', channel: 'app', contact: 'Adel', min: 300, unanswered: true, disliked: false, msgs: [
+  { id: 'app:s-demo-1', channel: 'app', contact: 'Anas', min: 300, unanswered: true, disliked: false, msgs: [
     msg('d1', 'user', 'Vous livrez le dimanche ?', 305), msg('d2', 'assistant', 'Je n’ai pas cette information. Contactez notre service client sur WhatsApp du lundi au samedi, de 9h à 19h.', 304)] },
   { id: 'web:v-demo-2', channel: 'web', contact: null, min: 60 * 26, unanswered: false, disliked: true, msgs: [
     msg('e1', 'user', 'Le sac NV-103 existe en quelles couleurs ?', 60 * 26 + 2), msg('e2', 'assistant', 'Le sac à dos NV-103 existe en noir, rose et gris : 219 DH.', 60 * 26)] },
