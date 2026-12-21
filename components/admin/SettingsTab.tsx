@@ -5,6 +5,7 @@ import { CircleAlert, CircleCheck, Loader2, RotateCcw, Save } from 'lucide-react
 import { DEFAULT_REFUSAL, refusalMessage } from '@/lib/prompt'
 import { Card, CardTitle, Field, MUTED, Skeleton, inputStyle } from './ui'
 import { t } from '@/lib/i18n'
+import { FAKE, FAKE_NAME } from '@/lib/fake-data'
 
 /** Rejoue une courte mise en évidence quand `value` change (l'aperçu « réagit » à la saisie) */
 function useFlash(value: string) {
@@ -143,7 +144,7 @@ export default function SettingsTab() {
           style={{ padding: '26px 18px 22px', borderRadius: '14px', background: 'var(--nv-ink)', textAlign: 'center', display: 'grid', justifyItems: 'center', gap: '8px' }}>
           <img src="/logo.png" alt="" aria-hidden style={{ width: '40px', height: '40px', borderRadius: '12px' }} />
           <div aria-live="polite" style={{ fontSize: '18px', fontWeight: 650, letterSpacing: '-0.01em', textWrap: 'balance' }}>
-            {t('Bonjour')} Anas, {(welcome.charAt(0).toLowerCase() + welcome.slice(1)).replace(/ ([?!:;])/g, '\u00a0$1')}
+            {t('Bonjour')} {FAKE ? FAKE_NAME : 'Anas'}, {(welcome.charAt(0).toLowerCase() + welcome.slice(1)).replace(/ ([?!:;])/g, '\u00a0$1')}
           </div>
           <div style={{ fontSize: '12.5px', color: MUTED }}>{s.shop_name || t('Votre boutique')} · {t('Assistant en ligne')}</div>
         </div>

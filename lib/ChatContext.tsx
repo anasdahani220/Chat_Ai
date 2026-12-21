@@ -1,5 +1,6 @@
 'use client'
 
+import { FAKE, FAKE_EMAIL, FAKE_NAME } from '@/lib/fake-data'
 import { createContext, useContext, useState, useEffect, ReactNode } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { useRouter } from 'next/navigation'
@@ -66,6 +67,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
       if (error) console.error('Error fetching sessions:', error)
       else setSessions(sessionData || [])
 
+      if (FAKE) { setUserName(FAKE_NAME); setUserEmail(FAKE_EMAIL); setSessions([]) }
       setLoading(false)
     }
     init()
