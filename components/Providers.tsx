@@ -1,5 +1,4 @@
 'use client'
-import '@/lib/fake-data' // installe le mode données fictives si NEXT_PUBLIC_FAKE_DATA=1
 
 import { Toaster } from 'sonner'
 import { I18nProvider, type Lang } from '@/lib/i18n'
