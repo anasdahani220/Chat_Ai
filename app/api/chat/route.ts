@@ -71,7 +71,7 @@ export async function POST(req: NextRequest) {
 import { stepCountIs, streamText } from 'ai'
 import { chatModel, chatOptions } from '@/lib/ai'
 import { AGENT_INSTRUCTIONS, agentTools } from '@/lib/agent'
-import { createAdminClient } from '@/lib/supabase/admin'
+import { createAdminClient, requireAdmin } from '@/lib/supabase/admin'
 import { buildSystemPrompt } from '@/lib/prompt'
 import { retrieveContext } from '@/lib/rag'
 import { createClient } from '@/lib/supabase/server'
@@ -90,8 +90,8 @@ export async function POST(req: NextRequest) {
     }
 
     const supabase = await createClient()
-    const { data: { user } } = await supabase.auth.getUser()
-    if (!user) return new Response('Unauthorized', { status: 401 })
+    // Réservé à l'administrateur : ces outils lisent et modifient les commandes (un compte « client » ne suffit pas)
+    if (!(await requireAdmin())) return new Response('Forbidden', { status: 403 })
 
     const assistantMessageId = crypto.randomUUID()
 
