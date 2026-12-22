@@ -112,7 +112,8 @@ export async function POST(req: NextRequest) {
     }
 
     // 1-4. Récupération : documents, références produits (aussi ceux cités plus haut), catalogue, paramètres
-    const { context, sources, settings } = await retrieveContext(supabase, message, history.slice(0, -1))
+    // Clé serveur : la base de connaissances n'est plus lisible depuis le navigateur (RLS, step11)
+    const { context, sources, settings } = await retrieveContext(createAdminClient(), message, history.slice(0, -1))
 
     // 4. Stream the response
     const result = streamText({
