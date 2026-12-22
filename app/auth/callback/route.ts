@@ -9,7 +9,9 @@ export async function GET(req: NextRequest) {
   const url = req.nextUrl
   const code = url.searchParams.get('code')
   const rawNext = url.searchParams.get('next') || '/'
-  const next = rawNext.startsWith('/') && !rawNext.startsWith('//') ? rawNext : '/'
+  // Résolu puis comparé à notre origine : « /\evil.com » ou « //evil.com » ne sortent pas du site
+  const target = new URL(rawNext, url.origin)
+  const next = target.origin === url.origin ? target : new URL('/', url.origin)
   const fail = (reason: string) => NextResponse.redirect(new URL(`/login?erreur=${encodeURIComponent(reason)}`, url.origin))
 
   const providerError = url.searchParams.get('error_description')
@@ -19,5 +21,5 @@ export async function GET(req: NextRequest) {
   const supabase = await createClient()
   const { error } = await supabase.auth.exchangeCodeForSession(code)
   if (error) return fail(/expired|invalid/i.test(error.message) ? 'Ce lien a expiré. Demandez-en un nouveau.' : error.message)
-  return NextResponse.redirect(new URL(next, url.origin))
+  return NextResponse.redirect(next)
 }

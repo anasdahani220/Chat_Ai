@@ -60,8 +60,15 @@ export type DemoCtx = {
   onOrder?: (o: { number: string; customer_name: string; city: string; address: string; total: number; shipping: number; items: { name: string; qty: number; color?: string; size?: string }[] }) => void
 }
 
-export function agentTools(admin: SupabaseClient, source: 'chat' | 'widget' | 'whatsapp' | 'demo', demo?: DemoCtx) {
-  return {
+/**
+ * `sender` : numéro vérifié par WhatsApp (expéditeur du message). Il remplace tout numéro fourni par le modèle,
+ * pour qu'un client ne puisse ni voir ni modifier les commandes d'un autre.
+ * Widget public (visiteur anonyme) : suivi limité (téléphone ET n° de commande), ni confirmation ni annulation.
+ */
+export function agentTools(admin: SupabaseClient, source: 'chat' | 'widget' | 'whatsapp' | 'demo', demo?: DemoCtx, sender?: string) {
+  const anonymous = source === 'widget'
+  const owner = demo ? demo.phone : sender ? normalizePhone(sender) ?? sender.replace(/\D/g, '') : null
+  const tools = {
     suivre_commande: tool({
       description: "Donne l'état d'une commande. Demande au client son numéro de téléphone (et son numéro de commande s'il l'a).",
       inputSchema: z.object({
@@ -69,8 +76,9 @@ export function agentTools(admin: SupabaseClient, source: 'chat' | 'widget' | 'w
         numero_commande: z.string().optional().describe('Ex. NV-CMD-10003'),
       }),
       execute: async ({ telephone, numero_commande }) => {
-        const phone = demo ? demo.phone : normalizePhone(telephone)
+        const phone = owner ?? normalizePhone(telephone)
         if (!phone) return { erreur: 'Numéro de téléphone invalide. Format attendu : 06XXXXXXXX ou 07XXXXXXXX.' }
+        if (anonymous && !numero_commande) return { erreur: 'Demandez aussi le numéro de commande (ex. NV-CMD-10003), indiqué dans le message de confirmation.' }
         let q = admin.from('orders').select(COLS).eq('phone', phone).order('created_at', { ascending: false }).limit(3)
         if (demo) q = q.eq('source', 'demo')
         if (numero_commande) q = q.eq('number', orderNumber(numero_commande))
@@ -95,6 +103,8 @@ export function agentTools(admin: SupabaseClient, source: 'chat' | 'widget' | 'w
           }
           return base
         }))
+        // Sur le site, le visiteur n'est pas identifié : on ne renvoie que l'état du colis (ni articles, ni ville, ni montants)
+        if (anonymous) return { commandes: commandes.map(c => ({ numero: c.numero, statut: c.statut, date: c.date, numero_suivi: c.numero_suivi, transporteur: c.transporteur })) }
         return { commandes }
       },
     }),
@@ -116,7 +126,7 @@ export function agentTools(admin: SupabaseClient, source: 'chat' | 'widget' | 'w
         confirme_par_client: z.literal(true).describe('true seulement si le client a validé le récapitulatif'),
       }),
       execute: async ({ nom, telephone, ville, adresse, articles }) => {
-        const phone = demo ? demo.phone : normalizePhone(telephone)
+        const phone = owner ?? normalizePhone(telephone)
         if (!phone) return { erreur: 'Numéro de téléphone invalide. Format attendu : 06XXXXXXXX ou 07XXXXXXXX.' }
         const refs = [...new Set(articles.map(a => a.ref.trim().toUpperCase()))]
         const { data: products } = await admin.from('products').select('ref, name, price, colors, sizes, in_stock').in('ref', refs)
@@ -160,19 +170,22 @@ export function agentTools(admin: SupabaseClient, source: 'chat' | 'widget' | 'w
     confirmer_commande: tool({
       description: 'Le client confirme sa commande en attente (confirmation du paiement à la livraison).',
       inputSchema: z.object({ telephone: z.string(), numero_commande: z.string() }),
-      execute: ({ telephone, numero_commande }) => setStatus(admin, demo ? demo.phone : telephone, numero_commande, 'confirmee', ['en_attente'], !!demo),
+      execute: ({ telephone, numero_commande }) => setStatus(admin, owner ?? telephone, numero_commande, 'confirmee', ['en_attente'], !!demo),
     }),
 
     annuler_commande: tool({
       description: "Annule une commande qui n'est pas encore expédiée, à la demande explicite du client.",
       inputSchema: z.object({ telephone: z.string(), numero_commande: z.string() }),
-      execute: ({ telephone, numero_commande }) => setStatus(admin, demo ? demo.phone : telephone, numero_commande, 'annulee', ['en_attente', 'confirmee'], !!demo),
+      execute: ({ telephone, numero_commande }) => setStatus(admin, owner ?? telephone, numero_commande, 'annulee', ['en_attente', 'confirmee'], !!demo),
     }),
   }
+  if (!anonymous) return tools
+  const { suivre_commande, creer_commande } = tools
+  return { suivre_commande, creer_commande }
 }
 
 async function setStatus(admin: SupabaseClient, telephone: string, numero: string, status: string, allowed: string[], demoOnly = false) {
-  const phone = normalizePhone(telephone)
+  const phone = normalizePhone(telephone) ?? (/^\d{8,15}$/.test(telephone) ? telephone : null)
   if (!phone) return { erreur: 'Numéro de téléphone invalide.' }
   const number = orderNumber(numero)
   let q = admin.from('orders').select('status').eq('number', number).eq('phone', phone)
@@ -190,7 +203,7 @@ export const AGENT_INSTRUCTIONS = `
 Tu peux agir sur les commandes avec des outils :
 - suivre_commande : pour « où est ma commande », demande le numéro de téléphone (et le numéro de commande s'il l'a), puis donne le statut, le numéro de suivi s'il existe et le délai de la zone. Si le résultat contient suivi_transporteur (données du transporteur), résume le dernier état du colis en une phrase.
 - creer_commande : quand le client veut commander. Collecte une par une les informations manquantes : produit(s) du catalogue (référence), quantité, couleur et taille si le produit en a, nom complet, téléphone, ville, adresse. Calcule le total (livraison gratuite dès 400 DH, sinon 20 DH Casablanca, 30 DH Rabat/Mohammedia/Marrakech/Tanger/Fès/Agadir, 35 DH ailleurs). Affiche un récapitulatif clair et demande « Je confirme ? ». N'appelle l'outil qu'après un oui explicite. Donne ensuite le numéro de commande.
-- confirmer_commande / annuler_commande : seulement à la demande du client, avec son téléphone et son numéro de commande.
+- confirmer_commande / annuler_commande : seulement à la demande du client, avec son téléphone et son numéro de commande. Si ces outils ne sont pas disponibles, invite le client à écrire à la boutique sur WhatsApp.
 Règles :
 - Le catalogue du contexte est mis à jour à chaque message. Les prix, couleurs et stocks que tu as déjà donnés dans la conversation restent valables : ne te corrige pas, ne dis jamais « je ne peux pas vérifier » et ne t'excuse pas pour des informations exactes. Si le catalogue du contexte est absent à ce tour, appuie-toi sur ce que tu as dit plus haut.
 - Dès que le client confirme le récapitulatif (« oui », « yes », « wakha »…), appelle creer_commande tout de suite.

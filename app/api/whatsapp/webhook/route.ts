@@ -27,7 +27,12 @@ export async function GET(req: NextRequest) {
 
 function validSignature(raw: string, header: string | null): boolean {
   const secret = process.env.WHATSAPP_APP_SECRET
-  if (!secret) return true // conseillé en production : définir WHATSAPP_APP_SECRET
+  if (!secret) {
+    // En ligne, sans secret, n'importe qui pourrait simuler un message client : on refuse
+    if (process.env.NODE_ENV !== 'production') return true
+    console.error('WhatsApp webhook refusé : définissez WHATSAPP_APP_SECRET')
+    return false
+  }
   if (!header?.startsWith('sha256=')) return false
   const expected = Buffer.from(createHmac('sha256', secret).update(raw).digest('hex'))
   const got = Buffer.from(header.slice(7))
@@ -105,7 +110,7 @@ async function handle(admin: SupabaseClient, m: WaMessage) {
       system: buildSystemPrompt(context, text, settings) + AGENT_INSTRUCTIONS +
         `\n\nCanal : WhatsApp. Le numéro du client est 0${phone.replace(/^212/, '')} : ne le redemande pas. Réponses courtes, sans tableau ni titre markdown.`,
       messages: history,
-      tools: agentTools(admin, 'whatsapp'),
+      tools: agentTools(admin, 'whatsapp', undefined, phone),
       stopWhen: stepCountIs(5),
     })
     reply = result.text.replace(/\*\*(.+?)\*\*/g, '*$1*').replace(/^#+\s*/gm, '').trim() || 'Désolé, je n’ai pas compris. Pouvez-vous reformuler ?'
