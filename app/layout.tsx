@@ -13,8 +13,6 @@ const inter = Inter({
 export const metadata: Metadata = {
   title: "Porterly",
   description: "Porterly — l'assistant IA des boutiques COD : réponses clients, commandes confirmées sur WhatsApp, livraison",
-  icons: {
-  },
 };
 
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
